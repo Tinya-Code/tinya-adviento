@@ -1,7 +1,7 @@
 <div
   class="tablero grid grid-flow-dense gap-(--sep)"
   [style.gridTemplateColumns]="'repeat(' + columnas() + ',1fr)'"
-  [style.gridAutoRows]="'auto'"
+  [style.gridAutoRows.px]="rowSize()"
 >
   @for (celda of celdas(); track celda.dia) {
     <app-day-cell

@@ -8,6 +8,7 @@
           [estado]="estado(dia)"
           [esHoy]="esHoy(dia)"
           [glifo]="glifo(dia)"
+          [square]="true"
           [style.width]="'calc((100% - var(--sep) * ' + (maxCols() - 1) + ') / ' + maxCols() + ')'"
           class="cuadrada aspect-square"
           (abrir)="abrir.emit(dia)"

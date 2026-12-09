@@ -1,5 +1,5 @@
 import { NgStyle } from '@angular/common';
-import { Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import type { CellState } from '../../../domain/campaign.types';
 
 const STATE_LABEL: Record<CellState, string> = {
@@ -9,13 +9,17 @@ const STATE_LABEL: Record<CellState, string> = {
 };
 
 /**
- * One calendar cell (port of `tpl-caja`). It is presentational: the state
- * comes from `CalendarStore`, the click just reports the day upward.
+ * One calendar cell (port of `tpl-caja`). Host is `block w-full h-full min-w-0`
+ * so the inner `<button>` fills grid tracks and mosaic spans properly.
  */
 @Component({
   selector: 'app-day-cell',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgStyle],
   templateUrl: './day-cell.html',
+  host: {
+    class: 'block h-full w-full min-w-0',
+  },
 })
 export class DayCell {
   readonly dia = input.required<number>();
@@ -23,6 +27,7 @@ export class DayCell {
   readonly esHoy = input(false);
   readonly glifo = input('🎁');
   readonly color = input('var(--primario)');
+  readonly square = input(false);
   readonly abrir = output<number>();
 
   readonly etiqueta = computed(() => `Día ${this.dia()}: ${STATE_LABEL[this.estado()]}`);

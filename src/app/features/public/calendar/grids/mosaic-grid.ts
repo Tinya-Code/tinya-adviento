@@ -1,25 +1,37 @@
-import { Component, computed, inject, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
 import { CalendarStore } from '../../../../core/state/calendar.store';
 import { CampaignStore } from '../../../../core/state/campaign.store';
 import { cellColor, openOrder } from '../../../../domain/campaign-rules';
+import { elementWidth } from '../../../../shared/ui/utils/element-width';
 import { DayCell } from '../day-cell';
 
-/** Mosaic strategy (`diseno.tipo: 'mosaico'`): variable spans from the
- * `diseno.mosaico` pattern, `grid-flow-dense` packing, auto-sized rows. */
+/**
+ * Mosaic strategy (`diseno.tipo: 'mosaico'`): variable spans from the
+ * `diseno.mosaico` pattern, `grid-flow-dense` packing, auto-sized square rows.
+ */
 @Component({
   selector: 'app-mosaic-grid',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DayCell],
   templateUrl: './mosaic-grid.html',
+  host: { class: 'block' },
 })
 export class MosaicGrid {
   private readonly campaign = inject(CampaignStore);
   private readonly calendar = inject(CalendarStore);
+  private readonly width = elementWidth();
 
   readonly columnas = computed(() => {
     const config = this.campaign.config();
     if (!config) return 6;
-    return Math.min(config.diseno.columnas, 8);
+    return Math.min(config.diseno.columnas, this.width() < 520 ? 4 : 8);
   });
+
+  readonly separacion = computed(() => this.campaign.config()?.diseno.separacion ?? 12);
+
+  readonly rowSize = computed(() =>
+    Math.max(64, (this.width() - this.separacion() * (this.columnas() - 1)) / this.columnas()),
+  );
 
   readonly celdas = computed(() => {
     const config = this.campaign.config();
