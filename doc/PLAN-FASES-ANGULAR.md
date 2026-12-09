@@ -1,0 +1,402 @@
+# Plan por fases: HTML → Angular (público limpio) + admin declarativo con `@tinya-code/gas-admin-ui`
+
+Este documento define cómo partir `doc/calendario-adviento-v2.html` en componentes Angular. El HTML es un **prototipo con herramientas de prueba rápida** que mezclan lo público con lo administrativo: al portarlo se **limpia** lo que es herramienta de prueba y se **separa** en dos áreas con responsabilidades distintas:
+
+- **Público** (componentes propios): lo que ve el cliente final — home, calendario, cupones, billetera, cajero, calculadora. Sin panel de configuración, sin edición en vivo, sin datos de prueba.
+- **Admin** (`@tinya-code/gas-admin-ui`): todo lo que hoy es el `#panel` (Ajustes/Días/Objeto), los presets, el batch de fechas y la exportación. Se declara con `ResourceSchema` y el motor dibuja vistas, formularios, listas, shell y rutas.
+
+El HTML de referencia (`doc/calendario-adviento-v2.html`) **no se modifica**: es la especificación. La limpieza ocurre al portar.
+
+## Quick path
+
+| Fase | Qué entrega | Estado |
+|---|---|---|
+| **0 — Cimiento** | `firebase`, Tailwind `@source` + tokens, `provideGasAdmin({driver:'rest'})`, environments, estructura | ✅ hecho (`ng build`/`ng test` verdes) |
+| **1 — Limpieza + núcleo público** | Dominio sin herramientas de prueba, mocks, rutas `/c/:slug`, home y calendario clásico | ⬜ |
+| **2 — Diseños, contenidos, efectos** | 6 estrategias de grid, 5 tipos de día, intro, nieve, capa de efectos | ⬜ |
+| **3 — Cupones mock + caja** | Calculadora, billetera, cajero, pipes; canje contra mock | ⬜ |
+| **4 — Cupones reales** | API REST, Anonymous Auth, guards, QR `/v/:code`, App Check | ⬜ |
+| **5 — Admin** | Schemas de §7 (campaign/days/coupons/…), login, roles, CSV | ⬜ |
+| **6 — Super + deploy** | Tenants/admins, reglas Firestore, Hosting, CI | ⬜ |
+
+---
+
+## 1. Decisiones de arquitectura
+
+| Tema | Decisión |
+|---|---|
+| Proyecto | Una sola app Angular 22.3 (standalone, signals, zoneless; sin NgModules ni `*ngIf/*ngFor`) |
+| Público | Componentes propios portados del HTML **ya limpio** (ver §2). Tailwind v4 con variables CSS en runtime |
+| Admin | Íntegramente `gas-admin-ui`: `ResourceSchema` + `AuthSchema` + `provideGasAdmin`. Cero componentes de admin a mano (excepción puntual: Decisión D) |
+| Transporte | `driver: 'rest'` contra la API NestJS (PLANIFICACION §8) + `FirebaseAuthAdapter.getIdToken()` por petición |
+| Auth | Admin/cajero: Firebase Email/Password. Cliente final: Anonymous Auth (solo `clientId`) |
+| Estado | Signals (`CampaignStore`, `CalendarStore`). Sin BehaviorSubject. Sin `localStorage` de configuración |
+| Mock | `InjectionToken` + switch de environment (§5) — el mock reemplaza a las herramientas de prueba del HTML durante el desarrollo |
+| Estilos | Dos mundos: tokens del público (`public-theme.css`, dinámicos) y tokens del motor (`theme.css`, obligatorios) |
+| Regla de limpieza | Nada de §2 entra en `features/public/`; lo que sobrevive vive en el admin o en la API |
+| Idioma | Código/UI/tests en inglés; textos de campaña en español (son datos de `config`) |
+
+---
+
+## 2. Inventario de limpieza: herramientas de prueba rápida del HTML
+
+El HTML permite editar la parte pública en vivo para probar. Todo eso **no se porta al público**: o se elimina, o se convierte en admin, o se mueve a la API.
+
+| # | Elemento del HTML | Qué hace hoy | Destino en Angular |
+|---|---|---|---|
+| L1 | `#panel` + pestañas **Ajustes / Días / Objeto** | Formulario generado de `CONTROLES` que edita `config` en vivo | **Admin** → schemas §7. El público no tiene panel |
+| L2 | Botón `⚙️ Configurar` en la nav | Abre el panel | **Eliminado** de la nav pública |
+| L3 | Pestaña **Objeto** (`tpl-objeto`): aplicar/exportar/importar JSON, reset | Edita el objeto crudo de la campaña | **Decisión D** en el admin (`registerRenderDescriptor`) o eliminado |
+| L4 | `Almacen` (localStorage: `config`, `abiertos`, `canjes`, `cliente`, `intro`) | Persistencia local de todo | **Eliminado**: config ← API; canjes ← API; solo `clientId` anónimo e `intro` (una-vez-al-día) quedan en localStorage |
+| L5 | `calendario.modo: "simulada"` + `fechaSimulada` | Finge la fecha para probar desbloqueos | **Eliminado del dominio**. El mock seed usa `modo: "todo"` en desarrollo para tener todo abierto sin trucos |
+| L6 | `calendario.modo: "todo"` ("Todo abierto (pruebas)") | Desbloquea todo | **Conservado como dato de campaña** (`unlockMode`): es un ajuste legítimo del dueño, no solo de pruebas → campo en el schema `campaign` |
+| L7 | Firma de cupón en el browser (`Cupones.hash`, `firma`, `emitir`) | Genera el código en el cliente con secreto en el bundle | **Eliminado**: la emisión y la firma viven solo en la API (PLANIFICACION §4). El browser solo recibe el código |
+| L8 | `canje.pin` y `canje.secreto` dentro de `config` | PIN local y secreto visibles en el JSON público | **Fuera del config público**: secreto en `campaigns_private`, PIN lo valida la API. El config solo conserva `canje.metodo` y `canje.vence` |
+| L9 | Botón `🧾 Modo caja` en la nav pública | Abre login de cajero + panel de canje | **Fuera de la nav pública**: el cajero entra por `/v/:code` (QR) o `/caja` (protegida) |
+| L10 | "Vista previa del día" en el editor de días | Previsualiza el contenido | **Decisión E**: acción de admin o eliminado |
+| L11 | "Usar esta fecha límite en todos los cupones" | Edición masiva desde el form | **Admin** → `customEndpoint` `apply-deadline` (§7) |
+| L12 | Exportar CSV desde el modo caja | Baja `canjes.csv` locales | **Admin** → endpoint `redemptions.csv` (§7). El cajero no exporta |
+| L13 | Botón `✨ Ver bienvenida` en la nav | Repite la intro | **Conservado** (UX del público) |
+| L14 | Presets (TEMAS, PRESENTACIONES) | Atajos que rellenan el form | **Admin** → `rich-select`/acciones de preset en el schema |
+| L15 | Tailwind CDN + `precargarClases()` + `--tw-listo` | Compilador en navegador para prototipo | **Eliminado**: Tailwind se compila en build (ya hecho en Fase 0) |
+| L16 | `MODE` de "prueba" disperso (botones de reset general) | Reinicia todo el prototipo | **Eliminado**; el reset real es una acción del admin |
+
+**Nav pública final:** `🏠 Inicio` · `🎟️ Mis cupones` · `🧮 Calculadora` · `✨ Ver bienvenida`. (Sin Configurar, sin Modo caja.)
+
+---
+
+## 3. Estructura de carpetas (separación de responsabilidades)
+
+```text
+src/app/
+├── app.config.ts            # provideRouter, provideGasAdmin, provideFirebaseAdapter, provideHttpClient
+├── app.routes.ts            # /c/:slug (público), /login + /admin + /super (motor)
+├── core/                    # transversal: tokens, guards, adaptador Firebase
+│   ├── tokens.ts            #   CAMPAIGN_API, COUPON_API (InjectionToken)
+│   ├── guards/              #   rolesGuard, tenantGuard, campaignLiveGuard (CanActivateFn)
+│   └── auth/                #   AppFirebaseAuthAdapter (hecho en Fase 0)
+├── data/                    # implementaciones mock y reales del MISMO contrato
+│   ├── mocks/               #   MockCampaignApi, MockCouponApi (seed = CONFIG_INICIAL)
+│   └── apis/                #   RestCampaignApi, RestCouponApi
+├── domain/                  # tipos y reglas puros, sin DOM
+│   ├── campaign.types.ts    #   CampaignConfig, DayContent, Discount
+│   ├── campaign.constants.ts#   TEMAS, PRESENTACIONES, TIPOS, REDES (solo lectura del público)
+│   ├── discount.ts          #   fórmulas §6 de PLANIFICACION (tests Vitest)
+│   └── dates.ts             #   fechas en America/Lima, sin dependencia del reloj del dispositivo
+├── shared/                  # pipes y componentes genéricos compartidos
+├── features/
+│   ├── public/              # ← TODO el HTML limpio vive acá
+│   │   ├── shell/           #   layout, header, footer/casa, guirnalda, nieve, efectos, modal, intro
+│   │   ├── home/            #   vista de inicio
+│   │   ├── calendar/        #   board + 6 estrategias + celdas
+│   │   ├── content/         #   mensaje/imagen/video/enlace/cupon
+│   │   ├── wallet/          #   "Mis cupones"
+│   │   ├── cashier/         #   /v/:code y /caja (login PIN por API)
+│   │   └── calculator/      #   calculadora de descuentos
+│   └── admin/               # composición del motor: NADA de componentes propios
+│       └── schemas/         #   registry, auth, campaign, days, coupons, redemptions, dashboard…
+└── styles/
+    ├── theme.css            #   tokens del motor (obligatorio, Fase 0 ✅)
+    ├── base.css             #   resets compartidos (Fase 0 ✅)
+    └── public-theme.css     #   tokens/animaciones del público (Fase 0 ✅)
+```
+
+Regla de oro: **`features/public/` no importa de `features/admin/` ni del motor; `features/admin/` no importa de `features/public/`.** Comparten solo `domain/` (tipos, fórmulas) y `shared/` (pipes).
+
+---
+
+## 4. Mapa del HTML → componentes Angular
+
+### 4.1 Lo que SÍ se porta (público)
+
+#### Shell y efectos (`features/public/shell/`)
+
+| Bloque / objeto del HTML | Componente Angular | Notas |
+|---|---|---|
+| `<body>` + `#guirnalda` | `PublicLayoutComponent` | outlet + luces de guirnalda |
+| `<header>` (logo, título, saludo, contador) | `CampaignHeaderComponent` | lee `CampaignStore` (signals) |
+| `<footer>` casa (chimenea, techo, fachada, jardín, muñeco, letrero) | `HouseFooterComponent` | subcomponentes `ChimneyComponent`, `SnowmanComponent`, `SocialWallComponent` |
+| `#nieve` (canvas) | `SnowComponent` + `SnowService` | respeta `prefers-reduced-motion` |
+| `#efectos` (popover) + objeto `Efectos` | `EffectsLayerComponent` + `EffectsService` | el servicio dispara; la capa renderiza |
+| `#modal` + `Modal.abrir` | `ModalComponent` | un solo modal; contenido por `@switch` |
+| `#intro` + `tpl-intro` + `tpl-anim-*` | `IntroComponent` + `IntroAnimationComponent` | `@switch` sobre `santa/galleta/avion/regalo/arbol` |
+| `Deco` / `FORMAS` (rama, regalo, bastón, muérdago, bola…) | `DecorationLayerComponent` + `deco-forms.ts` | clics → `EffectsService` |
+| Nav (L2/L9 removidos) | `PublicNavComponent` | 4 botones (§2) |
+
+#### Vistas (`features/public/`)
+
+| Objeto HTML | Componente | Ruta |
+|---|---|---|
+| `Vista.inicio` / `#vista-inicio` | `HomeComponent` | `/c/:slug` |
+| `Vista.calendario` / `#calendario` | `CalendarBoardComponent` | `/c/:slug/calendario` |
+| `verCupones` (`tpl-billetera`) | `WalletComponent` | `/c/:slug/cupones` |
+| `Caja` (`tpl-login`, `tpl-caja-panel`) — sin CSV (L12) | `CashierLoginComponent` + `CashierPanelComponent` | `/v/:code` y `/caja` |
+| `Calculadora` (`tpl-calc`) | `CalculatorComponent` | modal público |
+
+#### Calendario: estrategias de diseño (`features/public/calendar/`)
+
+Patrón **Strategy**: una interfaz por grid; `CalendarBoardComponent` elige con `@switch` sobre `config.diseno.tipo`.
+
+| `DISENOS` del HTML | Componente |
+|---|---|
+| `clasico` | `ClassicGridComponent` |
+| `mosaico` | `MosaicGridComponent` (spans del patrón) |
+| `arbol` | `TreeGridComponent` (filas + estrella + tronco) |
+| `rompecabezas` | `PuzzleGridComponent` (`ladoPuzzle()` → SVG) |
+| `tetris` | `TetrisGridComponent` (`generarTetris()` con semilla) |
+| `mapa` | `HandMapGridComponent` (`diseno.mapa` → piezas) |
+
+| Compartido | Componente |
+|---|---|
+| `tpl-caja` + `decorar()` | `DayCellComponent` (`dia`, `estado`, `esHoy`; output `open`) |
+| `tpl-forma` | `ShapeCellComponent` (misma interfaz, SVG interno) |
+
+El estado (`disponible`, `esHoy`, `abiertos`) **no** vive en los componentes: vive en `CalendarStore`.
+
+#### Tipos de contenido (`features/public/content/`)
+
+| `CONTENIDOS` del HTML | Componente |
+|---|---|
+| `mensaje` | `MessageDayComponent` |
+| `imagen` | `ImageDayComponent` |
+| `video` | `VideoDayComponent` (YouTube/Vimeo/embed) |
+| `enlace` | `LinkDayComponent` |
+| `cupon` (L7/L8 limpios: sin firma local, sin PIN en config) | `CouponTicketComponent` (QR, reloj vivo, sello; canje vía API) |
+
+`ContentRendererComponent` decide con `@switch`. Nunca `innerHTML` con datos de campaña (regla `textContent` del HTML).
+
+#### Datos y servicios (sin DOM)
+
+| Objeto HTML | Angular | Nota de limpieza |
+|---|---|---|
+| `CONFIG_INICIAL`, `config` | `CampaignStore` (signal + `computed`) | sin `Almacen` (L4) |
+| `Fechas` | `dates.ts` + `DateService` | sin `fechaSimulada` (L5) |
+| `Calendario` | `CalendarStore` | `abiertos` viene de la API, no de localStorage |
+| `Saludo` | `computed` en el store | — |
+| `Cupones` (hash/firma) | **`CouponApi`** (mock → REST) | firma eliminada del browser (L7) |
+| `TIPOS`, `REDES`, `TEMAS`, `PRESENTACIONES` | `campaign.constants.ts` | `CONTROLES` **no** se porta (L1: es el form del admin) |
+| Fórmulas §6 de PLANIFICACION | `discount.ts` (puro, con tests) | — |
+
+### 4.2 Lo que NO se porta (resumen de §2)
+
+`#panel`, pestaña Objeto, `CONTROLES`/`ETQ`, `Panel.*`, `Almacen`, `fechaSimulada`, firma de cupón en cliente, `canje.pin`/`canje.secreto` en config, botones Configurar/Modo caja de la nav, CSV del modo caja, `precargarClases()`/CDN de Tailwind, resets generales del prototipo.
+
+---
+
+## 5. Rutas, guards y pipes
+
+### 5.1 Rutas
+
+| Ruta | Quién | Guard |
+|---|---|---|
+| `/c/:slug` · `/c/:slug/calendario` · `/c/:slug/cupones` | público anónimo | `campaignLiveGuard` (Fase 4) |
+| `/v/:codigo` | cajero (destino del QR) | validación por API |
+| `/caja` | cajero con sesión/PIN | `cashierGuard` |
+| `/login` | motor (`Login`) | — (fuera del shell a propósito) |
+| `/admin/**` | dueño | `authGuard` (motor) + `rolesGuard(['admin','superadmin'])` |
+| `/super/**` | devs | `authGuard` + `rolesGuard(['superadmin'])` |
+
+No hay login para ver el calendario: el cliente es anónimo.
+
+### 5.2 Guards (funcionales `CanActivateFn`; nunca clases)
+
+| Guard | Fuente | Qué hace |
+|---|---|---|
+| `authGuard` | importado de `gas-admin-ui` | sesión válida para el shell del admin |
+| `rolesGuard` | propio (`core/guards/`) | `role` de los custom claims del ID token; `route.data.roles` con `matchAny` |
+| `cashierGuard` | propio (Fase 4) | sesión/PIN de cajero para `/caja` |
+| `campaignLiveGuard` | propio (Fase 4) | redirige si `status !== 'live'` |
+| `tenantGuard` | propio (Fase 6) | defensa en profundidad: `tenantId` del token coherente (la verdad la pone la API) |
+
+### 5.3 Pipes (solo formato puro; las reglas van en servicios)
+
+| Pipe | Entrada → salida | Por qué pipe |
+|---|---|---|
+| `benefitLabelPipe` | `{type:'percent',value:20}` → `"20% OFF"`; `nxm` → `"2x1"`; `fixed` → `"S/ 15 OFF"`; `free` → `"GRATIS"` | autogenera el label para que el texto nunca contradiga el cálculo (PLANIFICACION §3) |
+| `daysLeftPipe` | `Date` → `"quedan 23 días" \| "vence hoy" \| "vencido"` | presentación; la vigencia la decide la API |
+| `couponStatusPipe` | `status + fechas` → `"Disponible" \| "Usado" \| "Vencido"` | etiquetas uniformes en billetera y caja |
+| `safeUrlPipe` | `string` → URL solo si `^https?://` (o `''`) | sustituye a `urlSegura()` en `[href]`/`[src]` |
+
+**No** llevan pipe: fechas largas (`DatePipe`, locale `es-PE`), fórmulas (`discount.ts`), saludo (`computed`).
+
+---
+
+## 6. Servicios mock (reemplazan a las herramientas de prueba)
+
+Mientras no exista la API, los mocks hacen lo que hoy hacía el panel + localStorage — pero **sin tocar el público**: los datos se cambian en la semilla del mock, no en un formulario en vivo.
+
+```ts
+// core/tokens.ts
+export const CAMPAIGN_API = new InjectionToken<CampaignApi>('CampaignApi');
+export const COUPON_API   = new InjectionToken<CouponApi>('CouponApi');
+
+// app.config.ts — único punto que decide mock vs real
+{ provide: CAMPAIGN_API, useClass: environment.useMocks ? MockCampaignApi : RestCampaignApi },
+{ provide: COUPON_API,   useClass: environment.useMocks ? MockCouponApi   : RestCouponApi },
+```
+
+| Interfaz | Mock (Fase 1–3) | Real (Fase 4) |
+|---|---|---|
+| `CampaignApi.getBySlug(slug)` | seed = `CONFIG_INICIAL` con `unlockMode: 'todo'` (reemplaza a `fechaSimulada`, L5) y `status: 'live'` | `GET /public/campaigns/:slug` |
+| `CouponApi.open(campaignId, day)` | idempotente en memoria: mismo día → mismo código | `POST /campaigns/:id/days/:n/open` |
+| `CouponApi.get(code)` / `redeem(code)` | estados en memoria, errores tipados (`already_redeemed`, `expired`) | `GET/POST /coupons/:code…` |
+
+Reglas: el mock implementa **la misma interfaz** que el real (contrato en `domain/`), se prueba con Vitest sin red, y `useMocks: true` solo existe en `environment.ts` de dev (producción: `false`, ya cableado en Fase 0).
+
+---
+
+## 7. Admin: mapeo detallado del `#panel` → schemas `gas-admin-ui`
+
+Base: `npx gas-admin scaffold` (genera `auth`, `registry`, `dashboard`…). Cada grupo de `CONTROLES` se vuelve una **sección** del schema `campaign` (`kind: 'singleton'`, `layout.mode: 'sections'`).
+
+### 7.1 Pestaña "Ajustes" → schema `campaign` (secciones)
+
+| Grupo `CONTROLES` | Sección (`section`) | Campos y tipo del motor |
+|---|---|---|
+| Pantalla de bienvenida | `intro` | `intro.activa` → `boolean` · `animacion` → `rich-select` (santa/galleta/avion/regalo/arbol con preview) · `globo` → `text` · `duracion` → `number` 3–12 · `frecuencia` → `select` · los 5 `mensajes` → `textarea` |
+| Redes y contacto | `social` | `redes.*` → `url` (whatsapp como `phone`) · `contacto.telefono` → `phone` · `horario` → `text` · `mapa` → `url`. *Vacío = oculto* (documentado en `help`) |
+| Presentación | `calendar` | preset → acción `rich-select` (Adviento 24 / Hasta Navidad 25 / Todo diciembre 31 / 12 días / Semana) · `totalDias` → `number` 1–31 · `fechaInicio` → `date` · **`unlockMode` → `select` (`fecha` \| `todo`)** — sin `simulada` (L5/L6) |
+| Diseño | `design` | `tipo` → `select` (6 grids) · `columnas`/`tetrisColumnas`/`separacion`/`radio` → `number` con `min/max` · `icono` → `text` · `mezclar` → `boolean` · `semilla` → `number` · `mapa` → `textarea` (una fila por línea) |
+| Tema | `theme` | preset → `rich-select` (Clásico/Polar/Dorado/Dulce) · 7 colores → `color` |
+| Negocio y textos | `business` | `nombre` → `text` · `logo` → `text` (emoji) o `image` (Storage, Fase 6) · `direccion` → `text` · `prefijo` → `text` (validación `[A-Z0-9]`) · `pagina.*` → `text`/`textarea` |
+| Nieve | `snow` | `activa` → `boolean` · `cantidad` → `number` 0–500 · `velocidad`/`tamano`/`viento` → `number` con paso · `color` → `color` |
+| Canje de cupones | `redeem` | **solo** `metodo` → `select` (`ambos`/`pin`/`caja`) y `vence` → `date`. **Sin `pin`, sin `secreto`** (L8: van a `campaigns_private` y a la API) |
+
+### 7.2 Pestaña "Días" → schema `days` (`kind: 'collection'`, `/admin/campaigns/{key}/days`)
+
+| Del editor de días | En el schema |
+|---|---|
+| Select de día (1–31) | lista con columnas `día`, `tipo`, `título` |
+| `tipo` de contenido | `select` (mensaje/cupon/video/imagen/enlace) |
+| Campos por tipo (`TIPOS`) | campos comunes + campos del tipo. *Decisión B:* `group` por tipo o `registerRenderDescriptor` propio si el motor no admite campos condicionales |
+| "Vista previa del día" (L10) | *Decisión E*: acción `registerAction` o eliminado |
+| "Aplicar fecha a todos" (L11) | acción `registerAction` → `customEndpoint` `POST /admin/campaigns/:key/apply-deadline` |
+
+### 7.3 Pestaña "Objeto" (L3)
+
+**Decisión D**: o un `ConfigJsonEditorComponent` propio registrado con `registerRenderDescriptor` (aplicar/exportar/importar/restaurar, acotado a `features/admin/`), o se elimina. No existe en el público bajo ninguna circunstancia.
+
+### 7.4 Resto del admin
+
+| Flujo del HTML / PLANIFICACION | Schema | Notas |
+|---|---|---|
+| Métricas (hoy no existen) | `dashboard` — `kind: 'dashboard'` | `metric-card`: aperturas, canjes, canjeados hoy, tasa de canje |
+| Cupones emitidos | `coupons` — read-only (`list`/`get`) | filtros por `status`; columnas `code/status/issuedAt/expiresAt/usedAt` |
+| Canjes (CSV del modo caja, L12) | `redemptions` — read-only + `customEndpoint` `GET /admin/campaigns/:key/redemptions.csv` | bitácora de auditoría |
+| Cajeros | `cashiers` — `collection` CRUD | endpoint con `{auth.user.id}` |
+| Export/import de config (Objeto, L3) | Decisión D | — |
+| `/super` (PLANIFICACION §1) | `tenants`, `super-admins` — `collection` | bajo `/super` + `rolesGuard(['superadmin'])` |
+
+Auth: `auth.schema.ts` (`providers: ['password']`, *Decisión C* para Google), `firebase: { exchangeEndpoint: '/auth/firebase' }`, adapter con `getIdToken()` (ya implementado en Fase 0).
+
+---
+
+## 8. Firebase
+
+| Pieza | Uso |
+|---|---|
+| Auth | Email/Password (admin, cajero) + Anonymous (cliente final → `clientId`) |
+| Custom claims | `{ role, tenantId }` asignados solo desde NestJS con Admin SDK |
+| Firestore | `tenants`, `users`, `campaigns` (+ `config` público), `slugs`, `coupons`, `redemptions`, `campaigns_private` (esquema PLANIFICACION §3) |
+| Reglas | lectura pública solo de `campaigns.config` con `status=="live"`; `coupons/redemptions/users` solo vía API/Admin SDK |
+| Storage | logos/imágenes (campo `image` del motor), límite de tamaño y tipo |
+| Hosting | rewrite `/** → index.html`; rutas `/c/:slug`, `/v/:code`, `/caja`, `/admin`, `/super` |
+| App Check | frenar bots en `open` (Fase 4) |
+
+---
+
+## 9. Fases detalladas
+
+### Fase 0 — Cimiento ✅ (hecha)
+
+- `firebase@13.4.0`; Angular 22.3.2 cumple peers `^22.2` (cdk/lucide/chart.js/qrcode autoinstalados).
+- `styles.css` con `@source` del motor + `theme.css`/`base.css`/`public-theme.css`; verificado: utilidades `bg-surface`, `bg-primary`, `--color-fondo1` presentes en el CSS de dist.
+- `app.config.ts`: `provideGasAdmin({driver:'rest'})`, `apiErrorInterceptor`, `API_URL`, adapter Firebase condicional a `environment.firebase.apiKey`.
+- Environments con `useMocks` + `fileReplacements` en producción; `auth.schema.ts` y `registry.ts` mínimos; rutas `/login` + shell con `authGuard`.
+- Presupuesto de bundle subido a 1MB/1.5MB (el motor + Firebase pesan); `allowedCommonJsDependencies: ['qrcode']`.
+- **Verificación:** `ng build` ✅ · `ng test` 2/2 ✅ · login rutea ✅.
+
+### Fase 1 — Limpieza + núcleo del público
+
+**Tareas** (route: inline, sigue el logbook):
+1. `domain/campaign.types.ts` + `campaign.constants.ts`: `CampaignConfig` con `unlockMode` (sin `fechaSimulada`, L5), `canje` sin `pin`/`secreto` (L8).
+2. `domain/dates.ts` + `DateService`: fechas en `America/Lima`, `hoy()` sin modo simulado.
+3. `core/tokens.ts` + `data/mocks/MockCampaignApi` (seed con `unlockMode:'todo'`, `status:'live'`) — reemplaza al panel para desarrollo (L4/L5).
+4. `CampaignStore` (signal + `computed`: tema aplicado a `:root`, contador, saludo) y `CalendarStore`.
+5. Rutas `/c/:slug` + `/c/:slug/calendario` (resolver con `resource`), `PublicLayout`, `PublicNav` (4 botones, L2/L9 fuera), `CampaignHeader`, `HomeComponent`.
+6. `ClassicGridComponent` + `DayCellComponent`; `SnowComponent`; `HouseFooterComponent` (versión mínima).
+
+**Aceptación:** home y calendario clásico pintan desde el mock; cambiar el seed re-renderiza; tests de `dates.ts` y stores; no existe ningún `localStorage` de config; `grep -r "fechaSimulada|CONTROLES|Almacen" src/` → vacío.
+
+### Fase 2 — Diseños, contenidos y efectos
+
+**Tareas:**
+1. Los 6 `BoardStrategy` + `ShapeCellComponent` (tests de `generarTetris` con semilla: determinismo y cobertura).
+2. Los 5 `ContentDayComponent` + `ContentRendererComponent` + `ModalComponent`.
+3. `IntroComponent` + 5 animaciones + `DecorationLayerComponent` (clics → `EffectsService`).
+4. `EffectsLayerComponent`/`EffectsService` (confeti, trineo, avisos, Santa), guirnalda, chimenea/muñeco/carámbanos.
+
+**Aceptación:** cambiar `diseno.tipo` en el seed cambia el grid; `prefers-reduced-motion` anula animaciones; sin `innerHTML` con datos de campaña.
+
+### Fase 3 — Cupones mock, caja y calculadora
+
+**Tareas:**
+1. `domain/discount.ts` con tests Vitest de los 8 casos de PLANIFICACION §6 (incluye compuesto: 20%+10% = 28%).
+2. `CouponApi` mock idempotente + `MockCouponApi` con errores tipados.
+3. `CouponTicketComponent` (QR a `/v/:code`, reloj vivo, sello) **sin firma local** (L7) y **sin PIN en config** (L8): el canje llama a la API.
+4. `WalletComponent`, `CashierLoginComponent` + `CashierPanelComponent` (sin CSV local, L12), `CalculatorComponent`.
+5. Los 4 pipes de §5.3.
+
+**Aceptación:** los 8 tests de fórmulas en verde; un código canjeado en mock muestra el sello; segundo canje devuelve `already_redeemed`.
+
+### Fase 4 — Cupones reales + guards
+
+**Tareas:** `RestCampaignApi`/`RestCouponApi` (driver `rest`), Anonymous Auth, `campaignLiveGuard`, `cashierGuard`, App Check, QR real, validación/canje transaccional (PLANIFICACION §4).
+
+**Aceptación:** apertura idempotente; canje concurrente (solo un ganador); vigencia decidida por el servidor; sin rol/token la API rechaza.
+
+### Fase 5 — Admin con `gas-admin-ui`
+
+**Tareas:**
+1. `npx gas-admin scaffold` → schemas de §7: `campaign` (8 secciones), `days`, `coupons`, `redemptions`, `cashiers`, `dashboard`.
+2. `customEndpoints`: `redemptions.csv`, `apply-deadline` (L11).
+3. `rolesGuard` en `/admin`; adapter Firebase ya cableado (Fase 0).
+4. *Decisión B* (campos condicionales de días), *Decisión D* (editor JSON), *Decisión E* (preview).
+
+**Aceptación:** login → shell → CRUD de días con el motor; CSV descarga; sin rol `admin` el guard redirige; el schema `campaign` **no** expone `pin` ni `secreto`.
+
+### Fase 6 — Super admin y despliegue
+
+**Tareas:** schemas `tenants`/`super-admins` + `rolesGuard(['superadmin'])`; reglas de Firestore; Storage; Hosting con rewrites; CI (`ng build`, `ng test`).
+
+**Aceptación:** tests de reglas de seguridad; staging con una campaña `live` funcionando de punta a punta.
+
+---
+
+## 10. Decisiones abiertas
+
+| # | Pregunta | Alternativas | Fase |
+|---|---|---|---|
+| A | Los días: ¿embebidos en `campaign.config` (como hoy) o colección `days` separada? | Embebidos = un solo GET y form único · Colección = CRUD natural con el motor | 5 |
+| B | Campos condicionales por `tipo` de día | `group` por tipo · `registerRenderDescriptor` propio | 5 |
+| C | ¿Google además de password en el login? | `['password']` vs `['google','password']` | 5 |
+| D | ¿Se conserva el editor JSON ("Objeto") en el admin? | Sí, descriptor propio · No, se elimina | 5 |
+| E | "Vista previa del día": ¿acción en el admin o eliminada? | Acción `registerAction` · Eliminar | 5 |
+
+---
+
+## 11. Checklist de aceptación global
+
+- [ ] `ng build` y `ng test` verdes en cada fase (Vitest, zoneless, sin `fakeAsync`)
+- [ ] El admin sale **con estilos** (`@source` verificado en Fase 0 ✅)
+- [ ] **Nada de §2** aparece en `features/public/` (grep de `CONTROLES`, `Almacen`, `fechaSimulada`, `Configurar`)
+- [ ] `features/public/` ⇄ `features/admin/` sin importaciones cruzadas
+- [ ] Todo acceso a datos pasa por `CAMPAIGN_API`/`COUPON_API`
+- [ ] Sin `innerHTML`/`bypassSecurityTrust*` con datos de campaña
+- [ ] `pin`/`secreto` jamás en el config público ni en un schema expuesto
+- [ ] Tests de las 8 fórmulas de descuento (PLANIFICACION §6)
+- [ ] `Risk:` cerrado en cada commit de código
+
+## Next step
+
+**Fase 1**: crear `odd/tasks/migracion-html-angular.md` (feature document con specs por fase) e implementar el dominio limpio + mocks + rutas públicas. Las decisiones A–E se resuelven antes de la Fase 5.
