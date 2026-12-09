@@ -11,13 +11,28 @@ El HTML de referencia (`doc/calendario-adviento-v2.html`) **no se modifica**: es
 
 | Fase | Qué entrega | Estado |
 |---|---|---|
-| **0 — Cimiento** | `firebase`, Tailwind `@source` + tokens, `provideGasAdmin({driver:'rest'})`, environments, estructura | ✅ hecho (`ng build`/`ng test` verdes) |
-| **1 — Limpieza + núcleo público** | Dominio sin herramientas de prueba, mocks, rutas `/c/:slug`, home y calendario clásico | ⬜ |
-| **2 — Diseños, contenidos, efectos** | 6 estrategias de grid, 5 tipos de día, intro, nieve, capa de efectos | ⬜ |
-| **3 — Cupones mock + caja** | Calculadora, billetera, cajero, pipes; canje contra mock | ⬜ |
-| **4 — Cupones reales** | API REST, Anonymous Auth, guards, QR `/v/:code`, App Check | ⬜ |
+| **0 — Cimiento** | `firebase`, Tailwind `@source` + tokens, `provideGasAdmin({driver:'rest'})`, environments, estructura | ✅ **hecho** (`ng build`/`ng test` verdes; review F0 aprobada y quemada) |
+| **1 — Limpieza + núcleo público** | Dominio sin herramientas de prueba, mocks, rutas `/c/:slug`, home y calendario clásico | ✅ **hecho** (commit `8270451`; `ng test` 36) |
+| **2 — Diseños, contenidos, efectos** | 6 estrategias de grid, 5 tipos de día, intro, nieve, capa de efectos | ✅ **hecho** (commit `0b7c300`; `ng test` 83) |
+| **3 — Cupones mock + caja** | Calculadora, billetera, cajero, pipes; canje contra mock | ✅ **hecho** (commit `5b3a984`; `ng test` 181) |
+| **4 — Cupones reales + guards** | API REST, Anonymous Auth, guards, QR `/v/:code`, App Check, rutas públicas primero | ✅ **hecho** (commit `431e0b5`; `ng test` 208) |
 | **5 — Admin** | Schemas de §7 (campaign/days/coupons/…), login, roles, CSV | ⬜ |
 | **6 — Super + deploy** | Tenants/admins, reglas Firestore, Hosting, CI | ⬜ |
+
+---
+
+## Qué se quiere hacer exactamente (objetivo final)
+
+**Objetivo final del proyecto:** al cierre de la migración, la app Angular 22.3 + la API que le da sentido reproducen el flujo completo de la campaña navideña sin las herramientas de prueba del prototipo, con backend real y desplegable.
+
+**Qué se quiere hacer exactamente (scope final):**
+
+1. **Público (cliente final, anónimo):** home + calendario con las 6 estrategias de diseño, intro/efectos/nieve/guirnalda, billetera de cupones con QR, calculadora — todo bajo `/c/:slug`, con `campaignLiveGuard` (landing `/cerrada` si no está `live`), sin panel ni edición en vivo.
+2. **Cupones reales:** emisión (`POST /campaigns/:id/days/:n/open`), consulta (`GET /coupons/:code`) y canje (`POST /coupons/:code/redeem`) contra la API NestJS (PLANIFICACION §4/§8); vigencia/decisión de disponibilidad por el servidor; canje concurrente con un solo ganador; sin firma ni PIN en el cliente.
+3. **Admin (dueño y devs):** CRUD declarativo completo vía `@tinya-code/gas-admin-ui` (`ResourceSchema` + `AuthSchema` + `customEndpoints` de §7/§8); Firebase Auth + custom claims (`admin`, `superadmin`); guards (`authGuard`, `rolesGuard`, `campaignLiveGuard`); `/admin/**` + `/super`.
+4. **Despliegue:** Firebase Hosting (rewrites), App Check, budgets y CI; `environment.campaignSlug` para rutas sin `:slug`.
+
+**Fuera del objetivo final (no se porta):** `#panel`, `CONTROLES`, editor de objeto, `Almacen`, `fechaSimulada`, firma de cupón en cliente, `canje.pin`/`canje.secreto`, botones Configurar/Modo caja, CSV local, cajero/PIN, resets de prototipo.
 
 ---
 
@@ -310,65 +325,59 @@ Auth: `auth.schema.ts` (`providers: ['password']`, *Decisión C* para Google), `
 
 ### Fase 0 — Cimiento ✅ (hecha)
 
-- `firebase@13.4.0`; Angular 22.3.2 cumple peers `^22.2` (cdk/lucide/chart.js/qrcode autoinstalados).
-- `styles.css` con `@source` del motor + `theme.css`/`base.css`/`public-theme.css`; verificado: utilidades `bg-surface`, `bg-primary`, `--color-fondo1` presentes en el CSS de dist.
-- `app.config.ts`: `provideGasAdmin({driver:'rest'})`, `apiErrorInterceptor`, `API_URL`, adapter Firebase condicional a `environment.firebase.apiKey`.
-- Environments con `useMocks` + `fileReplacements` en producción; `auth.schema.ts` y `registry.ts` mínimos; rutas `/login` + shell con `authGuard`.
-- Presupuesto de bundle subido a 1MB/1.5MB (el motor + Firebase pesan); `allowedCommonJsDependencies: ['qrcode']`.
-- **Verificación:** `ng build` ✅ · `ng test` 2/2 ✅ · login rutea ✅.
+- [x] `firebase@13.4.0` instalado; Angular 22.3.2 cumple peers `^22.2` (cdk/lucide/chart.js/qrcode autoinstalados).
+- [x] `styles.css` con `@source` del motor + `theme.css`/`base.css`/`public-theme.css`; verificado: utilidades `bg-surface`, `bg-primary`, `--color-fondo1` presentes en el CSS de dist.
+- [x] `app.config.ts`: `provideGasAdmin({driver:'rest'})`, `apiErrorInterceptor`, `API_URL`, adapter Firebase condicional a `environment.firebase.apiKey`.
+- [x] Environments con `useMocks` + `fileReplacements` en producción; `auth.schema.ts` y `registry.ts` mínimos; rutas `/login` + shell con `authGuard`.
+- [x] Presupuesto de bundle subido a 1MB/1.5MB (el motor + Firebase pesan); `allowedCommonJsDependencies: ['qrcode']`.
+- [x] **Verificación:** `ng build` ✅ · `ng test` 2/2 ✅ · login rutea ✅. · Commits: `c53c4d9` (deps) + `05deb0b` (src). Review F0: aprobada y quemada (lineage `review-6fed49c39c2c9150`).
 
-### Fase 1 — Limpieza + núcleo del público
+### Fase 1 — Limpieza + núcleo público ✅ (hecha, commit `8270451`)
 
-**Tareas** (route: inline, sigue el logbook):
-1. `domain/campaign.types.ts` + `campaign.constants.ts`: `CampaignConfig` con `unlockMode` (sin `fechaSimulada`, L5), `canje` sin `pin`/`secreto` (L8).
-2. `domain/dates.ts` + `DateService`: fechas en `America/Lima`, `hoy()` sin modo simulado.
-3. `core/tokens.ts` + `data/mocks/MockCampaignApi` (seed con `unlockMode:'todo'`, `status:'live'`) — reemplaza al panel para desarrollo (L4/L5).
-4. `CampaignStore` (signal + `computed`: tema aplicado a `:root`, contador, saludo) y `CalendarStore`.
-5. Rutas `/c/:slug` + `/c/:slug/calendario` (resolver con `resource`), `PublicLayout`, `PublicNav` (4 botones, L2/L9 fuera), `CampaignHeader`, `HomeComponent`.
-6. `ClassicGridComponent` + `DayCellComponent`; `SnowComponent`; `HouseFooterComponent` (versión mínima).
+- [x] `domain/campaign.types.ts` + `campaign.constants.ts`: `CampaignConfig` con `unlockMode` (sin `fechaSimulada`, L5), `canje` sin `pin`/`secreto` (L8).
+- [x] `domain/dates.ts` + `DateService`: fechas en `America/Lima`, `hoy()` sin modo simulado.
+- [x] `core/tokens.ts` + `data/mocks/MockCampaignApi` (seed con `unlockMode:'todo'`, `status:'live'`).
+- [x] `CampaignStore` (signal + `computed`) y `CalendarStore`.
+- [x] Rutas `/c/:slug` + `/c/:slug/calendario`, `PublicLayout`, `PublicNav` (4 botones), `CampaignHeader`, `HomeComponent`, `ClassicGridComponent`, `DayCellComponent`.
+- [x] **Aceptación:** home y calendario clásico pintan desde el mock; `grep -r "fechaSimulada|CONTROLES|Almacen" src/` → vacío.
 
-**Aceptación:** home y calendario clásico pintan desde el mock; cambiar el seed re-renderiza; tests de `dates.ts` y stores; no existe ningún `localStorage` de config; `grep -r "fechaSimulada|CONTROLES|Almacen" src/` → vacío.
+### Fase 2 — Diseños, contenidos y efectos ✅ (hecha, commit `0b7c300`)
 
-### Fase 2 — Diseños, contenidos y efectos
+- [x] Los 6 `BoardStrategy` + `ShapeCellComponent` (tests de `generarTetris` con semilla: determinismo y cobertura).
+- [x] Los 5 `ContentDayComponent` + `ContentRendererComponent` + `ModalComponent`.
+- [x] `IntroComponent` + 5 animaciones + `DecorationLayerComponent` (clics → `EffectsService`).
+- [x] `EffectsLayerComponent`/`EffectsService`, guirnalda, chimenea/muñeco/carámbanos.
+- [x] **Aceptación:** cambiar `diseno.tipo` en el seed cambia el grid; `prefers-reduced-motion` anula animaciones; sin `innerHTML` con datos de campaña.
 
-**Tareas:**
-1. Los 6 `BoardStrategy` + `ShapeCellComponent` (tests de `generarTetris` con semilla: determinismo y cobertura).
-2. Los 5 `ContentDayComponent` + `ContentRendererComponent` + `ModalComponent`.
-3. `IntroComponent` + 5 animaciones + `DecorationLayerComponent` (clics → `EffectsService`).
-4. `EffectsLayerComponent`/`EffectsService` (confeti, trineo, avisos, Santa), guirnalda, chimenea/muñeco/carámbanos.
+### Fase 3 — Cupones mock, caja y calculadora ✅ (hecha, commit `5b3a984`)
 
-**Aceptación:** cambiar `diseno.tipo` en el seed cambia el grid; `prefers-reduced-motion` anula animaciones; sin `innerHTML` con datos de campaña.
+- [x] `domain/discount.ts` con tests Vitest de los 8 casos de PLANIFICACION §6 (compuesto: 20%+10% = 28%).
+- [x] `CouponApi` mock idempotente + `MockCouponApi` con errores tipados.
+- [x] `CouponTicketComponent` (QR a `/v/:code`, reloj vivo, sello) **sin firma local** (L7) y **sin PIN en config** (L8): el canje llama a la API.
+- [x] `WalletComponent`, `CashierLoginComponent` + `CashierPanelComponent` (sin CSV local, L12), `CalculatorComponent`.
+- [x] Los 4 pipes de §5.3.
+- [x] **Aceptación:** los 8 tests de fórmulas en verde; un código canjeado en mock muestra el sello; segundo canje devuelve `already_redeemed`.
 
-### Fase 3 — Cupones mock, caja y calculadora
+### Fase 4 — Cupones reales + guards ✅ (hecha, commit `431e0b5`)
 
-**Tareas:**
-1. `domain/discount.ts` con tests Vitest de los 8 casos de PLANIFICACION §6 (incluye compuesto: 20%+10% = 28%).
-2. `CouponApi` mock idempotente + `MockCouponApi` con errores tipados.
-3. `CouponTicketComponent` (QR a `/v/:code`, reloj vivo, sello) **sin firma local** (L7) y **sin PIN en config** (L8): el canje llama a la API.
-4. `WalletComponent`, `CashierLoginComponent` + `CashierPanelComponent` (sin CSV local, L12), `CalculatorComponent`.
-5. Los 4 pipes de §5.3.
+- [x] `RestCampaignApi`/`RestCouponApi` (driver `rest`), Anonymous Auth (`getIdTokenOrNull`), App Check (`initAppCheck`), `campaignLiveGuard` + `/cerrada`, rutas públicas primero (`/` → campaña, shell en `/admin/**`, botón "Entrar" → `/login`, nada redirige al login).
+- [x] **Sin PIN de cajero ni `/caja`** (L9): `/v/:code` con botón de canje; la validación manual pasa al admin (Fase 5).
+- [x] **Aceptación:** apertura idempotente; canje concurrente (solo un ganador — servidor); vigencia decidida por el servidor; sin rol/token la API rechaza (el cliente mapea 401/403 a `ForbiddenError`). · `ng test` **208 tests / 33 archivos** ✅ · `ng build` ✅.
 
-**Aceptación:** los 8 tests de fórmulas en verde; un código canjeado en mock muestra el sello; segundo canje devuelve `already_redeemed`.
+### Fase 5 — Admin con `gas-admin-ui` ⬜ (próxima)
 
-### Fase 4 — Cupones reales + guards
-
-**Tareas:** `RestCampaignApi`/`RestCouponApi` (driver `rest`), Anonymous Auth, `campaignLiveGuard` + `/cerrada`, App Check, QR real, validación/canje transaccional (PLANIFICACION §4), rutas públicas primero (`/` → campaña, shell en `/admin/**`, botón "Entrar"). **Sin PIN de cajero ni `/caja`** (L9): 3 roles (`usuario`/`admin`/`superadmin`) y la sesión del admin la maneja `gas-admin-ui` (`authGuard`/`roleGuard`); el `schema cashiers` de §7 se reevalúa en Fase 5.
-
-**Aceptación:** apertura idempotente; canje concurrente (solo un ganador — servidor); vigencia decidida por el servidor; sin rol/token la API rechaza (el cliente mapea 401/403 a `ForbiddenError`).
-
-### Fase 5 — Admin con `gas-admin-ui`
-
-**Tareas:**
-1. `npx gas-admin scaffold` → schemas de §7: `campaign` (8 secciones), `days`, `coupons`, `redemptions`, `cashiers`, `dashboard`.
-2. `customEndpoints`: `redemptions.csv`, `apply-deadline` (L11).
-3. `rolesGuard` en `/admin`; adapter Firebase ya cableado (Fase 0).
-4. *Decisión B* (campos condicionales de días), *Decisión D* (editor JSON), *Decisión E* (preview).
+- [ ] 1. `npx gas-admin scaffold` → schemas de §7: `campaign` (8 secciones), `days`, `coupons`, `redemptions`, `cashiers`, `dashboard`.
+- [ ] 2. `customEndpoints`: `redemptions.csv`, `apply-deadline` (L11).
+- [ ] 3. `rolesGuard` en `/admin`; adapter Firebase ya cableado (Fase 0).
+- [ ] 4. *Decisión B* (campos condicionales de días), *Decisión D* (editor JSON), *Decisión E* (preview).
 
 **Aceptación:** login → shell → CRUD de días con el motor; CSV descarga; sin rol `admin` el guard redirige; el schema `campaign` **no** expone `pin` ni `secreto`.
 
-### Fase 6 — Super admin y despliegue
+### Fase 6 — Super admin y despliegue ⬜
 
-**Tareas:** schemas `tenants`/`super-admins` + `rolesGuard(['superadmin'])`; reglas de Firestore; Storage; Hosting con rewrites; CI (`ng build`, `ng test`).
+- [ ] 1. Schemas `tenants`/`super-admins` + `rolesGuard(['superadmin'])`.
+- [ ] 2. Reglas de Firestore (lectura pública solo de config `live`; resto vía API/Admin SDK).
+- [ ] 3. Storage (logos/imágenes); Hosting con rewrites (`/c/:slug`, `/v/:code`, `/cerrada`, `/login`, `/admin`, `/super`); CI (`ng build`, `ng test`).
 
 **Aceptación:** tests de reglas de seguridad; staging con una campaña `live` funcionando de punta a punta.
 
@@ -388,6 +397,15 @@ Auth: `auth.schema.ts` (`providers: ['password']`, *Decisión C* para Google), `
 
 ## 11. Checklist de aceptación global
 
+- [x] Fase 0: `ng build` ✅ · `ng test` 2/2 ✅ · review F0 aprobada y quemada · sin `CONTROLES`/`Almacen` en `src/`.
+- [x] Fase 1: dominio limpio, mocks con `unlockMode:'todo'`, rutas `/c/:slug`, home + calendario clásico. · `grep fechaSimulada|CONTROLES|Almacen` → vacío.
+- [x] Fase 2: 6 grids, 5 contenidos, intro/efectos/nieve/guirnalda, modal. · Sin `innerHTML` con datos de campaña.
+- [x] Fase 3: 8 tests de fórmulas, mock idempotente, ticket QR sin firma local, canje mock, 4 pipes. · Commit `5b3a984`.
+- [x] Fase 4: REST drivers + Anonymous Auth + App Check + `campaignLiveGuard` + `/cerrada` + rutas públicas primero + sin cajero/PIN. · Commit `431e0b5` · `ng test` **208 tests / 33 archivos** ✅.
+- [ ] Fase 5: admin declarativo completo; schema `campaign` sin `pin`/`secreto`; CSV y deadlines.
+- [ ] Fase 6: super admin, reglas Firestore, deploy.
+
+**Globales:**
 - [ ] `ng build` y `ng test` verdes en cada fase (Vitest, zoneless, sin `fakeAsync`)
 - [ ] El admin sale **con estilos** (`@source` verificado en Fase 0 ✅)
 - [ ] **Nada de §2** aparece en `features/public/` (grep de `CONTROLES`, `Almacen`, `fechaSimulada`, `Configurar`)
@@ -400,4 +418,4 @@ Auth: `auth.schema.ts` (`providers: ['password']`, *Decisión C* para Google), `
 
 ## Next step
 
-**Fase 1**: crear `odd/tasks/migracion-html-angular.md` (feature document con specs por fase) e implementar el dominio limpio + mocks + rutas públicas. Las decisiones A–E se resuelven antes de la Fase 5.
+**Fase 5** (⬜): admin declarativo con `@tinya-code/gas-admin-ui` (`scaffold` + schemas §7 + `customEndpoints` + `rolesGuard`), resolviendo las Decisiones A–E antes. Con Fase 5 termina el objetivo final de la migración funcional.
