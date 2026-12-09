@@ -1,15 +1,31 @@
-import { Component, computed, inject, resource } from '@angular/core';
+import { Component, computed, inject, resource, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { COUPON_API } from '../../../core/tokens';
 import { CampaignStore } from '../../../core/state/campaign.store';
 import { CouponStatusPipe } from '../../../shared/pipes/coupon-status.pipe';
 import { DaysLeftPipe } from '../../../shared/pipes/days-left.pipe';
-import { CouponNotFoundError, type Coupon } from '../../../domain/contracts';
+import {
+  AlreadyRedeemedError,
+  CouponExpiredError,
+  CouponNotFoundError,
+  ForbiddenError,
+  type Coupon,
+} from '../../../domain/contracts';
+
+/** User-facing reason a redeem attempt failed (server is the authority). */
+function mensajeDeCanje(err: unknown): string {
+  if (err instanceof AlreadyRedeemedError) return 'Este cupón ya fue canjeado.';
+  if (err instanceof CouponExpiredError) return 'Este cupón está vencido.';
+  if (err instanceof ForbiddenError) return 'No tienes permiso para canjear este cupón.';
+  if (err instanceof CouponNotFoundError) return 'Cupón no encontrado.';
+  return 'No se pudo canjear el cupón.';
+}
 
 /**
- * QR destination for cashiers (`/v/:code`). Validates the code through
- * `CouponApi` and renders its own validation card — it never imports
+ * QR destination (`/v/:code`): whoever scans the coupon looks it up here
+ * through `CouponApi` and can redeem it from this card (Fase 4 — the API
+ * enforces the role, 401/403 surfaces as `ForbiddenError`). It never imports
  * `app-coupon-ticket` (owned by another writer this phase).
  */
 @Component({
@@ -57,4 +73,30 @@ export class CouponView {
     const c = this.coupon();
     return c?.redeemedAt ? new Date(c.redeemedAt).toLocaleString('es-PE') : '';
   });
+
+  /** Redeem button only for an issued coupon (Fase 4: no PIN, no session). */
+  readonly puedeCanjear = computed(() => this.consulta.value()?.status === 'issued');
+  readonly canjando = signal(false);
+  readonly avisoCanje = signal('');
+
+  /**
+   * Canjea contra la API (`POST /coupons/:code/redeem`): el servidor decide;
+   * aquí solo se muestra el resultado o el rechazo tipado (401/403 → permiso).
+   */
+  async canjear(): Promise<void> {
+    const code = this.code();
+    if (!code || this.canjando()) return;
+    this.canjando.set(true);
+    this.avisoCanje.set('');
+    try {
+      const canjeado = await this.couponApi.redeem(code);
+      this.avisoCanje.set('¡Canje registrado!');
+      // Apply the server answer directly: no loading flash after a redeem.
+      this.consulta.set(canjeado);
+    } catch (err) {
+      this.avisoCanje.set(mensajeDeCanje(err));
+    } finally {
+      this.canjando.set(false);
+    }
+  }
 }

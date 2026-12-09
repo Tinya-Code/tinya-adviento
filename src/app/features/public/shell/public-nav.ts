@@ -9,7 +9,8 @@ import { ModalService } from './modal';
  * L2/L9 of doc/PLAN-FASES-ANGULAR.md §2 are gone: there is no "Configurar"
  * and no "Modo caja" here. The bar grows with the routes that exist:
  * "Ver bienvenida" lands in Fase 2, "Mis cupones" and "Calculadora" in Fase 3,
- * so no button ever points at a missing route.
+ * and "Entrar" (Fase 4) is the only way to reach `/login` — the public
+ * routes never redirect there on their own.
  */
 @Component({
   selector: 'app-public-nav',
@@ -23,6 +24,7 @@ import { ModalService } from './modal';
         🧮 Calculadora
       </button>
       <button class="btn btn-sec" (click)="intro.open()">✨ Ver bienvenida</button>
+      <a class="btn" routerLink="/login">🔑 Entrar</a>
     </nav>
   `,
 })

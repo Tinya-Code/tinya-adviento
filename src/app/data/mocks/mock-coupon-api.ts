@@ -3,8 +3,7 @@
  *
  * Implements the same `CouponApi` contract as `RestCouponApi`. Codes carry a
  * random suffix stored in memory — there is no local signature, no `secret`
- * and no `firma` (PLAN-FASES L7); the cashier PIN lives only in
- * `MockCashierAuth` (L8). No localStorage.
+ * and no `firma` (PLAN-FASES L7). No localStorage.
  */
 
 import type { CampaignConfig } from '../../domain/campaign.types';

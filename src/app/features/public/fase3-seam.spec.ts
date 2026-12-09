@@ -4,10 +4,9 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
 import { CampaignStore } from '../../core/state/campaign.store';
 import { CalendarStore } from '../../core/state/calendar.store';
-import { CAMPAIGN_API, CASHIER_AUTH, COUPON_API } from '../../core/tokens';
+import { CAMPAIGN_API, COUPON_API } from '../../core/tokens';
 import { MockCampaignApi } from '../../data/mocks/mock-campaign-api';
 import { MockCouponApi } from '../../data/mocks/mock-coupon-api';
-import { MockCashierAuth } from '../../data/mocks/mock-cashier-auth';
 import { AlreadyRedeemedError } from '../../domain/contracts';
 import { ModalService } from './shell/modal';
 import { CouponTicket } from './wallet/coupon-ticket';
@@ -27,7 +26,6 @@ describe('Fase 3 seam', () => {
         CalendarStore,
         { provide: CAMPAIGN_API, useFactory: () => new MockCampaignApi() },
         { provide: COUPON_API, useFactory: () => new MockCouponApi() },
-        { provide: CASHIER_AUTH, useFactory: () => new MockCashierAuth() },
       ],
     });
 
@@ -79,12 +77,6 @@ describe('Fase 3 seam', () => {
     calc!.click();
     harness.detectChanges();
     expect(TestBed.inject(ModalService).view()).toEqual({ kind: 'calculadora' });
-  });
-
-  it('renders the cashier login at /caja', async () => {
-    configure();
-    const harness = await RouterTestingHarness.create('/caja');
-    expect(await settle(harness, 'app-cashier-login')).not.toBeNull();
   });
 
   it('renders the wallet inside the public shell at /c/:slug/cupones', async () => {

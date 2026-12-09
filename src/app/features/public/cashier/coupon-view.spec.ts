@@ -3,12 +3,20 @@ import { ActivatedRoute, convertToParamMap, ParamMap } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { CampaignStore } from '../../../core/state/campaign.store';
 import { CAMPAIGN_API, COUPON_API } from '../../../core/tokens';
-import { CouponNotFoundError, type Coupon, type CouponApi } from '../../../domain/contracts';
+import {
+  CouponNotFoundError,
+  ForbiddenError,
+  type Coupon,
+  type CouponApi,
+} from '../../../domain/contracts';
 import { CouponView } from './coupon-view';
 
 class StubCouponApi implements CouponApi {
   private readonly byCode: Record<string, Coupon>;
-  constructor(byCode: Record<string, Coupon>) {
+  constructor(
+    byCode: Record<string, Coupon>,
+    private readonly redeemError?: Error,
+  ) {
     this.byCode = byCode;
   }
   async issue(): Promise<Coupon> {
@@ -22,8 +30,18 @@ class StubCouponApi implements CouponApi {
   async listMine(): Promise<Coupon[]> {
     return [];
   }
-  async redeem(): Promise<Coupon> {
-    throw new Error('no se usa en esta prueba');
+  async redeem(code: string): Promise<Coupon> {
+    if (this.redeemError) throw this.redeemError;
+    const c = this.byCode[code];
+    if (!c) throw new CouponNotFoundError(code);
+    // New object: never mutate the shared fixture.
+    const updated: Coupon = {
+      ...c,
+      status: 'redeemed',
+      redeemedAt: '2026-12-09T10:00:00.000Z',
+    };
+    this.byCode[code] = updated;
+    return updated;
   }
 }
 
@@ -63,7 +81,11 @@ function setupRoute(paramMap: ParamMap) {
   };
 }
 
-async function setup(code: string | undefined, loadCampaign = true) {
+async function setup(
+  code: string | undefined,
+  loadCampaign = true,
+  redeemError?: Error,
+) {
   const route = setupRoute(
     code === undefined ? convertToParamMap({}) : convertToParamMap({ code }),
   );
@@ -72,7 +94,10 @@ async function setup(code: string | undefined, loadCampaign = true) {
     providers: [
       CampaignStore,
       { provide: CAMPAIGN_API, useValue: { getBySlug: async () => campaign() } },
-      { provide: COUPON_API, useValue: new StubCouponApi({ [cupoValido.code]: cupoValido }) },
+      {
+        provide: COUPON_API,
+        useValue: new StubCouponApi({ [cupoValido.code]: cupoValido }, redeemError),
+      },
       route.provider,
     ],
   }).compileComponents();
@@ -142,5 +167,53 @@ describe('CouponView', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).not.toContain('Cupón no encontrado.');
     expect(text).not.toContain('Cargando…');
+  });
+
+  it('canjea el cupón desde la vista del QR y lo sella como usado', async () => {
+    await setup(cupoValido.code);
+    const fixture = TestBed.createComponent(CouponView);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const boton = () =>
+      [...root.querySelectorAll('button')].find((b) =>
+        b.textContent?.includes('Canjear'),
+      );
+    expect(boton()).toBeDefined();
+
+    boton()!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const text = root.textContent ?? '';
+    expect(text).toContain('Canje registrado');
+    expect(text).toContain('Usado');
+    expect(boton()).toBeUndefined();
+  });
+
+  it('muestra "No tienes permiso…" cuando la API rechaza el canje (401/403)', async () => {
+    await setup(cupoValido.code, true, new ForbiddenError(403));
+    const fixture = TestBed.createComponent(CouponView);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const boton = [...root.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Canjear'),
+    );
+    expect(boton).toBeDefined();
+
+    boton!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const text = root.textContent ?? '';
+    expect(text).toContain('No tienes permiso para canjear este cupón.');
+    expect(text).not.toContain('Canje registrado');
   });
 });

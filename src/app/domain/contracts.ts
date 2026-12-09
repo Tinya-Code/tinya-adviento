@@ -69,11 +69,15 @@ export class InvalidCouponError extends Error {
   }
 }
 
-/** Cashier PIN rejected by the API. */
-export class InvalidPinError extends Error {
-  constructor() {
-    super('Invalid cashier PIN');
-    this.name = 'InvalidPinError';
+/**
+ * The API rejected the request for lack of token or role (HTTP 401/403).
+ * The server is the authority: the browser only surfaces the rejection
+ * (PLAN-FASES §Fase 4: "sin rol/token la API rechaza").
+ */
+export class ForbiddenError extends Error {
+  constructor(readonly status: number) {
+    super(`API rejected the request: HTTP ${status}`);
+    this.name = 'ForbiddenError';
   }
 }
 
@@ -103,12 +107,6 @@ export interface CouponApi {
    * coupon on success (PLANIFICACION §4: transactional server-side).
    */
   redeem(code: string): Promise<Coupon>;
-}
-
-/** Cashier session (Fase 3 mock; Fase 4 moves this behind `cashierGuard`). */
-export interface CashierAuthApi {
-  /** Verifies the cashier PIN against the API. Throws `InvalidPinError`. */
-  login(pin: string): Promise<void>;
 }
 
 /**

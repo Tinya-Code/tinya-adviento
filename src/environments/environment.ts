@@ -12,8 +12,13 @@ export const environment = {
     appId: '',
   },
   /**
+   * ReCAPTCHA v3 site key for Firebase App Check (Fase 4). Empty = App Check
+   * stays off; fill it together with `firebase.apiKey` to activate it.
+   */
+  appCheckSiteKey: '',
+  /**
    * Slug of the campaign this deployment serves. Used by the routes that
-   * carry no `:slug` (`/v/:code`, `/caja`) to load campaign context.
+   * carry no `:slug` (`/v/:code`) to load campaign context.
    */
   campaignSlug: 'aviento',
 };

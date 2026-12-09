@@ -41,7 +41,7 @@ export class CampaignStore {
 
   /**
    * Loads the deployment's campaign for routes that carry no `:slug`
-   * (`/v/:code`, `/caja`), so config-dependent UI (business name,
+   * (`/v/:code`), so config-dependent UI (business name,
    * `canje.metodo`) works outside `/c/:slug/**`. No-op when a campaign is
    * already loaded; best-effort — on failure the caller keeps validating
    * codes with an empty config instead of crashing.

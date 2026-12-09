@@ -12,6 +12,14 @@
       <p class="condiciones">{{ c.condiciones }}</p>
     }
     <p class="estado">{{ c | couponStatus }}</p>
+    @if (puedeCanjear()) {
+      <button class="btn mt-2" type="button" [disabled]="canjando()" (click)="canjear()">
+        {{ canjando() ? 'Canjeando…' : '🧾 Canjear cupón' }}
+      </button>
+    }
+    @if (avisoCanje()) {
+      <p class="aviso">{{ avisoCanje() }}</p>
+    }
     @if (c.validFrom) {
       <p>Válido desde {{ c.validFrom }}</p>
     }

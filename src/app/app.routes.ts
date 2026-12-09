@@ -1,17 +1,29 @@
 import { Routes } from '@angular/router';
 import { authGuard, shellRoutes } from '@tinya-code/gas-admin-ui';
+import { campaignLiveGuard } from './core/guards/campaign-live.guard';
 import { schemas } from './schemas/registry';
+import { environment } from '../environments/environment';
 
 /**
- * With an empty catalog (Fase 0) everything lands on /login.
- * Fase 5: `schemas[0]` becomes the dashboard and the admin shell takes over.
+ * Public campaign root for this deployment (`/` lands here).
+ * The admin engine lives under `/admin/**` behind its own `authGuard`
+ * (PLAN-FASES §5.1); nothing redirects to `/login` unless the user asks
+ * for it — the public nav carries the "Entrar" button.
  */
-const firstResource = schemas[0]?.id ?? 'login';
+const publicRoot = `c/${environment.campaignSlug}`;
+
+/**
+ * Wildcard target: the first admin resource once the catalog exists
+ * (Fase 5), the public campaign until then.
+ */
+const fallback = schemas[0] ? `admin/${schemas[0].id}` : publicRoot;
 
 export const routes: Routes = [
-  // Public campaign (Fase 1): /c/:slug → home + calendar.
+  // Public campaign first: the site opens on the calendar, not on login.
+  { path: '', pathMatch: 'full', redirectTo: publicRoot },
   {
     path: 'c/:slug',
+    canActivate: [campaignLiveGuard],
     loadComponent: () =>
       import('./features/public/public-layout').then((m) => m.PublicLayout),
     children: [
@@ -31,26 +43,27 @@ export const routes: Routes = [
       },
     ],
   },
-  // QR destination for cashiers: validation happens against the API (§5.1).
+  // QR destination: validation happens against the API (§5.1).
   {
     path: 'v/:code',
     loadComponent: () =>
       import('./features/public/cashier/coupon-view').then((m) => m.CouponView),
   },
-  // Cashier session: PIN login (the guard arrives in Fase 4).
+  // Closed-campaign landing (target of `campaignLiveGuard`).
   {
-    path: 'caja',
+    path: 'cerrada',
     loadComponent: () =>
-      import('./features/public/cashier/cashier-login').then((m) => m.CashierLogin),
+      import('./features/public/closed/campaign-closed').then((m) => m.CampaignClosed),
   },
   {
     path: 'login',
     loadComponent: () => import('@tinya-code/gas-admin-ui').then((m) => m.Login),
   },
+  // Admin shell (dueño/superadmin): outside the public layout on purpose.
   {
-    path: '',
+    path: 'admin',
     canActivate: [authGuard],
     loadChildren: () => shellRoutes,
   },
-  { path: '**', redirectTo: firstResource },
+  { path: '**', redirectTo: fallback },
 ];

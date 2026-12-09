@@ -11,6 +11,8 @@ export const authSchema: AuthSchema = {
     { key: 'email', type: 'email', required: true },
     { key: 'password', type: 'password', required: true },
   ],
-  redirectAfterLogin: '/',
+  // Admin shell (PLAN-FASES §5.1). Fase 5 points it at the first resource
+  // (e.g. `/admin/dashboard`) once the catalog has entries.
+  redirectAfterLogin: '/admin',
   rememberMe: false,
 };
