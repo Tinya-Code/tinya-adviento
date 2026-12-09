@@ -1,6 +1,6 @@
 /* Public campaign theme (source: doc/calendario-adviento-v2.html).
-   Default tokens below; CampaignStore overrides them at runtime by writing
-   the same CSS custom properties on :root. */
+   Default tokens below; applyCampaignTheme() overrides them at runtime by
+   writing the same CSS custom properties on :root. */
 
 :root {
   --fondo1: #14392a;
@@ -15,8 +15,7 @@
   --sep: 12px;
 }
 
-/* Map the custom properties to Tailwind utilities (bg-acento, font-navidad…)
-   so classes resolve to the campaign's live colors. */
+/* Map the custom properties and keyframes to Tailwind v4 utilities. */
 @theme inline {
   --color-fondo1: var(--fondo1);
   --color-fondo2: var(--fondo2);
@@ -30,18 +29,171 @@
   --font-sans: Nunito, system-ui, sans-serif;
   --font-navidad: 'Mountains of Christmas', cursive;
 
+  --animate-luz: luz 1.8s infinite alternate;
   --animate-latido: latido 1.4s infinite alternate;
-}
+  --animate-aparece: aparece 0.3s ease-out;
+  --animate-subir: subir 0.8s 0.9s backwards;
+  --animate-cargar: cargar var(--dur, 5s) linear backwards;
+  --animate-trazar: trazar 2.4s ease-out backwards;
+  --animate-correr: correr 6s linear infinite;
+  --animate-salta: salta 0.9s ease-in-out infinite alternate;
+  --animate-saluda: saluda 0.5s ease-in-out infinite alternate;
+  --animate-corte-a: corte-a 0.55s ease-in-out infinite alternate;
+  --animate-corte-b: corte-b 0.55s ease-in-out infinite alternate;
+  --animate-pino: pino 2s ease-out backwards;
+  --animate-bola: bola 0.5s backwards;
+  --animate-asoma: asoma 1.1s cubic-bezier(0.3, 1.4, 0.5, 1) 0.2s backwards;
+  --animate-globo: globo 0.5s cubic-bezier(0.3, 1.7, 0.5, 1) 1.2s backwards;
+  --animate-mano: mano 0.45s ease-in-out infinite alternate;
+  --animate-mece: mece 4s ease-in-out infinite alternate;
+  --animate-abre: abre 1.6s ease-in-out infinite alternate;
+  --animate-sube: sube 3.2s ease-out infinite;
+  --animate-humo: humo 3.5s ease-out infinite;
 
-/* Keyframes referenced by the animation tokens above (Fase 2 adds the rest:
-   luz, aparece, subir, trazar, salta, humo…). */
-@keyframes latido {
-  to {
-    scale: 1.05;
+  @keyframes luz {
+    to {
+      opacity: 0.35;
+    }
+  }
+  @keyframes latido {
+    to {
+      scale: 1.05;
+    }
+  }
+  @keyframes aparece {
+    from {
+      opacity: 0;
+      transform: scale(0.85) translateY(20px);
+    }
+  }
+  @keyframes subir {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+  @keyframes cargar {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes trazar {
+    from {
+      stroke-dashoffset: 500;
+      fill-opacity: 0;
+    }
+    60% {
+      fill-opacity: 0;
+    }
+  }
+  @keyframes correr {
+    to {
+      background-position: 90px 0;
+    }
+  }
+  @keyframes salta {
+    from {
+      transform: translateY(5px) rotate(-3deg);
+    }
+    to {
+      transform: translateY(-8px) rotate(3deg);
+    }
+  }
+  @keyframes saluda {
+    to {
+      transform: rotate(-32deg);
+    }
+  }
+  @keyframes corte-a {
+    from {
+      transform: rotate(-4deg);
+    }
+    to {
+      transform: rotate(-26deg);
+    }
+  }
+  @keyframes corte-b {
+    from {
+      transform: rotate(4deg);
+    }
+    to {
+      transform: rotate(26deg);
+    }
+  }
+  @keyframes pino {
+    from {
+      stroke-dashoffset: 700;
+      fill-opacity: 0;
+    }
+    60% {
+      fill-opacity: 0;
+    }
+  }
+  @keyframes bola {
+    from {
+      transform: scale(0);
+    }
+  }
+  @keyframes asoma {
+    from {
+      transform: translate(120%, 4%) rotate(-14deg);
+    }
+  }
+  @keyframes globo {
+    from {
+      opacity: 0;
+      transform: scale(0);
+    }
+  }
+  @keyframes mano {
+    from {
+      transform: rotate(-12deg);
+    }
+    to {
+      transform: rotate(16deg);
+    }
+  }
+  @keyframes humo {
+    0% {
+      opacity: 0.7;
+      transform: translate(0, 0) scale(0.5);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(26px, -80px) scale(1.7);
+    }
+  }
+  @keyframes mece {
+    from {
+      transform: rotate(-5deg);
+    }
+    to {
+      transform: rotate(5deg);
+    }
+  }
+  @keyframes abre {
+    to {
+      transform: translateY(-30px) rotate(-9deg);
+    }
+  }
+  @keyframes sube {
+    0% {
+      opacity: 0;
+      transform: translateY(0) scale(0.4);
+    }
+    12% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0;
+      transform: translateY(-85px) scale(1.1) rotate(200deg);
+    }
+    100% {
+      opacity: 0;
+    }
   }
 }
 
-/* The two buttons the public shell repeats (source: `@layer components`). */
 @layer components {
   .btn {
     @apply inline-block rounded-full bg-acento px-4.5 py-2.5 font-bold text-tinta no-underline transition hover:brightness-110 active:scale-95;
@@ -49,6 +201,25 @@
 
   .btn-sec {
     @apply border border-white/30 bg-white/10 text-inherit;
+  }
+
+  .btn-claro {
+    @apply border border-black/20 bg-black/5 text-tinta;
+  }
+
+  .btn-rojo {
+    @apply bg-primario text-white;
+  }
+
+  .trazo {
+    @apply animate-trazar fill-acento stroke-acento font-navidad font-bold [stroke-dasharray:500] [stroke-width:1.2];
+  }
+
+  .tejas {
+    background:
+      radial-gradient(circle at 50% 100%, rgba(255, 255, 255, 0.16) 0 52%, rgba(0, 0, 0, 0.4) 55% 64%, transparent 66%) 0 0 / 24px 14px,
+      radial-gradient(circle at 50% 100%, rgba(255, 255, 255, 0.16) 0 52%, rgba(0, 0, 0, 0.4) 55% 64%, transparent 66%) 12px 7px / 24px 14px,
+      color-mix(in srgb, var(--primario) 72%, #000);
   }
 }
 

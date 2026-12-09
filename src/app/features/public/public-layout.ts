@@ -3,13 +3,15 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterOutlet } from '@angular/router';
 import { CampaignStore } from '../../core/state/campaign.store';
 import { todayInLima } from '../../domain/dates';
+import { applyCampaignTheme } from './shared/campaign-theme';
 import { CampaignHeader } from './shell/campaign-header';
 import { HouseFooter } from './shell/house-footer';
-import { PublicNav } from './shell/public-nav';
+import { CalendarActionsComponent } from './calendar-shell/calendar-actions/calendar-actions';
 import { Snow } from './shell/snow';
 import { Guirnalda } from './shell/guirnalda';
+import { DecorationLayerComponent } from './calendar-shell/atmosphere/decoration-layer';
 import { EffectsLayer } from './shell/effects-layer';
-import { IntroComponent } from './shell/intro';
+import { LoadingOverlayComponent } from './loading-screens/loading-overlay/loading-overlay';
 import { ModalComponent } from './shell/modal';
 
 /**
@@ -23,11 +25,12 @@ import { ModalComponent } from './shell/modal';
     RouterOutlet,
     Snow,
     Guirnalda,
+    DecorationLayerComponent,
     EffectsLayer,
-    IntroComponent,
+    LoadingOverlayComponent,
     ModalComponent,
     CampaignHeader,
-    PublicNav,
+    CalendarActionsComponent,
     HouseFooter,
   ],
   templateUrl: './public-layout.html',
@@ -38,11 +41,14 @@ export class PublicLayout {
   private readonly campaignStore = inject(CampaignStore);
   private readonly destroyRef = inject(DestroyRef);
 
-  private readonly paramMap = toSignal(this.route.paramMap, {
-    initialValue: this.route.snapshot.paramMap,
-  });
+  private readonly paramMap = toSignal(
+    (this.route.parent ?? this.route).paramMap,
+    { initialValue: (this.route.parent ?? this.route).snapshot.paramMap },
+  );
 
-  readonly slug = computed(() => this.paramMap().get('slug') ?? '');
+  readonly slug = computed(
+    () => this.paramMap().get('slug') ?? this.route.snapshot.paramMap.get('slug') ?? '',
+  );
 
   /** Fetches through `CAMPAIGN_API`; the store keeps the result for children. */
   readonly campaign = resource({
@@ -54,14 +60,7 @@ export class PublicLayout {
     effect(() => {
       const config = this.campaignStore.config();
       if (!config) return;
-
-      const root = document.documentElement.style;
-      for (const [key, value] of Object.entries(config.colores)) {
-        root.setProperty(`--${key}`, value);
-      }
-      root.setProperty('--sep', `${config.diseno.separacion}px`);
-      root.setProperty('--radio', `${config.diseno.radio}px`);
-      document.title = this.campaignStore.tituloDocumento();
+      applyCampaignTheme(config, this.campaignStore.tituloDocumento());
     });
 
     // The page can stay open past midnight; re-resolve "today" every minute.

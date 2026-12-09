@@ -1,0 +1,61 @@
+<div
+  role="dialog"
+  aria-modal="true"
+  aria-label="Bienvenida"
+  class="fixed inset-0 z-30 flex flex-col items-center justify-center gap-2.5 overflow-hidden bg-[radial-gradient(circle_at_50%_35%,var(--fondo1),var(--fondo2)_75%)] p-5 text-center transition-all duration-600 data-[santa]:max-md:justify-start data-[santa]:max-md:pt-[7vh] data-[santa]:md:pr-[36vw]"
+  [class.hidden]="!service.visible()"
+>
+  <app-decoration-layer [santa]="santa()" />
+  <div class="contents">
+    <div class="escena aspect-square w-[min(52vw,200px,28vh)]" aria-hidden="true"></div>
+
+    @if (santa()) {
+      <app-santa-animation [globo]="service.globo()" />
+    } @else {
+      <div class="escena aspect-square w-[min(52vw,200px,28vh)]">
+        @switch (animacion()) {
+          @case ('avion') {
+            <app-avion-animation />
+          }
+          @case ('regalo') {
+            <app-regalo-animation />
+          }
+          @case ('arbol') {
+            <app-arbol-animation />
+          }
+          @default {
+            <app-galleta-animation />
+          }
+        }
+      </div>
+    }
+
+    <!-- Business name as traced SVG text, balanced two-line split -->
+    <svg class="nombre w-full max-w-[600px] shrink-0" role="img" [attr.viewBox]="viewBox()">
+      @for (linea of lineas(); track linea; let i = $index) {
+        <text
+          class="trazo"
+          x="300"
+          [attr.y]="70 + i * 78"
+          text-anchor="middle"
+          font-size="72"
+          [attr.style.animationDelay]="i * 0.5 + 's'"
+        >
+          {{ linea }}
+        </text>
+      }
+    </svg>
+
+    <p class="max-w-[34ch] animate-subir text-[clamp(1.05rem,3.5vw,1.35rem)] font-bold">
+      {{ service.mensaje() }}
+    </p>
+
+    <div class="h-1.5 w-45 shrink-0 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
+      <i class="block h-full origin-left animate-cargar bg-acento"></i>
+    </div>
+
+    <button class="saltar btn btn-sec relative z-10 shrink-0" (click)="service.close()">
+      Saltar
+    </button>
+  </div>
+</div>

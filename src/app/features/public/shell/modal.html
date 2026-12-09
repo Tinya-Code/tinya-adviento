@@ -1,20 +1,14 @@
 @let v = view();
-<dialog class="modal m-auto max-h-[92vh] w-[min(94vw,520px)] overflow-y-auto rounded-3xl bg-papel text-tinta shadow-2xl" (click)="onBackdropClick($event)">
-  <div class="flex items-center justify-between bg-primario px-4.5 py-3 text-white">
-    <h2 class="font-navidad text-2xl font-bold">{{ title() }}</h2>
-    <button type="button" class="cerrar text-3xl leading-none" aria-label="Cerrar" (click)="modal.close()">×</button>
-  </div>
-  <div class="dlg-body p-4.5 text-center">
-    @if (v?.kind === 'dia') {
-      @if (locked()) {
-        <div class="text-6xl">⏳</div>
-        <h3 class="my-3 text-xl font-black">{{ v.dia }} se abre el {{ abreEl() }}</h3>
-        <p>¡Vuelve ese día para descubrir tu sorpresa!</p>
-      } @else {
-        <app-content-renderer [dia]="v.dia" />
-      }
-    } @else if (v?.kind === 'calculadora') {
-      <app-calculator />
+<app-ui-modal-shell [open]="v !== null" [title]="title()" (closed)="modal.close()">
+  @if (v?.kind === 'dia') {
+    @if (locked()) {
+      <div class="text-6xl">⏳</div>
+      <h3 class="my-3 text-xl font-black">{{ v.dia }} se abre el {{ abreEl() }}</h3>
+      <p>¡Vuelve ese día para descubrir tu sorpresa!</p>
+    } @else {
+      <app-content-renderer [dia]="v.dia" />
     }
-  </div>
-</dialog>
+  } @else if (v?.kind === 'calculadora') {
+    <app-calculator />
+  }
+</app-ui-modal-shell>

@@ -1,6 +1,8 @@
+import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { API_URL } from '@tinya-code/gas-admin-ui';
 import { routes } from '../../app.routes';
 import { CampaignStore } from '../../core/state/campaign.store';
 import { CalendarStore } from '../../core/state/calendar.store';
@@ -22,6 +24,8 @@ describe('Fase 3 seam', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
+        provideHttpClient(),
+        { provide: API_URL, useValue: 'http://localhost:3000/api/v1' },
         CampaignStore,
         CalendarStore,
         { provide: CAMPAIGN_API, useFactory: () => new MockCampaignApi() },
@@ -43,11 +47,11 @@ describe('Fase 3 seam', () => {
     return root.querySelector(selector);
   };
 
-  it('nav links to "Mis cupones" and opens the calculator', async () => {
+  it('calendar actions links to "Mis cupones" without prototype buttons', async () => {
     configure();
     const harness = await RouterTestingHarness.create('/c/aviento/calendario');
-    const nav = await settle(harness, 'app-public-nav');
-    expect(nav).not.toBeNull();
+    const actions = await settle(harness, 'app-calendar-actions');
+    expect(actions).not.toBeNull();
 
     const root = harness.fixture.nativeElement as HTMLElement;
     const cupones = [...root.querySelectorAll('a')].find((a) =>
@@ -55,28 +59,28 @@ describe('Fase 3 seam', () => {
     );
     expect(cupones?.getAttribute('href')).toBe('/c/aviento/cupones');
 
-    const calc = [...nav!.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Calculadora'),
-    );
-    expect(calc).toBeDefined();
-    calc!.click();
-    harness.detectChanges();
-    expect(TestBed.inject(ModalService).view()).toEqual({ kind: 'calculadora' });
+    const text = actions!.textContent ?? '';
+    expect(text).not.toContain('Calculadora');
+    expect(text).not.toContain('Ver bienvenida');
+    expect(text).not.toContain('Configurar');
+    expect(text).not.toContain('Modo caja');
   });
 
-  it('home exposes the "Calculadora de descuentos" button', async () => {
+  it('landing exposes "Abrir mi calendario" and header "Ingresar"', async () => {
     configure();
     const harness = await RouterTestingHarness.create('/c/aviento');
-    const home = await settle(harness, 'app-home');
-    expect(home).not.toBeNull();
+    const landing = await settle(harness, 'app-landing-page');
+    expect(landing).not.toBeNull();
 
-    const calc = [...home!.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Calculadora de descuentos'),
+    const cta = [...landing!.querySelectorAll('a')].find((a) =>
+      a.textContent?.includes('Abrir mi calendario'),
     );
-    expect(calc).toBeDefined();
-    calc!.click();
-    harness.detectChanges();
-    expect(TestBed.inject(ModalService).view()).toEqual({ kind: 'calculadora' });
+    expect(cta?.getAttribute('href')).toBe('/c/aviento/calendario');
+
+    const loginBtn = [...landing!.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Ingresar'),
+    );
+    expect(loginBtn).toBeDefined();
   });
 
   it('renders the wallet inside the public shell at /c/:slug/cupones', async () => {

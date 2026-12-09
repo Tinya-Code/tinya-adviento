@@ -26,7 +26,7 @@
       [style.top.px]="e.y"
       (animationend)="finish(e.id)"
     >
-      🎅
+      <app-santa-fx [phrase]="e.texto ?? '¡Jo, jo, jo!'" />
     </div>
   }
 }

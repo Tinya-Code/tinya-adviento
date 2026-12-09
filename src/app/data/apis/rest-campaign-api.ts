@@ -30,7 +30,7 @@ interface OpenDayResponse {
  *
  * Selected in `app.config.ts` when `environment.useMocks` is false.
  */
-@Injectable()
+@Injectable({ providedIn: 'root' })
 export class RestCampaignApi implements CampaignApi {
   private readonly baseUrl = inject(API_URL);
 

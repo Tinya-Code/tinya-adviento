@@ -1,7 +1,9 @@
+<div class="relative min-h-screen bg-[radial-gradient(ellipse_at_50%_0,var(--fondo1),var(--fondo2)_900px)] font-sans text-texto">
 <app-snow />
 <app-guirnalda />
+<app-decoration-layer />
 <app-effects-layer />
-<app-intro />
+<app-loading-overlay />
 <app-modal />
 
 @if (campaign.hasValue()) {
@@ -9,7 +11,7 @@
     class="relative z-2 mx-auto flex min-h-[calc(100vh-28px)] max-w-[920px] flex-col px-4.5 pt-4 pb-10"
   >
     <app-campaign-header />
-    <app-public-nav />
+    <app-calendar-actions />
     <main class="relative z-2 mx-auto w-full max-w-[920px] px-4.5 pt-4 pb-10">
       <router-outlet />
     </main>
@@ -24,3 +26,4 @@
     <p class="mt-3">Revisa el enlace que te compartieron e inténtalo de nuevo.</p>
   </section>
 }
+</div>

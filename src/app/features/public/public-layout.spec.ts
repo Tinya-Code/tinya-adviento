@@ -34,9 +34,9 @@ describe('PublicLayout', () => {
     expect(root.querySelector('app-snow')).not.toBeNull();
     expect(root.querySelector('app-guirnalda')).not.toBeNull();
     expect(root.querySelector('app-effects-layer')).not.toBeNull();
-    expect(root.querySelector('app-intro')).not.toBeNull();
+    expect(root.querySelector('app-loading-overlay')).not.toBeNull();
     expect(root.querySelector('app-campaign-header')).not.toBeNull();
-    expect(root.querySelector('app-public-nav')).not.toBeNull();
+    expect(root.querySelector('app-calendar-actions')).not.toBeNull();
     expect(root.querySelector('app-house-footer')).not.toBeNull();
   });
 

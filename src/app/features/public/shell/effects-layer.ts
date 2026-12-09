@@ -1,5 +1,6 @@
-import { Component, DestroyRef, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject } from '@angular/core';
 import { EffectsService } from './effects.service';
+import { SantaFxComponent } from '../calendar-shell/atmosphere/santa-fx';
 
 /**
  * Effects overlay (port of `#efectos`): `fixed inset-0 pointer-events-none`,
@@ -11,6 +12,8 @@ import { EffectsService } from './effects.service';
  */
 @Component({
   selector: 'app-effects-layer',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SantaFxComponent],
   templateUrl: './effects-layer.html',
   styleUrl: './effects-layer.css',
   host: {

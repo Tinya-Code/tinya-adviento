@@ -1,0 +1,166 @@
+import { provideHttpClient } from '@angular/common/http';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { API_URL } from '@tinya-code/gas-admin-ui';
+import { AuthOrchestratorService } from '../../../core/orchestrators/auth-orchestrator.service';
+import { CampaignStore } from '../../../core/state/campaign.store';
+import { CAMPAIGN_API } from '../../../core/tokens';
+import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
+import { LoadingScreenService } from '../loading-screens/loading-screen.service';
+import { LandingHeaderComponent } from './landing-header/landing-header';
+import { LandingPageComponent } from './landing-page/landing-page';
+import { LoginModalComponent } from './login-modal/login-modal';
+
+describe('Landing & LoginModal (Fase B)', () => {
+  it('LandingHeaderComponent renders logo and emits loginClick on Ingresar', () => {
+    TestBed.configureTestingModule({
+      imports: [LandingHeaderComponent],
+    });
+    const fixture = TestBed.createComponent(LandingHeaderComponent);
+    fixture.componentRef.setInput('logo', '✂️');
+    fixture.componentRef.setInput('brandName', 'Estilo Norte');
+    fixture.detectChanges();
+
+    const emitted = vi.fn();
+    fixture.componentInstance.loginClick.subscribe(emitted);
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('✂️');
+    expect(el.textContent).toContain('Estilo Norte');
+
+    const btn = el.querySelector('button')!;
+    expect(btn.textContent).toContain('Ingresar');
+    btn.click();
+    expect(emitted).toHaveBeenCalledTimes(1);
+  });
+
+  it('LandingPageComponent renders #vista-inicio and opens LoginModal on Ingresar', async () => {
+    TestBed.configureTestingModule({
+      imports: [LandingPageComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        { provide: API_URL, useValue: 'http://localhost:3000/api/v1' },
+        CampaignStore,
+        { provide: CAMPAIGN_API, useValue: new MockCampaignApi() },
+        {
+          provide: AuthOrchestratorService,
+          useValue: {
+            role: signal('').asReadonly(),
+            login: vi.fn(),
+            loginWithGoogle: vi.fn(),
+          },
+        },
+      ],
+    });
+
+    await TestBed.inject(CampaignStore).load('aviento');
+    const fixture = TestBed.createComponent(LandingPageComponent);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#vista-inicio')).not.toBeNull();
+    expect(el.querySelector('app-landing-header')).not.toBeNull();
+    expect(el.querySelectorAll('app-ui-step-card').length).toBe(3);
+    expect(el.querySelector('app-campaign-header')).toBeNull();
+    expect(el.querySelector('app-public-nav')).toBeNull();
+    expect(el.querySelector('app-house-footer')).toBeNull();
+
+    expect(fixture.componentInstance.loginOpen()).toBe(false);
+    expect(el.querySelector('app-login-modal dialog')).toBeNull();
+    const loginBtn = el.querySelector('app-landing-header button') as HTMLButtonElement;
+    loginBtn.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.loginOpen()).toBe(true);
+    const backdrop = el.querySelector('app-login-modal .fixed.inset-0');
+    expect(backdrop).not.toBeNull();
+    expect(el.querySelector('app-login-modal dialog[open]')).not.toBeNull();
+  });
+
+  describe('LoginModalComponent role bifurcation', () => {
+    function setupLogin(loginReturn: { role: string }) {
+      const loginSpy = vi.fn().mockResolvedValue(loginReturn);
+      const introOpenSpy = vi.fn();
+      const navigateSpy = vi.fn().mockResolvedValue(true);
+
+      TestBed.configureTestingModule({
+        imports: [LoginModalComponent],
+        providers: [
+          provideRouter([]),
+          {
+            provide: AuthOrchestratorService,
+            useValue: {
+              role: signal(loginReturn.role).asReadonly(),
+              login: loginSpy,
+              loginWithGoogle: loginSpy,
+            },
+          },
+          {
+            provide: LoadingScreenService,
+            useValue: { show: introOpenSpy },
+          },
+        ],
+      });
+
+      const router = TestBed.inject(Router);
+      vi.spyOn(router, 'navigate').mockImplementation(navigateSpy);
+
+      const fixture = TestBed.createComponent(LoginModalComponent);
+      fixture.componentRef.setInput('open', true);
+      fixture.componentRef.setInput('slug', 'aviento');
+      fixture.detectChanges();
+
+      return { fixture, loginSpy, introOpenSpy, navigateSpy };
+    }
+
+    it('routes usuario to loading screen + /c/:slug/calendario', async () => {
+      const { fixture, introOpenSpy, navigateSpy } = setupLogin({ role: 'usuario' });
+      const closedSpy = vi.fn();
+      fixture.componentInstance.closed.subscribe(closedSpy);
+
+      fixture.componentInstance.email.set('client@example.com');
+      fixture.componentInstance.password.set('secret');
+      await fixture.componentInstance.onSubmit(new Event('submit'));
+
+      expect(closedSpy).toHaveBeenCalledTimes(1);
+      expect(introOpenSpy).toHaveBeenCalledTimes(1);
+      expect(navigateSpy).toHaveBeenCalledWith(['/c', 'aviento', 'calendario']);
+    });
+
+    it('routes admin directly to /admin/dashboard without loading screen', async () => {
+      const { fixture, introOpenSpy, navigateSpy } = setupLogin({ role: 'admin' });
+      const closedSpy = vi.fn();
+      fixture.componentInstance.closed.subscribe(closedSpy);
+
+      fixture.componentInstance.email.set('admin@example.com');
+      fixture.componentInstance.password.set('secret');
+      await fixture.componentInstance.onSubmit(new Event('submit'));
+
+      expect(closedSpy).toHaveBeenCalledTimes(1);
+      expect(introOpenSpy).not.toHaveBeenCalled();
+      expect(navigateSpy).toHaveBeenCalledWith(['/admin/dashboard']);
+    });
+
+    it('routes superadmin directly to /super/tenants', async () => {
+      const { fixture, introOpenSpy, navigateSpy } = setupLogin({ role: 'superadmin' });
+
+      fixture.componentInstance.email.set('super@example.com');
+      fixture.componentInstance.password.set('secret');
+      await fixture.componentInstance.onSubmit(new Event('submit'));
+
+      expect(introOpenSpy).not.toHaveBeenCalled();
+      expect(navigateSpy).toHaveBeenCalledWith(['/super/tenants']);
+    });
+
+    it('shows validation error when email or password is empty', async () => {
+      const { fixture, loginSpy } = setupLogin({ role: 'usuario' });
+
+      await fixture.componentInstance.onSubmit(new Event('submit'));
+      fixture.detectChanges();
+
+      expect(loginSpy).not.toHaveBeenCalled();
+      expect(fixture.componentInstance.error()).toBe('Ingresa tu correo y contraseña.');
+    });
+  });
+});

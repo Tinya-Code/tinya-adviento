@@ -22,10 +22,14 @@ export async function getIdTokenOrNull(): Promise<string | null> {
     let user = auth.currentUser;
     if (!user) {
       if (!inFlight) {
-        inFlight = signInAnonymously(auth).then(
-          (cred) => cred.user,
-          () => null,
-        );
+        inFlight = signInAnonymously(auth)
+          .then(
+            (cred) => cred.user,
+            () => null,
+          )
+          .finally(() => {
+            inFlight = null;
+          });
       }
       user = await inFlight;
       if (!user) return null;

@@ -148,10 +148,10 @@ export class EffectsService {
     this.destroyRef.onDestroy(() => clearTimeout(timer));
   }
 
-  /** Santa passes through from (x, y). */
-  santa(x: number, y: number): void {
+  /** Santa passes through from (x, y) with an optional speech bubble phrase. */
+  santa(x: number, y: number, texto = '¡Jo, jo, jo!'): void {
     if (this.reduced) return;
-    this.push({ id: this.counter++, kind: 'santa', x, y });
+    this.push({ id: this.counter++, kind: 'santa', x, y, texto });
   }
 
   /** Remove a rendered effect once its animation finished. */

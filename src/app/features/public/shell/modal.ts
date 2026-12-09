@@ -4,11 +4,11 @@ import { CampaignStore } from '../../../core/state/campaign.store';
 import { ContentRenderer } from '../content/content-renderer';
 import { CalculatorComponent } from '../calculator/calculator';
 import { formatDayMonth, dayDate } from '../../../domain/dates';
+import { UiModalShell } from '../../../shared/ui/molecules';
 
-export type ModalView = { kind: 'dia'; dia: number } | { kind: 'calculadora' }; // Fase 3 extends this union
+export type ModalView = { kind: 'dia'; dia: number } | { kind: 'calculadora' };
 
-/** Holds the modal's display state only. Opening/closing days is orchestrated
- * by the grids writer (it opens the store, then calls `modal.open(...)`). */
+/** Holds the modal's display state only. */
 @Injectable({ providedIn: 'root' })
 export class ModalService {
   readonly view = signal<ModalView | null>(null);
@@ -22,15 +22,11 @@ export class ModalService {
   }
 }
 
-/** Single modal (port of `#modal`). Header with `bg-primario` + `font-navidad`
- * title and `×` close button; click on the backdrop closes it and `Esc` closes
- * it natively. Content is chosen with `@switch (view().kind)`; for `'dia'`
- * renders the day view (locked day → "Aún no…", available → content). */
+/** Single public modal backed by `UiModalShell`. */
 @Component({
   selector: 'app-modal',
-  imports: [ContentRenderer, CalculatorComponent],
+  imports: [UiModalShell, ContentRenderer, CalculatorComponent],
   templateUrl: './modal.html',
-  styleUrl: './modal.css',
 })
 export class ModalComponent {
   readonly modal = inject(ModalService);
@@ -58,9 +54,4 @@ export class ModalComponent {
     const config = this.campaign.config();
     return config ? formatDayMonth(dayDate(config.calendario.fechaInicio, v.dia)) : '';
   });
-
-  /** Clicking the backdrop (the dialog itself, not its content) closes it. */
-  onBackdropClick(event: MouseEvent): void {
-    if (event.target === event.currentTarget) this.modal.close();
-  }
 }

@@ -36,7 +36,7 @@ interface ErrorBody {
  * POSTs send `Content-Type: application/json`. HTTP errors map to typed
  * domain errors. Never throws typed errors for missing credentials.
  */
-@Injectable()
+@Injectable({ providedIn: 'root' })
 export class RestCouponApi implements CouponApi {
   private readonly baseUrl = inject(API_URL);
 

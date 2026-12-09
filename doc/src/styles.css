@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+/* Colores del tema: JS cambia las variables y las utilidades se actualizan solas */
+:root{
+  --tw-listo:1;
+  --fondo1:#14392a; --fondo2:#06140f; --primario:#b3202a; --secundario:#1f6b45;
+  --acento:#f2c14e; --papel:#fff8ec; --texto:#fdf6e9; --radio:14px; --sep:12px;
+}
+@theme inline {
+  --color-fondo1:var(--fondo1); --color-fondo2:var(--fondo2);
+  --color-primario:var(--primario); --color-secundario:var(--secundario);
+  --color-acento:var(--acento); --color-papel:var(--papel); --color-texto:var(--texto); --color-tinta:#2b1d14;
+  --font-sans:Nunito,system-ui,sans-serif; --font-navidad:"Mountains of Christmas",cursive;
+
+  --animate-luz:luz 1.8s infinite alternate;
+  --animate-latido:latido 1.4s infinite alternate;
+  --animate-aparece:aparece .3s ease-out;
+  --animate-subir:subir .8s .9s backwards;
+  --animate-cargar:cargar var(--dur,5s) linear backwards;
+  --animate-trazar:trazar 2.4s ease-out backwards;
+  --animate-correr:correr 6s linear infinite;
+  --animate-salta:salta .9s ease-in-out infinite alternate;
+  --animate-saluda:saluda .5s ease-in-out infinite alternate;
+  --animate-corte-a:corte-a .55s ease-in-out infinite alternate;
+  --animate-corte-b:corte-b .55s ease-in-out infinite alternate;
+  --animate-pino:pino 2s ease-out backwards;
+  --animate-bola:bola .5s backwards;
+  --animate-asoma:asoma 1.1s cubic-bezier(.3,1.4,.5,1) .2s backwards;
+  --animate-globo:globo .5s cubic-bezier(.3,1.7,.5,1) 1.2s backwards;
+  --animate-mano:mano .45s ease-in-out infinite alternate;
+  --animate-mece:mece 4s ease-in-out infinite alternate;
+  --animate-abre:abre 1.6s ease-in-out infinite alternate;
+  --animate-sube:sube 3.2s ease-out infinite;
+  --animate-humo:humo 3.5s ease-out infinite;
+
+  @keyframes luz{to{opacity:.35}}
+  @keyframes latido{to{scale:1.05}}
+  @keyframes aparece{from{opacity:0;transform:scale(.85) translateY(20px)}}
+  @keyframes subir{from{opacity:0;transform:translateY(14px)}}
+  @keyframes cargar{from{transform:scaleX(0)}}
+  @keyframes trazar{from{stroke-dashoffset:500;fill-opacity:0}60%{fill-opacity:0}}
+  @keyframes correr{to{background-position:90px 0}}
+  @keyframes salta{from{transform:translateY(5px) rotate(-3deg)}to{transform:translateY(-8px) rotate(3deg)}}
+  @keyframes saluda{to{transform:rotate(-32deg)}}
+  @keyframes corte-a{from{transform:rotate(-4deg)}to{transform:rotate(-26deg)}}
+  @keyframes corte-b{from{transform:rotate(4deg)}to{transform:rotate(26deg)}}
+  @keyframes pino{from{stroke-dashoffset:700;fill-opacity:0}60%{fill-opacity:0}}
+  @keyframes bola{from{transform:scale(0)}}
+  @keyframes asoma{from{transform:translate(120%,4%) rotate(-14deg)}}
+  @keyframes globo{from{opacity:0;transform:scale(0)}}
+  @keyframes mano{from{transform:rotate(-12deg)}to{transform:rotate(16deg)}}
+  @keyframes humo{0%{opacity:.7;transform:translate(0,0) scale(.5)}100%{opacity:0;transform:translate(26px,-80px) scale(1.7)}}
+  @keyframes mece{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+  @keyframes abre{to{transform:translateY(-30px) rotate(-9deg)}}
+  @keyframes sube{0%{opacity:0;transform:translateY(0) scale(.4)}12%{opacity:1}50%{opacity:0;transform:translateY(-85px) scale(1.1) rotate(200deg)}100%{opacity:0}}
+}
+@layer base{
+  button:not(:disabled){cursor:pointer}
+  :focus-visible{@apply outline-3 outline-offset-3 outline-acento;}
+}
+/* Solo lo que se repite mucho se agrupa con @apply */
+@layer components{
+  .btn{@apply inline-block rounded-full bg-acento px-4.5 py-2.5 font-bold text-tinta no-underline transition hover:brightness-110 active:scale-95;}
+  .btn-sec{@apply border border-white/30 bg-white/10 text-inherit;}
+  .btn-claro{@apply border border-black/20 bg-black/5 text-tinta;}
+  .btn-rojo{@apply bg-primario text-white;}
+  .aviso{@apply my-2 rounded-xl p-2.5 font-bold;}
+  .tejas{background:radial-gradient(circle at 50% 100%,rgba(255,255,255,.16) 0 52%,rgba(0,0,0,.4) 55% 64%,transparent 66%) 0 0/24px 14px,radial-gradient(circle at 50% 100%,rgba(255,255,255,.16) 0 52%,rgba(0,0,0,.4) 55% 64%,transparent 66%) 12px 7px/24px 14px,color-mix(in srgb,var(--primario) 72%,#000);}
+  .aviso[data-tipo=ok]{@apply bg-green-100 text-green-900;}
+  .aviso[data-tipo=mal]{@apply bg-red-100 text-red-900;}
+  .aviso[data-tipo=info]{@apply bg-amber-100 text-amber-900;}
+  .fila-form{@apply my-2.5 flex flex-wrap justify-center gap-2;}
+  .entrada{@apply max-w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-tinta shadow-sm transition placeholder:text-gray-400 focus:border-primario focus:ring-4 focus:ring-primario/20 focus:outline-none;}
+  .campo{@apply my-2.5 flex flex-col gap-1.5 text-xs font-extrabold tracking-wide text-gray-600 uppercase;}
+  .campo:has(input[type=checkbox]){@apply flex-row items-center justify-between;}
+  .campo :is(input,select,textarea){@apply w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm font-normal text-gray-900 normal-case transition focus:border-primario focus:bg-white focus:ring-4 focus:ring-primario/20 focus:outline-none;}
+  .campo input[type=checkbox]{@apply relative h-6 w-11 shrink-0 appearance-none rounded-full border-0 bg-gray-300 p-0 checked:bg-secundario;}
+  .campo input[type=checkbox]::after{content:"";@apply absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition;}
+  .campo input[type=checkbox]:checked::after{@apply translate-x-5;}
+  .campo input[type=range]{accent-color:var(--primario);}
+  .campo input:is([type=color],[type=range]){@apply h-8 p-0;}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

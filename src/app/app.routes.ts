@@ -1,7 +1,8 @@
 import { Routes } from '@angular/router';
-import { authGuard, shellRoutes } from '@tinya-code/gas-admin-ui';
+import { shellRoutes } from '@tinya-code/gas-admin-ui';
 import { campaignLiveGuard } from './core/guards/campaign-live.guard';
 import { rolesGuard } from './core/guards/roles.guard';
+import { sessionAuthGuard } from './core/guards/session-auth.guard';
 import { tenantGuard } from './core/guards/tenant.guard';
 import { environment } from '../environments/environment';
 
@@ -19,22 +20,31 @@ export const routes: Routes = [
   {
     path: 'c/:slug',
     canActivate: [campaignLiveGuard],
-    loadComponent: () =>
-      import('./features/public/public-layout').then((m) => m.PublicLayout),
     children: [
       {
         path: '',
-        loadComponent: () => import('./features/public/home/home').then((m) => m.Home),
+        pathMatch: 'full',
+        loadComponent: () =>
+          import('./features/public/landing/landing-page/landing-page').then(
+            (m) => m.LandingPageComponent,
+          ),
       },
       {
-        path: 'calendario',
+        path: '',
         loadComponent: () =>
-          import('./features/public/calendar/calendar-board').then((m) => m.CalendarBoard),
-      },
-      {
-        path: 'cupones',
-        loadComponent: () =>
-          import('./features/public/wallet/wallet').then((m) => m.Wallet),
+          import('./features/public/public-layout').then((m) => m.PublicLayout),
+        children: [
+          {
+            path: 'calendario',
+            loadComponent: () =>
+              import('./features/public/calendar/calendar-board').then((m) => m.CalendarBoard),
+          },
+          {
+            path: 'cupones',
+            loadComponent: () =>
+              import('./features/public/wallet/wallet').then((m) => m.Wallet),
+          },
+        ],
       },
     ],
   },
@@ -57,13 +67,13 @@ export const routes: Routes = [
   // Admin shell (dueño/superadmin): outside the public layout on purpose.
   {
     path: 'admin',
-    canActivate: [authGuard, rolesGuard(['admin', 'superadmin']), tenantGuard],
+    canActivate: [sessionAuthGuard, rolesGuard(['admin', 'superadmin']), tenantGuard],
     loadChildren: () => shellRoutes,
   },
   // Superadmin shell (devs): manages tenants and admin accounts.
   {
     path: 'super',
-    canActivate: [authGuard, rolesGuard(['superadmin'])],
+    canActivate: [sessionAuthGuard, rolesGuard(['superadmin'])],
     loadChildren: () => shellRoutes,
   },
   { path: '**', redirectTo: publicRoot },

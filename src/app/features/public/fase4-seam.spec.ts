@@ -1,6 +1,8 @@
+import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { API_URL } from '@tinya-code/gas-admin-ui';
 import { routes } from '../../app.routes';
 import { CampaignStore } from '../../core/state/campaign.store';
 import { CalendarStore } from '../../core/state/calendar.store';
@@ -21,6 +23,8 @@ describe('Fase 4 seam', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
+        provideHttpClient(),
+        { provide: API_URL, useValue: 'http://localhost:3000/api/v1' },
         CampaignStore,
         CalendarStore,
         { provide: CAMPAIGN_API, useValue: campaignApi },
@@ -53,23 +57,28 @@ describe('Fase 4 seam', () => {
     }
   }
 
-  it('opens the public campaign at / instead of login', async () => {
+  it('opens the public campaign at / instead of login without calendar shell', async () => {
     configure();
     const harness = await RouterTestingHarness.create('/');
-    expect(await settle(harness, 'app-home')).not.toBeNull();
+    expect(await settle(harness, 'app-landing-page')).not.toBeNull();
+    const root = harness.fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('app-landing-header')).not.toBeNull();
+    expect(root.querySelector('app-campaign-header')).toBeNull();
+    expect(root.querySelector('app-public-nav')).toBeNull();
+    expect(root.querySelector('app-house-footer')).toBeNull();
     expect(TestBed.inject(Router).url).toBe('/c/aviento');
   });
 
-  it('nav exposes an "Entrar" link to /login', async () => {
+  it('landing header exposes "Ingresar" button and calendar actions omit prototype Entrar', async () => {
     configure();
     const harness = await RouterTestingHarness.create('/c/aviento');
-    const nav = await settle(harness, 'app-public-nav');
-    expect(nav).not.toBeNull();
+    const header = await settle(harness, 'app-landing-header');
+    expect(header?.textContent).toContain('Ingresar');
 
-    const entrar = [...nav!.querySelectorAll('a')].find((a) =>
-      a.textContent?.includes('Entrar'),
-    );
-    expect(entrar?.getAttribute('href')).toBe('/login');
+    await harness.navigateByUrl('/c/aviento/calendario');
+    const actions = await settle(harness, 'app-calendar-actions');
+    expect(actions).not.toBeNull();
+    expect(actions!.textContent).not.toContain('Entrar');
   });
 
   it('redirects a non-live campaign to the /cerrada page', async () => {
