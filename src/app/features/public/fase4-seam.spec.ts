@@ -4,6 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { API_URL } from '@tinya-code/gas-admin-ui';
 import { routes } from '../../app.routes';
+import { AuthOrchestratorService } from '../../core/orchestrators/auth-orchestrator.service';
 import { CampaignStore } from '../../core/state/campaign.store';
 import { CalendarStore } from '../../core/state/calendar.store';
 import { CAMPAIGN_API, COUPON_API } from '../../core/tokens';
@@ -19,7 +20,7 @@ import type { Campaign } from '../../domain/campaign.types';
  * wildcard fallback.
  */
 describe('Fase 4 seam', () => {
-  const configure = (campaignApi: CampaignApi = new MockCampaignApi()) =>
+  const configure = (campaignApi: CampaignApi = new MockCampaignApi(), authenticated = true) =>
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
@@ -29,6 +30,14 @@ describe('Fase 4 seam', () => {
         CalendarStore,
         { provide: CAMPAIGN_API, useValue: campaignApi },
         { provide: COUPON_API, useFactory: () => new MockCouponApi() },
+        {
+          provide: AuthOrchestratorService,
+          useValue: {
+            isAuthenticated: () => authenticated,
+            role: () => (authenticated ? 'usuario' : ''),
+            user: () => (authenticated ? { id: 'u1', role: 'usuario' } : null),
+          },
+        },
       ],
     });
 
@@ -79,6 +88,13 @@ describe('Fase 4 seam', () => {
     const actions = await settle(harness, 'app-calendar-actions');
     expect(actions).not.toBeNull();
     expect(actions!.textContent).not.toContain('Entrar');
+  });
+
+  it('blocks unauthenticated access to /c/:slug/calendario and redirects to /c/:slug', async () => {
+    configure(new MockCampaignApi(), false);
+    const harness = await RouterTestingHarness.create('/c/aviento/calendario');
+    expect(await settle(harness, 'app-landing-page')).not.toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/c/aviento');
   });
 
   it('redirects a non-live campaign to the /cerrada page', async () => {

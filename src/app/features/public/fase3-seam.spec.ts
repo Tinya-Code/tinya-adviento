@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { API_URL } from '@tinya-code/gas-admin-ui';
 import { routes } from '../../app.routes';
+import { AuthOrchestratorService } from '../../core/orchestrators/auth-orchestrator.service';
 import { CampaignStore } from '../../core/state/campaign.store';
 import { CalendarStore } from '../../core/state/calendar.store';
 import { CAMPAIGN_API, COUPON_API } from '../../core/tokens';
@@ -30,6 +31,14 @@ describe('Fase 3 seam', () => {
         CalendarStore,
         { provide: CAMPAIGN_API, useFactory: () => new MockCampaignApi() },
         { provide: COUPON_API, useFactory: () => new MockCouponApi() },
+        {
+          provide: AuthOrchestratorService,
+          useValue: {
+            isAuthenticated: () => true,
+            role: () => 'usuario',
+            user: () => ({ id: 'u1', role: 'usuario' }),
+          },
+        },
       ],
     });
 
@@ -66,16 +75,19 @@ describe('Fase 3 seam', () => {
     expect(text).not.toContain('Modo caja');
   });
 
-  it('landing exposes "Abrir mi calendario" and header "Ingresar"', async () => {
+  it('landing exposes "Abrir mi calendario" button that opens login modal', async () => {
     configure();
     const harness = await RouterTestingHarness.create('/c/aviento');
     const landing = await settle(harness, 'app-landing-page');
     expect(landing).not.toBeNull();
 
-    const cta = [...landing!.querySelectorAll('a')].find((a) =>
-      a.textContent?.includes('Abrir mi calendario'),
+    const cta = [...landing!.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Abrir mi calendario'),
     );
-    expect(cta?.getAttribute('href')).toBe('/c/aviento/calendario');
+    expect(cta).toBeDefined();
+    cta!.click();
+    harness.detectChanges();
+    expect(landing!.querySelector('app-login-modal dialog[open]')).not.toBeNull();
 
     const loginBtn = [...landing!.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Ingresar'),

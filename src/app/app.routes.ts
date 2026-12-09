@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { shellRoutes } from '@tinya-code/gas-admin-ui';
 import { campaignLiveGuard } from './core/guards/campaign-live.guard';
+import { publicAuthGuard } from './core/guards/public-auth.guard';
 import { rolesGuard } from './core/guards/roles.guard';
 import { sessionAuthGuard } from './core/guards/session-auth.guard';
 import { tenantGuard } from './core/guards/tenant.guard';
@@ -31,6 +32,7 @@ export const routes: Routes = [
       },
       {
         path: '',
+        canActivate: [publicAuthGuard],
         loadComponent: () =>
           import('./features/public/public-layout').then((m) => m.PublicLayout),
         children: [

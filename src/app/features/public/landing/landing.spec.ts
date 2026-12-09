@@ -76,6 +76,17 @@ describe('Landing & LoginModal (Fase B)', () => {
     const backdrop = el.querySelector('app-login-modal .fixed.inset-0');
     expect(backdrop).not.toBeNull();
     expect(el.querySelector('app-login-modal dialog[open]')).not.toBeNull();
+
+    // Closing and clicking "🎁 Abrir mi calendario" also opens the Login Modal.
+    fixture.componentInstance.loginOpen.set(false);
+    fixture.detectChanges();
+    const ctaBtn = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Abrir mi calendario'),
+    ) as HTMLButtonElement;
+    expect(ctaBtn).toBeDefined();
+    ctaBtn.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.loginOpen()).toBe(true);
   });
 
   describe('LoginModalComponent role bifurcation', () => {

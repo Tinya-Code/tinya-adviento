@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, resource, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { of } from 'rxjs';
 import { CampaignStore } from '../../../../core/state/campaign.store';
 import { dayDate, formatDayMonth } from '../../../../domain/dates';
@@ -25,7 +25,6 @@ import { environment } from '../../../../../environments/environment';
   selector: 'app-landing-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink,
     Snow,
     Guirnalda,
     DecorationLayerComponent,

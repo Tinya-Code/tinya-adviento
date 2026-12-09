@@ -10,19 +10,34 @@ import { getAuth, signInAnonymously, type User } from 'firebase/auth';
  * user (one shared in-flight promise for concurrent callers) and returns a
  * fresh ID token. Never throws.
  */
+export interface IdTokenDeps {
+  getApps: typeof getApps;
+  initializeApp: typeof initializeApp;
+  getAuth: typeof getAuth;
+  signInAnonymously: typeof signInAnonymously;
+}
+
+const DEFAULT_DEPS: IdTokenDeps = {
+  getApps,
+  initializeApp,
+  getAuth,
+  signInAnonymously,
+};
+
 let inFlight: Promise<User | null> | null = null;
 
-export async function getIdTokenOrNull(): Promise<string | null> {
+export async function getIdTokenOrNull(deps: IdTokenDeps = DEFAULT_DEPS): Promise<string | null> {
   if (!environment.firebase.apiKey) return null;
 
   try {
-    const app = getApps()[0] ?? initializeApp(environment.firebase);
-    const auth = getAuth(app);
+    const app = deps.getApps()[0] ?? deps.initializeApp(environment.firebase);
+    const auth = deps.getAuth(app);
 
     let user = auth.currentUser;
     if (!user) {
       if (!inFlight) {
-        inFlight = signInAnonymously(auth)
+        inFlight = deps
+          .signInAnonymously(auth)
           .then(
             (cred) => cred.user,
             () => null,
