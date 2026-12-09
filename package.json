@@ -17,6 +17,8 @@
     "@angular/forms": "^22.0.0",
     "@angular/platform-browser": "^22.0.0",
     "@angular/router": "^22.0.0",
+    "@tinya-code/gas-admin-ui": "^0.2.0-alpha.33",
+    "firebase": "^13.4.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
