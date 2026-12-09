@@ -10,6 +10,7 @@ import { Snow } from './shell/snow';
 import { Guirnalda } from './shell/guirnalda';
 import { EffectsLayer } from './shell/effects-layer';
 import { IntroComponent } from './shell/intro';
+import { ModalComponent } from './shell/modal';
 
 /**
  * Layout of every public campaign route (`/c/:slug/**`): snow, header, nav,
@@ -24,6 +25,7 @@ import { IntroComponent } from './shell/intro';
     Guirnalda,
     EffectsLayer,
     IntroComponent,
+    ModalComponent,
     CampaignHeader,
     PublicNav,
     HouseFooter,

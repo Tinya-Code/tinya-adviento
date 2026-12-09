@@ -13,6 +13,8 @@
       } @else {
         <app-content-renderer [dia]="v.dia" />
       }
+    } @else if (v?.kind === 'calculadora') {
+      <app-calculator />
     }
   </div>
 </dialog>

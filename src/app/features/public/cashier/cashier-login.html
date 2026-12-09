@@ -1,0 +1,21 @@
+<form (submit)="onSubmit($event)">
+  <div class="text-6xl">🔒</div>
+  <p>Solo personal del local.</p>
+  <div class="fila-form">
+    <input
+      class="entrada"
+      type="password"
+      inputmode="numeric"
+      placeholder="PIN"
+      aria-label="PIN"
+      required
+      [value]="pin()"
+      (input)="pin.set($any($event.target).value)"
+    />
+    <button class="btn" type="submit">Entrar</button>
+  </div>
+  <div class="aviso" [hidden]="!error()">{{ error() }}</div>
+</form>
+@if (session.autenticado()) {
+  <app-cashier-panel />
+}

@@ -3,13 +3,13 @@ import { TEMAS } from '../../domain/campaign.constants';
 
 /** Sample content that rotates to fill the 31 available day slots. */
 const EJEMPLOS: DayContent[] = [
-  { tipo: 'cupon', titulo: 'Corte de cabello', beneficio: '20% OFF', condiciones: 'No acumulable con otras promociones.' },
+  { tipo: 'cupon', titulo: 'Corte de cabello', beneficio: '20% OFF', discount: { type: 'percent', value: 20 }, condiciones: 'No acumulable con otras promociones.' },
   { tipo: 'mensaje', titulo: '¡Felices fiestas!', icono: '🎅', texto: 'Gracias por dejarnos ser parte de tu año.' },
   { tipo: 'video', titulo: 'Un video para ti', url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', texto: 'Reemplázalo por el video de tu negocio.' },
-  { tipo: 'cupon', titulo: 'Cejas con tu corte', beneficio: 'GRATIS', condiciones: 'Válido al pagar un corte.' },
+  { tipo: 'cupon', titulo: 'Cejas con tu corte', beneficio: 'GRATIS', discount: { type: 'free' }, condiciones: 'Válido al pagar un corte.' },
   { tipo: 'mensaje', titulo: 'Tip de cuidado', icono: '💇', texto: 'Usa protector térmico antes de planchar tu cabello.' },
   { tipo: 'enlace', titulo: 'Reserva tu cita', texto: 'Diciembre se llena rápido.', url: 'https://wa.me/', boton: 'Escribir por WhatsApp' },
-  { tipo: 'cupon', titulo: 'Tratamiento capilar', beneficio: '2x1', condiciones: 'Ven acompañado. Previa cita.' },
+  { tipo: 'cupon', titulo: 'Tratamiento capilar', beneficio: '2x1', discount: { type: 'nxm', buy: 2, pay: 1 }, condiciones: 'Ven acompañado. Previa cita.' },
   { tipo: 'imagen', url: 'https://picsum.photos/seed/navidad/600/400', texto: 'Foto de ejemplo: coloca tus trabajos o productos.' },
 ];
 

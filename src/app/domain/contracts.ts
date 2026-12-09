@@ -8,6 +8,109 @@ export class CampaignNotFoundError extends Error {
   }
 }
 
+/* --------------------------------------------------------------------------
+ * Coupons (Fase 3 — MockCouponApi, Fase 4 — RestCouponApi)
+ * ------------------------------------------------------------------------ */
+
+export type CouponStatus = 'issued' | 'redeemed' | 'expired';
+
+/**
+ * Server-issued coupon (PLANIFICACION-CUPONES §3 `coupons/{code}`).
+ * Dates are plain ISO strings; the server is the source of truth for
+ * validity — the browser never signs codes (PLAN-FASES L7).
+ */
+export interface Coupon {
+  /** e.g. `CP-08-K3F9-7QX2M`. */
+  code: string;
+  campaignId: string;
+  day: number;
+  status: CouponStatus;
+  /** ISO date `YYYY-MM-DD` (the coupon's day). */
+  validFrom: string;
+  /** ISO date `YYYY-MM-DD`; omitted when the campaign sets no limit. */
+  validUntil?: string;
+  titulo: string;
+  /** Snapshot of the display label at issue time. */
+  beneficio: string;
+  condiciones?: string;
+  /** ISO datetime, present once redeemed. */
+  redeemedAt?: string;
+}
+
+/** The code does not exist (or belongs to another campaign). */
+export class CouponNotFoundError extends Error {
+  constructor(readonly code: string) {
+    super(`Coupon not found: ${code}`);
+    this.name = 'CouponNotFoundError';
+  }
+}
+
+/** The coupon was already redeemed (PLANIFICACION §4: only one cashier wins). */
+export class AlreadyRedeemedError extends Error {
+  constructor(readonly code: string, readonly redeemedAt: string) {
+    super(`Coupon already redeemed: ${code} at ${redeemedAt}`);
+    this.name = 'AlreadyRedeemedError';
+  }
+}
+
+/** `now > validUntil` — the server rejects the redemption. */
+export class CouponExpiredError extends Error {
+  constructor(readonly code: string, readonly validUntil: string) {
+    super(`Coupon expired: ${code} until ${validUntil}`);
+    this.name = 'CouponExpiredError';
+  }
+}
+
+/** Malformed code, or the day is not an available coupon day. */
+export class InvalidCouponError extends Error {
+  constructor(readonly code: string) {
+    super(`Invalid coupon: ${code}`);
+    this.name = 'InvalidCouponError';
+  }
+}
+
+/** Cashier PIN rejected by the API. */
+export class InvalidPinError extends Error {
+  constructor() {
+    super('Invalid cashier PIN');
+    this.name = 'InvalidPinError';
+  }
+}
+
+/**
+ * Coupon source. `MockCouponApi` (development) and `RestCouponApi`
+ * (production, Fase 4) implement exactly this interface.
+ */
+export interface CouponApi {
+  /**
+   * Returns the coupon for a campaign day, creating it on first call.
+   * Idempotent: the same campaign + day always yields the same code
+   * (PLANIFICACION §4: `POST /campaigns/:id/days/:n/open`).
+   * Throws `InvalidCouponError` when the day is out of range or is not a
+   * coupon day.
+   */
+  issue(campaignId: string, day: number): Promise<Coupon>;
+
+  /** Looks a code up (cashier validation). Throws `CouponNotFoundError`. */
+  getByCode(code: string): Promise<Coupon>;
+
+  /** Coupons issued to this client for the campaign (wallet). */
+  listMine(campaignId: string): Promise<Coupon[]>;
+
+  /**
+   * Marks the coupon redeemed. Throws `CouponNotFoundError`,
+   * `AlreadyRedeemedError` or `CouponExpiredError`; returns the redeemed
+   * coupon on success (PLANIFICACION §4: transactional server-side).
+   */
+  redeem(code: string): Promise<Coupon>;
+}
+
+/** Cashier session (Fase 3 mock; Fase 4 moves this behind `cashierGuard`). */
+export interface CashierAuthApi {
+  /** Verifies the cashier PIN against the API. Throws `InvalidPinError`. */
+  login(pin: string): Promise<void>;
+}
+
 /**
  * Public campaign contract. `MockCampaignApi` (development) and
  * `RestCampaignApi` (production) implement exactly this interface, so the

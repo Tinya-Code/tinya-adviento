@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CampaignStore } from '../../../core/state/campaign.store';
+import { ModalService } from '../shell/modal';
 import { dayDate, formatDayMonth } from '../../../domain/dates';
 
 /** Campaign home (port of `#vista-inicio`). */
@@ -11,6 +12,7 @@ import { dayDate, formatDayMonth } from '../../../domain/dates';
 })
 export class Home {
   private readonly campaign = inject(CampaignStore);
+  readonly modal = inject(ModalService);
 
   readonly config = this.campaign.config;
 

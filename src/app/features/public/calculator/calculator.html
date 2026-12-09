@@ -1,0 +1,67 @@
+<div class="text-left">
+  <label class="campo">
+    <span>¿Qué quieres calcular?</span>
+    <select name="modo" (change)="onModoChange($event)">
+      <option value="final">Precio final con descuento</option>
+      <option value="pct">¿Qué % de descuento es?</option>
+      <option value="original">Precio normal desde el precio final</option>
+      <option value="nxm">Promos 2x1, 3x2…</option>
+    </select>
+  </label>
+
+  <div class="grid grid-cols-2 gap-3">
+    <label class="campo">
+      <span data-ref="la">{{ labelA() }}</span>
+      <input
+        name="a"
+        type="number"
+        min="0"
+        step="any"
+        inputmode="decimal"
+        (input)="onAChange($event)"
+      />
+    </label>
+    <label class="campo">
+      <span data-ref="lb">{{ labelB() }}</span>
+      <input
+        name="b"
+        type="number"
+        min="0"
+        step="any"
+        inputmode="decimal"
+        (input)="onBChange($event)"
+      />
+    </label>
+  </div>
+
+  <label class="campo">
+    <span>Costo del producto (opcional)</span>
+    <input
+      name="c"
+      type="number"
+      min="0"
+      step="any"
+      inputmode="decimal"
+      placeholder="Para ver tu margen"
+      (input)="onCChange($event)"
+    />
+  </label>
+
+  @let r = result();
+  <div
+    data-ref="resultado"
+    [class.visible]="!!r"
+    class="mt-3 rounded-2xl bg-white p-4 text-center shadow-inner"
+  >
+    <div class="text-3xl font-black text-primario" data-ref="principal">
+      {{ r?.t ?? '—' }}
+    </div>
+    <ul class="lista mt-2 space-y-1 text-sm" data-ref="lineas">
+      @for (line of r?.d ?? []; track line) {
+        <li>{{ line }}</li>
+      } @empty {
+        <li>Completa los datos para ver el resultado.</li>
+      }
+    </ul>
+  </div>
+</div>

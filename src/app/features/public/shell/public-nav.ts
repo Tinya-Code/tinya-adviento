@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IntroService } from './intro';
+import { ModalService } from './modal';
 
 /**
  * Public navigation.
@@ -17,10 +18,15 @@ import { IntroService } from './intro';
     <nav class="barra relative z-6 flex flex-wrap justify-center gap-2 p-3">
       <a class="btn btn-sec" routerLink="./">🏠 Inicio</a>
       <a class="btn" routerLink="./calendario">🗓️ Calendario</a>
+      <a class="btn" routerLink="./cupones">🎟️ Mis cupones</a>
+      <button class="btn btn-sec" (click)="modal.open({ kind: 'calculadora' })">
+        🧮 Calculadora
+      </button>
       <button class="btn btn-sec" (click)="intro.open()">✨ Ver bienvenida</button>
     </nav>
   `,
 })
 export class PublicNav {
   readonly intro = inject(IntroService);
+  readonly modal = inject(ModalService);
 }

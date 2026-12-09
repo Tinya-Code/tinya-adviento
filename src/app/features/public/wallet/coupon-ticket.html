@@ -1,0 +1,56 @@
+<!-- Port of `tpl-cupon` + `CONTENIDOS.cupon` render logic. -->
+<section
+  class="ticket relative overflow-hidden rounded-2xl bg-white text-tinta shadow-xl text-center"
+>
+  <div class="bg-linear-135 from-primario to-secundario p-3.5 text-white">
+    <div>{{ negocio()?.logo }} {{ negocio()?.nombre }}</div>
+    <div class="text-5xl leading-tight font-black">{{ coupon().beneficio }}</div>
+    <strong>{{ coupon().titulo }}</strong>
+  </div>
+  <div class="p-3.5">
+    <div>{{ coupon().condiciones }}</div>
+    @if (venceText()) {
+      <small
+        >{{ venceText() }} ({{ coupon().validUntil | daysLeft }}) ·
+        {{ negocio()?.direccion }}</small
+      >
+    } @else {
+      <small>{{ negocio()?.direccion }}</small>
+    }
+  </div>
+  <div
+    class="relative mx-4.5 border-t-3 border-dashed border-black/20 before:absolute before:-top-4 before:-left-8 before:size-7 before:rounded-full before:bg-papel after:absolute after:-top-4 after:-right-8 after:size-7 after:rounded-full after:bg-papel"
+  ></div>
+  <div class="px-3.5 pt-3.5">
+    <div class="qr my-1.5 flex min-h-5 justify-center" aria-hidden="true">
+      @if (qrModules().size > 0) {
+        <svg
+          [attr.viewBox]="'0 0 ' + qrModules().size + ' ' + qrModules().size"
+          width="130"
+          height="130"
+          fill="currentColor"
+        >
+          @for (cell of qrModules().cells; track cell.x + ',' + cell.y) {
+            <rect [attr.x]="cell.x" [attr.y]="cell.y" width="1" height="1" />
+          }
+        </svg>
+      }
+    </div>
+    <div class="font-mono text-xl font-black tracking-widest break-all">{{ coupon().code }}</div>
+    <small>Muéstralo en caja antes de pagar</small>
+    <div
+      class="-mx-3.5 mt-2.5 animate-correr bg-[repeating-linear-gradient(45deg,var(--secundario)_0_16px,var(--primario)_16px_32px)] bg-size-[200%_100%] p-1.5 text-sm font-bold text-white"
+    >
+      {{ clock() }}
+    </div>
+  </div>
+  <div
+    class="sello absolute top-[38%] left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-16 rounded-xl border-6 border-double border-red-700 bg-white/90 px-5 py-1.5 text-3xl font-black whitespace-nowrap text-red-700"
+    [hidden]="!showSello()"
+  >
+    {{ selloText() }}
+    @if (selloDate()) {
+      <small class="block text-xs">{{ selloDate() }}</small>
+    }
+  </div>
+</section>

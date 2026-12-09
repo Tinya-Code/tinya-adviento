@@ -123,12 +123,25 @@ export interface RedeemConfig {
   vence: string;
 }
 
+/**
+ * Structured discount (PLANIFICACION-CUPONES §3). The display label is
+ * derived with `benefitLabel()` so the text can never contradict the math.
+ */
+export type Discount =
+  | { type: 'percent'; value: number }
+  | { type: 'fixed'; value: number }
+  | { type: 'nxm'; buy: number; pay: number }
+  | { type: 'free' };
+
 export interface DayContent {
   tipo: DayType;
   titulo?: string;
   icono?: string;
   texto?: string;
+  /** Legacy free-text label; prefer `discount` when present. */
   beneficio?: string;
+  /** Structured discount for `tipo: 'cupon'` days (Fase 3+). */
+  discount?: Discount;
   condiciones?: string;
   vence?: string;
   url?: string;

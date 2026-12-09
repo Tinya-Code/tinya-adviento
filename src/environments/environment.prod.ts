@@ -9,4 +9,6 @@ export const environment = {
     projectId: '',
     appId: '',
   },
+  /** Campaign served by this deployment (routes without `:slug`). */
+  campaignSlug: 'aviento',
 };

@@ -1,0 +1,53 @@
+/* Cashier panel — port of `tpl-caja-panel` presentational helpers. */
+.fila-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: stretch;
+  width: 100%;
+  max-width: 26rem;
+}
+
+.entrada {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-tinta, currentColor);
+  border-radius: var(--radio, 0.5rem);
+  background: var(--color-papel, #ffffff);
+  color: var(--color-tinta, #000);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.entrada::placeholder {
+  color: var(--color-tinta, #000);
+  opacity: 0.55;
+}
+
+.aviso {
+  color: var(--color-acento, #b3202a);
+  font-weight: 700;
+  text-align: center;
+  font-size: 0.95rem;
+}
+
+.btn-rojo {
+  display: inline-block;
+  border-radius: var(--radio, 0.5rem);
+  background-color: var(--color-primario, #b3202a);
+  padding: 0.75rem 1.125rem;
+  font-weight: 700;
+  color: var(--color-tinta, #000);
+  text-decoration: none;
+  cursor: pointer;
+  border: none;
+  font: inherit;
+}
+
+.btn-rojo:hover {
+  filter: brightness(1.1);
+}
+
+.btn-rojo:active {
+  transform: scale(0.95);
+}

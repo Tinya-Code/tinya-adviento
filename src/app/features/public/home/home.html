@@ -22,6 +22,12 @@
         class="btn animate-latido px-7 py-3.5 text-lg"
         >🎁 Abrir mi calendario</a
       >
+      <button
+        class="btn btn-sec px-7 py-3.5 text-lg"
+        (click)="modal.open({ kind: 'calculadora' })"
+      >
+        🧮 Calculadora de descuentos
+      </button>
     </div>
     <ol class="mt-4 grid w-full gap-3 text-left sm:grid-cols-3">
       <li class="rounded-2xl border border-white/15 bg-white/10 p-4">

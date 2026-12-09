@@ -1,0 +1,24 @@
+/* Coupon ticket styles (port of `tpl-cupon`). Kept out of `src/styles/*`. */
+
+@keyframes animate-correr {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* Header gradient at 135° from primario to secundario (live campaign colors). */
+.bg-linear-135 {
+  background: linear-gradient(135deg, var(--primario), var(--secundario));
+}
+
+.sello {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.qr svg {
+  display: block;
+  margin: 0 auto;
+}

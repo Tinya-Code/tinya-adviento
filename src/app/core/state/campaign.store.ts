@@ -3,6 +3,7 @@ import { CAMPAIGN_API } from '../tokens';
 import type { Campaign } from '../../domain/campaign.types';
 import { greetingText } from '../../domain/campaign-rules';
 import { todayInLima } from '../../domain/dates';
+import { environment } from '../../../environments/environment';
 
 /**
  * Holds the loaded campaign and its derived, presentation-ready values.
@@ -36,6 +37,22 @@ export class CampaignStore {
     this.campaign.set(campaign);
     this.today.set(todayInLima());
     return campaign;
+  }
+
+  /**
+   * Loads the deployment's campaign for routes that carry no `:slug`
+   * (`/v/:code`, `/caja`), so config-dependent UI (business name,
+   * `canje.metodo`) works outside `/c/:slug/**`. No-op when a campaign is
+   * already loaded; best-effort — on failure the caller keeps validating
+   * codes with an empty config instead of crashing.
+   */
+  async ensureLoaded(): Promise<void> {
+    if (this.campaign()) return;
+    try {
+      await this.load(environment.campaignSlug);
+    } catch {
+      /* no campaign context: config-dependent UI stays empty */
+    }
   }
 
   /** Moves "today" forward (used by the shell clock and by tests). */

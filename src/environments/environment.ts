@@ -11,4 +11,9 @@ export const environment = {
     projectId: '',
     appId: '',
   },
+  /**
+   * Slug of the campaign this deployment serves. Used by the routes that
+   * carry no `:slug` (`/v/:code`, `/caja`) to load campaign context.
+   */
+  campaignSlug: 'aviento',
 };

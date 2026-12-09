@@ -1,0 +1,25 @@
+<article class="ticket text-center">
+  @if (consulta.isLoading()) {
+    <p>Cargando…</p>
+  } @else if (mensaje()) {
+    <p class="aviso">{{ mensaje() }}</p>
+  } @else if (coupon(); as c) {
+    <div class="code">{{ code() }}</div>
+    <p>{{ config()?.negocio.nombre }}</p>
+    <h2 class="beneficio">{{ c.beneficio }}</h2>
+    <h3 class="titulo">{{ c.titulo }}</h3>
+    @if (c.condiciones) {
+      <p class="condiciones">{{ c.condiciones }}</p>
+    }
+    <p class="estado">{{ c | couponStatus }}</p>
+    @if (c.validFrom) {
+      <p>Válido desde {{ c.validFrom }}</p>
+    }
+    @if (c.validUntil) {
+      <p>Válido hasta {{ c.validUntil }} ({{ c.validUntil | daysLeft }})</p>
+    }
+    @if (redeemedAtTexto()) {
+      <p>Canjeado el {{ redeemedAtTexto() }}</p>
+    }
+  }
+</article>

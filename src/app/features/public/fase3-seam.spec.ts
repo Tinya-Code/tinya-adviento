@@ -1,0 +1,141 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { routes } from '../../app.routes';
+import { CampaignStore } from '../../core/state/campaign.store';
+import { CalendarStore } from '../../core/state/calendar.store';
+import { CAMPAIGN_API, CASHIER_AUTH, COUPON_API } from '../../core/tokens';
+import { MockCampaignApi } from '../../data/mocks/mock-campaign-api';
+import { MockCouponApi } from '../../data/mocks/mock-coupon-api';
+import { MockCashierAuth } from '../../data/mocks/mock-cashier-auth';
+import { AlreadyRedeemedError } from '../../domain/contracts';
+import { ModalService } from './shell/modal';
+import { CouponTicket } from './wallet/coupon-ticket';
+import { ContentRenderer } from './content/content-renderer';
+
+/**
+ * Fase 3 seam: the parent-owned wiring the parallel writers could not test
+ * together — routes, nav/home buttons, the `dia` pass-through to the coupon
+ * content, and the PLAN-FASES acceptance flow against the real mock API.
+ */
+describe('Fase 3 seam', () => {
+  const configure = () =>
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        CampaignStore,
+        CalendarStore,
+        { provide: CAMPAIGN_API, useFactory: () => new MockCampaignApi() },
+        { provide: COUPON_API, useFactory: () => new MockCouponApi() },
+        { provide: CASHIER_AUTH, useFactory: () => new MockCashierAuth() },
+      ],
+    });
+
+  /**
+   * Bounded poll over the harness root: the campaign arrives through an async
+   * `resource()`, so the loaded chrome never exists on the first tick.
+   */
+  const settle = async (harness: RouterTestingHarness, selector: string) => {
+    const root = harness.fixture.nativeElement as HTMLElement;
+    for (let i = 0; i < 60 && !root.querySelector(selector); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      harness.detectChanges();
+    }
+    harness.detectChanges();
+    return root.querySelector(selector);
+  };
+
+  it('nav links to "Mis cupones" and opens the calculator', async () => {
+    configure();
+    const harness = await RouterTestingHarness.create('/c/aviento/calendario');
+    const nav = await settle(harness, 'app-public-nav');
+    expect(nav).not.toBeNull();
+
+    const root = harness.fixture.nativeElement as HTMLElement;
+    const cupones = [...root.querySelectorAll('a')].find((a) =>
+      a.textContent?.includes('Mis cupones'),
+    );
+    expect(cupones?.getAttribute('href')).toBe('/c/aviento/cupones');
+
+    const calc = [...nav!.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Calculadora'),
+    );
+    expect(calc).toBeDefined();
+    calc!.click();
+    harness.detectChanges();
+    expect(TestBed.inject(ModalService).view()).toEqual({ kind: 'calculadora' });
+  });
+
+  it('home exposes the "Calculadora de descuentos" button', async () => {
+    configure();
+    const harness = await RouterTestingHarness.create('/c/aviento');
+    const home = await settle(harness, 'app-home');
+    expect(home).not.toBeNull();
+
+    const calc = [...home!.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Calculadora de descuentos'),
+    );
+    expect(calc).toBeDefined();
+    calc!.click();
+    harness.detectChanges();
+    expect(TestBed.inject(ModalService).view()).toEqual({ kind: 'calculadora' });
+  });
+
+  it('renders the cashier login at /caja', async () => {
+    configure();
+    const harness = await RouterTestingHarness.create('/caja');
+    expect(await settle(harness, 'app-cashier-login')).not.toBeNull();
+  });
+
+  it('renders the wallet inside the public shell at /c/:slug/cupones', async () => {
+    configure();
+    const harness = await RouterTestingHarness.create('/c/aviento/cupones');
+    expect(await settle(harness, 'app-wallet')).not.toBeNull();
+  });
+
+  it('renders the coupon validation view at /v/:code', async () => {
+    configure();
+    const harness = await RouterTestingHarness.create('/v/EN-01-XXXX-XXXXX');
+    expect(await settle(harness, 'app-coupon-view')).not.toBeNull();
+  });
+
+  it('acceptance: an issued code renders, redemption stamps it, a second redeem fails', async () => {
+    configure();
+    const api = TestBed.inject(COUPON_API);
+
+    const issued = await api.issue('mock-campaign', 1);
+    expect(issued.code).toMatch(/^EN-01-/);
+
+    const fixture = TestBed.createComponent(CouponTicket);
+    fixture.componentRef.setInput('coupon', issued);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain(issued.code);
+    expect(el.querySelector('.sello')?.hasAttribute('hidden')).toBe(true);
+
+    const redeemed = await api.redeem(issued.code);
+    expect(redeemed.status).toBe('redeemed');
+    fixture.componentRef.setInput('coupon', redeemed);
+    fixture.detectChanges();
+    expect(el.querySelector('.sello')?.hasAttribute('hidden')).toBe(false);
+    expect(el.textContent).toContain('CANJEADO');
+
+    await expect(api.redeem(issued.code)).rejects.toBeInstanceOf(AlreadyRedeemedError);
+  });
+
+  it('opening a coupon day renders the issued ticket (renderer passes the day)', async () => {
+    configure();
+    const store = TestBed.inject(CampaignStore);
+    await store.load('aviento');
+
+    const fixture = TestBed.createComponent(ContentRenderer);
+    fixture.componentRef.setInput('dia', 1);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-coupon-ticket')).not.toBeNull();
+    expect(el.textContent).toContain('EN-01-');
+  });
+});

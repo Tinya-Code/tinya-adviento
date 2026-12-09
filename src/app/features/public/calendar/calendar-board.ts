@@ -10,7 +10,6 @@ import { TreeGrid } from './grids/tree-grid';
 import { PuzzleGrid } from './grids/puzzle-grid';
 import { TetrisGrid } from './grids/tetris-grid';
 import { HandMapGrid } from './grids/hand-map-grid';
-import { ModalComponent } from '../shell/modal';
 
 /**
  * Calendar board. Picks the grid strategy from `config.diseno.tipo` with
@@ -31,7 +30,6 @@ import { ModalComponent } from '../shell/modal';
     PuzzleGrid,
     TetrisGrid,
     HandMapGrid,
-    ModalComponent,
   ],
   templateUrl: './calendar-board.html',
 })

@@ -65,4 +65,19 @@ describe('Modal', () => {
     expect(text).toContain('Día 1');
     expect(text).toContain('20% OFF');
   });
+
+  it('renders the calculator inside the dialog for kind calculadora', async () => {
+    await setup();
+    const modal = TestBed.inject(ModalService);
+    const fixture = TestBed.createComponent(ModalComponent);
+    fixture.detectChanges();
+
+    modal.open({ kind: 'calculadora' });
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('¿Qué quieres calcular?');
+    expect(text).toContain('Precio final con descuento');
+    expect(text).toContain('Costo del producto (opcional)');
+  });
 });

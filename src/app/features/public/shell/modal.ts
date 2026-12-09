@@ -2,9 +2,10 @@ import { Component, computed, inject, signal, Injectable } from '@angular/core';
 import { CalendarStore } from '../../../core/state/calendar.store';
 import { CampaignStore } from '../../../core/state/campaign.store';
 import { ContentRenderer } from '../content/content-renderer';
+import { CalculatorComponent } from '../calculator/calculator';
 import { formatDayMonth, dayDate } from '../../../domain/dates';
 
-export type ModalView = { kind: 'dia'; dia: number }; // Fase 3 extends this union
+export type ModalView = { kind: 'dia'; dia: number } | { kind: 'calculadora' }; // Fase 3 extends this union
 
 /** Holds the modal's display state only. Opening/closing days is orchestrated
  * by the grids writer (it opens the store, then calls `modal.open(...)`). */
@@ -27,7 +28,7 @@ export class ModalService {
  * renders the day view (locked day → "Aún no…", available → content). */
 @Component({
   selector: 'app-modal',
-  imports: [ContentRenderer],
+  imports: [ContentRenderer, CalculatorComponent],
   templateUrl: './modal.html',
   styleUrl: './modal.css',
 })
