@@ -1,0 +1,7 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  color: var(--texto);
+  background: radial-gradient(circle at 50% 35%, var(--fondo1), var(--fondo2) 75%);
+  font-family: var(--font-sans, 'Nunito', system-ui, sans-serif);
+}

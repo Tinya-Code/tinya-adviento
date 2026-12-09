@@ -1,0 +1,15 @@
+<div
+  class="tablero grid gap-(--sep)"
+  [style.gridTemplateColumns]="'repeat(' + columnas() + ',1fr)'"
+>
+  @for (celda of celdas(); track celda.dia) {
+    <app-day-cell
+      [dia]="celda.dia"
+      [estado]="estado(celda.dia)"
+      [esHoy]="esHoy(celda.dia)"
+      [glifo]="glifo(celda.dia)"
+      [color]="celda.color"
+      (abrir)="abrir($event)"
+    />
+  }
+</div>

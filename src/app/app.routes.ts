@@ -9,7 +9,23 @@ import { schemas } from './schemas/registry';
 const firstResource = schemas[0]?.id ?? 'login';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: firstResource },
+  // Public campaign (Fase 1): /c/:slug → home + calendar.
+  {
+    path: 'c/:slug',
+    loadComponent: () =>
+      import('./features/public/public-layout').then((m) => m.PublicLayout),
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./features/public/home/home').then((m) => m.Home),
+      },
+      {
+        path: 'calendario',
+        loadComponent: () =>
+          import('./features/public/calendar/calendar-board').then((m) => m.CalendarBoard),
+      },
+    ],
+  },
   {
     path: 'login',
     loadComponent: () => import('@tinya-code/gas-admin-ui').then((m) => m.Login),

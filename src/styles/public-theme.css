@@ -29,6 +29,27 @@
 
   --font-sans: Nunito, system-ui, sans-serif;
   --font-navidad: 'Mountains of Christmas', cursive;
+
+  --animate-latido: latido 1.4s infinite alternate;
+}
+
+/* Keyframes referenced by the animation tokens above (Fase 2 adds the rest:
+   luz, aparece, subir, trazar, salta, humo…). */
+@keyframes latido {
+  to {
+    scale: 1.05;
+  }
+}
+
+/* The two buttons the public shell repeats (source: `@layer components`). */
+@layer components {
+  .btn {
+    @apply inline-block rounded-full bg-acento px-4.5 py-2.5 font-bold text-tinta no-underline transition hover:brightness-110 active:scale-95;
+  }
+
+  .btn-sec {
+    @apply border border-white/30 bg-white/10 text-inherit;
+  }
 }
 
 @layer base {
