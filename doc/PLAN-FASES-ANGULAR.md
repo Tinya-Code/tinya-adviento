@@ -29,7 +29,7 @@ El HTML de referencia (`doc/calendario-adviento-v2.html`) **no se modifica**: es
 | Público | Componentes propios portados del HTML **ya limpio** (ver §2). Tailwind v4 con variables CSS en runtime |
 | Admin | Íntegramente `gas-admin-ui`: `ResourceSchema` + `AuthSchema` + `provideGasAdmin`. Cero componentes de admin a mano (excepción puntual: Decisión D) |
 | Transporte | `driver: 'rest'` contra la API NestJS (PLANIFICACION §8) + `FirebaseAuthAdapter.getIdToken()` por petición |
-| Auth | Admin/cajero: Firebase Email/Password. Cliente final: Anonymous Auth (solo `clientId`) |
+| Auth | Admin/superadmin: Firebase Email/Password (3 roles: `usuario`/`admin`/`superadmin`, sin cajero — L9). Cliente final: Anonymous Auth (solo `clientId`) |
 | Estado | Signals (`CampaignStore`, `CalendarStore`). Sin BehaviorSubject. Sin `localStorage` de configuración |
 | Mock | `InjectionToken` + switch de environment (§5) — el mock reemplaza a las herramientas de prueba del HTML durante el desarrollo |
 | Estilos | Dos mundos: tokens del público (`public-theme.css`, dinámicos) y tokens del motor (`theme.css`, obligatorios) |
@@ -52,7 +52,7 @@ El HTML permite editar la parte pública en vivo para probar. Todo eso **no se p
 | L6 | `calendario.modo: "todo"` ("Todo abierto (pruebas)") | Desbloquea todo | **Conservado como dato de campaña** (`unlockMode`): es un ajuste legítimo del dueño, no solo de pruebas → campo en el schema `campaign` |
 | L7 | Firma de cupón en el browser (`Cupones.hash`, `firma`, `emitir`) | Genera el código en el cliente con secreto en el bundle | **Eliminado**: la emisión y la firma viven solo en la API (PLANIFICACION §4). El browser solo recibe el código |
 | L8 | `canje.pin` y `canje.secreto` dentro de `config` | PIN local y secreto visibles en el JSON público | **Fuera del config público**: secreto en `campaigns_private`, PIN lo valida la API. El config solo conserva `canje.metodo` y `canje.vence` |
-| L9 | Botón `🧾 Modo caja` en la nav pública | Abre login de cajero + panel de canje | **Fuera de la nav pública**: el cajero entra por `/v/:code` (QR) o `/caja` (protegida) |
+| L9 | Botón `🧾 Modo caja` en la nav pública | Abre login de cajero + panel de canje | **Fuera de la nav pública**: sin cajero ni `/caja` desde Fase 4 (L9) — la validación es por `/v/:code` (QR) y el admin (Fase 5) |
 | L10 | "Vista previa del día" en el editor de días | Previsualiza el contenido | **Decisión E**: acción de admin o eliminado |
 | L11 | "Usar esta fecha límite en todos los cupones" | Edición masiva desde el form | **Admin** → `customEndpoint` `apply-deadline` (§7) |
 | L12 | Exportar CSV desde el modo caja | Baja `canjes.csv` locales | **Admin** → endpoint `redemptions.csv` (§7). El cajero no exporta |
@@ -61,7 +61,7 @@ El HTML permite editar la parte pública en vivo para probar. Todo eso **no se p
 | L15 | Tailwind CDN + `precargarClases()` + `--tw-listo` | Compilador en navegador para prototipo | **Eliminado**: Tailwind se compila en build (ya hecho en Fase 0) |
 | L16 | `MODE` de "prueba" disperso (botones de reset general) | Reinicia todo el prototipo | **Eliminado**; el reset real es una acción del admin |
 
-**Nav pública final:** `🏠 Inicio` · `🎟️ Mis cupones` · `🧮 Calculadora` · `✨ Ver bienvenida`. (Sin Configurar, sin Modo caja.)
+**Nav pública final:** `🏠 Inicio` · `🎟️ Mis cupones` · `🧮 Calculadora` · `✨ Ver bienvenida` · `🔑 Entrar` (→ `/login`, Fase 4). (Sin Configurar, sin Modo caja.)
 
 ---
 
@@ -91,7 +91,7 @@ src/app/
 │   │   ├── calendar/        #   board + 6 estrategias + celdas
 │   │   ├── content/         #   mensaje/imagen/video/enlace/cupon
 │   │   ├── wallet/          #   "Mis cupones"
-│   │   ├── cashier/         #   /v/:code y /caja (login PIN por API)
+│   │   ├── cashier/         #   /v/:code (destino del QR; sin login PIN desde Fase 4)
 │   │   └── calculator/      #   calculadora de descuentos
 │   └── admin/               # composición del motor: NADA de componentes propios
 │       └── schemas/         #   registry, auth, campaign, days, coupons, redemptions, dashboard…
@@ -130,7 +130,7 @@ Regla de oro: **`features/public/` no importa de `features/admin/` ni del motor;
 | `Vista.inicio` / `#vista-inicio` | `HomeComponent` | `/c/:slug` |
 | `Vista.calendario` / `#calendario` | `CalendarBoardComponent` | `/c/:slug/calendario` |
 | `verCupones` (`tpl-billetera`) | `WalletComponent` | `/c/:slug/cupones` |
-| `Caja` (`tpl-login`, `tpl-caja-panel`) — sin CSV (L12) | `CashierLoginComponent` + `CashierPanelComponent` | `/v/:code` y `/caja` |
+| `Caja` (`tpl-login`, `tpl-caja-panel`) — sin CSV (L12) | **eliminado en Fase 4** (L9): el login PIN y el panel de cajero no se portan; la validación queda en `/v/:code` y en el admin (Fase 5) | — |
 | `Calculadora` (`tpl-calc`) | `CalculatorComponent` | modal público |
 
 #### Calendario: estrategias de diseño (`features/public/calendar/`)
@@ -190,11 +190,13 @@ El estado (`disponible`, `esHoy`, `abiertos`) **no** vive en los componentes: vi
 | Ruta | Quién | Guard |
 |---|---|---|
 | `/c/:slug` · `/c/:slug/calendario` · `/c/:slug/cupones` | público anónimo | `campaignLiveGuard` (Fase 4) |
-| `/v/:codigo` | cajero (destino del QR) | validación por API |
-| `/caja` | cajero con sesión/PIN | `cashierGuard` |
+| `/cerrada` | público | landing a la que redirige `campaignLiveGuard` cuando `status !== 'live'` |
+| `/v/:codigo` | destino del QR (quien valida) | validación por API |
 | `/login` | motor (`Login`) | — (fuera del shell a propósito) |
 | `/admin/**` | dueño | `authGuard` (motor) + `rolesGuard(['admin','superadmin'])` |
 | `/super/**` | devs | `authGuard` + `rolesGuard(['superadmin'])` |
+
+`/` redirige a la campaña pública (`/c/:slug` del deployment) y el nav público lleva el botón "Entrar" → `/login`: nada redirige al login a la fuerza (L9, Fase 4). **`/caja` y el login por PIN quedaron eliminados en Fase 4** (L9): la validación manual de códigos pasa al admin (Fase 5).
 
 No hay login para ver el calendario: el cliente es anónimo.
 
@@ -204,8 +206,7 @@ No hay login para ver el calendario: el cliente es anónimo.
 |---|---|---|
 | `authGuard` | importado de `gas-admin-ui` | sesión válida para el shell del admin |
 | `rolesGuard` | propio (`core/guards/`) | `role` de los custom claims del ID token; `route.data.roles` con `matchAny` |
-| `cashierGuard` | propio (Fase 4) | sesión/PIN de cajero para `/caja` |
-| `campaignLiveGuard` | propio (Fase 4) | redirige si `status !== 'live'` |
+| `campaignLiveGuard` | propio (Fase 4) | redirige a `/cerrada` si `status !== 'live'` |
 | `tenantGuard` | propio (Fase 6) | defensa en profundidad: `tenantId` del token coherente (la verdad la pone la API) |
 
 ### 5.3 Pipes (solo formato puro; las reglas van en servicios)
@@ -283,7 +284,7 @@ Base: `npx gas-admin scaffold` (genera `auth`, `registry`, `dashboard`…). Cada
 | Métricas (hoy no existen) | `dashboard` — `kind: 'dashboard'` | `metric-card`: aperturas, canjes, canjeados hoy, tasa de canje |
 | Cupones emitidos | `coupons` — read-only (`list`/`get`) | filtros por `status`; columnas `code/status/issuedAt/expiresAt/usedAt` |
 | Canjes (CSV del modo caja, L12) | `redemptions` — read-only + `customEndpoint` `GET /admin/campaigns/:key/redemptions.csv` | bitácora de auditoría |
-| Cajeros | `cashiers` — `collection` CRUD | endpoint con `{auth.user.id}` |
+| Cajeros | `cashiers` — `collection` CRUD — **reevaluar en Fase 5**: sin PIN ni rol cajero (L9), quizá no exista como recurso | endpoint con `{auth.user.id}` |
 | Export/import de config (Objeto, L3) | Decisión D | — |
 | `/super` (PLANIFICACION §1) | `tenants`, `super-admins` — `collection` | bajo `/super` + `rolesGuard(['superadmin'])` |
 
@@ -295,12 +296,12 @@ Auth: `auth.schema.ts` (`providers: ['password']`, *Decisión C* para Google), `
 
 | Pieza | Uso |
 |---|---|
-| Auth | Email/Password (admin, cajero) + Anonymous (cliente final → `clientId`) |
+| Auth | Email/Password (admin, superadmin) + Anonymous (cliente final → `clientId`) |
 | Custom claims | `{ role, tenantId }` asignados solo desde NestJS con Admin SDK |
 | Firestore | `tenants`, `users`, `campaigns` (+ `config` público), `slugs`, `coupons`, `redemptions`, `campaigns_private` (esquema PLANIFICACION §3) |
 | Reglas | lectura pública solo de `campaigns.config` con `status=="live"`; `coupons/redemptions/users` solo vía API/Admin SDK |
 | Storage | logos/imágenes (campo `image` del motor), límite de tamaño y tipo |
-| Hosting | rewrite `/** → index.html`; rutas `/c/:slug`, `/v/:code`, `/caja`, `/admin`, `/super` |
+| Hosting | rewrite `/** → index.html`; rutas `/c/:slug`, `/v/:code`, `/cerrada`, `/login`, `/admin`, `/super` |
 | App Check | frenar bots en `open` (Fase 4) |
 
 ---
@@ -351,9 +352,9 @@ Auth: `auth.schema.ts` (`providers: ['password']`, *Decisión C* para Google), `
 
 ### Fase 4 — Cupones reales + guards
 
-**Tareas:** `RestCampaignApi`/`RestCouponApi` (driver `rest`), Anonymous Auth, `campaignLiveGuard`, `cashierGuard`, App Check, QR real, validación/canje transaccional (PLANIFICACION §4).
+**Tareas:** `RestCampaignApi`/`RestCouponApi` (driver `rest`), Anonymous Auth, `campaignLiveGuard` + `/cerrada`, App Check, QR real, validación/canje transaccional (PLANIFICACION §4), rutas públicas primero (`/` → campaña, shell en `/admin/**`, botón "Entrar"). **Sin PIN de cajero ni `/caja`** (L9): 3 roles (`usuario`/`admin`/`superadmin`) y la sesión del admin la maneja `gas-admin-ui` (`authGuard`/`roleGuard`); el `schema cashiers` de §7 se reevalúa en Fase 5.
 
-**Aceptación:** apertura idempotente; canje concurrente (solo un ganador); vigencia decidida por el servidor; sin rol/token la API rechaza.
+**Aceptación:** apertura idempotente; canje concurrente (solo un ganador — servidor); vigencia decidida por el servidor; sin rol/token la API rechaza (el cliente mapea 401/403 a `ForbiddenError`).
 
 ### Fase 5 — Admin con `gas-admin-ui`
 
