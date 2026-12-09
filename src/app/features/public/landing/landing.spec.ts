@@ -47,6 +47,7 @@ describe('Landing & LoginModal (Fase B)', () => {
         {
           provide: AuthOrchestratorService,
           useValue: {
+            useMocks: signal(true).asReadonly(),
             role: signal('').asReadonly(),
             login: vi.fn(),
             loginWithGoogle: vi.fn(),
@@ -90,10 +91,11 @@ describe('Landing & LoginModal (Fase B)', () => {
   });
 
   describe('LoginModalComponent role bifurcation', () => {
-    function setupLogin(loginReturn: { role: string }) {
+    function setupLogin(loginReturn: { role: string }, useMocks = true) {
       const loginSpy = vi.fn().mockResolvedValue(loginReturn);
       const introOpenSpy = vi.fn();
       const navigateSpy = vi.fn().mockResolvedValue(true);
+      const useMocksSignal = signal(useMocks);
 
       TestBed.configureTestingModule({
         imports: [LoginModalComponent],
@@ -102,6 +104,7 @@ describe('Landing & LoginModal (Fase B)', () => {
           {
             provide: AuthOrchestratorService,
             useValue: {
+              useMocks: useMocksSignal.asReadonly(),
               role: signal(loginReturn.role).asReadonly(),
               login: loginSpy,
               loginWithGoogle: loginSpy,
@@ -122,7 +125,7 @@ describe('Landing & LoginModal (Fase B)', () => {
       fixture.componentRef.setInput('slug', 'aviento');
       fixture.detectChanges();
 
-      return { fixture, loginSpy, introOpenSpy, navigateSpy };
+      return { fixture, loginSpy, introOpenSpy, navigateSpy, useMocksSignal };
     }
 
     it('routes usuario to loading screen + /c/:slug/calendario', async () => {
@@ -172,6 +175,30 @@ describe('Landing & LoginModal (Fase B)', () => {
 
       expect(loginSpy).not.toHaveBeenCalled();
       expect(fixture.componentInstance.error()).toBe('Ingresa tu correo y contraseña.');
+    });
+
+    it('renders all mock users for quick login only when useMocks is true', async () => {
+      const { fixture, loginSpy, navigateSpy } = setupLogin({ role: 'admin' }, true);
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.textContent).toContain('cliente@tinya.test');
+      expect(el.textContent).toContain('admin@tinya.test');
+      expect(el.textContent).toContain('super@tinya.test');
+
+      const adminBtn = [...el.querySelectorAll('button')].find((b) =>
+        b.textContent?.includes('admin@tinya.test'),
+      ) as HTMLButtonElement;
+      adminBtn.click();
+      await fixture.whenStable();
+
+      expect(loginSpy).toHaveBeenCalledWith('admin@tinya.test', 'Admin2026!');
+      expect(navigateSpy).toHaveBeenCalledWith(['/admin/dashboard']);
+    });
+
+    it('hides quick-login mock users when useMocks is false', () => {
+      const { fixture } = setupLogin({ role: 'usuario' }, false);
+      const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(text).not.toContain('Acceso rápido (Modo Mock)');
+      expect(text).not.toContain('cliente@tinya.test');
     });
   });
 });

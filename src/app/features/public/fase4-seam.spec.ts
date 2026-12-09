@@ -33,6 +33,7 @@ describe('Fase 4 seam', () => {
         {
           provide: AuthOrchestratorService,
           useValue: {
+            useMocks: () => true,
             isAuthenticated: () => authenticated,
             role: () => (authenticated ? 'usuario' : ''),
             user: () => (authenticated ? { id: 'u1', role: 'usuario' } : null),
