@@ -1,0 +1,48 @@
+/* Public campaign theme (source: doc/calendario-adviento-v2.html).
+   Default tokens below; CampaignStore overrides them at runtime by writing
+   the same CSS custom properties on :root. */
+
+:root {
+  --fondo1: #14392a;
+  --fondo2: #06140f;
+  --primario: #b3202a;
+  --secundario: #1f6b45;
+  --acento: #f2c14e;
+  --papel: #fff8ec;
+  --texto: #fdf6e9;
+  --tinta: #2b1d14;
+  --radio: 14px;
+  --sep: 12px;
+}
+
+/* Map the custom properties to Tailwind utilities (bg-acento, font-navidad…)
+   so classes resolve to the campaign's live colors. */
+@theme inline {
+  --color-fondo1: var(--fondo1);
+  --color-fondo2: var(--fondo2);
+  --color-primario: var(--primario);
+  --color-secundario: var(--secundario);
+  --color-acento: var(--acento);
+  --color-papel: var(--papel);
+  --color-texto: var(--texto);
+  --color-tinta: var(--tinta);
+
+  --font-sans: Nunito, system-ui, sans-serif;
+  --font-navidad: 'Mountains of Christmas', cursive;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--acento);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

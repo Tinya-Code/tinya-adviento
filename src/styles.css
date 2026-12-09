@@ -1,3 +1,8 @@
-/* You can add global styles to this file, and also import other style files */
+/* Required: lets Tailwind scan the engine's templates for utility classes.
+   Without it the admin compiles and tests pass, but renders unstyled. */
+@source '../node_modules/@tinya-code/gas-admin-ui/fesm2022';
 
 @import 'tailwindcss';
+@import './styles/theme.css'; /* design tokens of the admin engine */
+@import './styles/base.css'; /* shared resets */
+@import './styles/public-theme.css'; /* public campaign theme (runtime-overridable) */

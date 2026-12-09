@@ -1,0 +1,13 @@
+/* Design tokens consumed by @tinya-code/gas-admin-ui (bg-primary, text-danger…).
+   Names are the engine's contract — override hex values only. */
+@theme {
+  --color-primary: #1d69f0;
+  --color-neutral: #6b7280;
+  --color-neutral-light: #9ca3af;
+  --color-surface: #ffffff;
+  --color-surface-raised: #f9fafb;
+  --color-danger: #dc2626;
+  --color-success: #16a34a;
+  --color-warning: #ca8a04;
+  --color-info: #2563eb;
+}
