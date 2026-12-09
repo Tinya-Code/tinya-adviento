@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, output, signal } from '@angular/core';
 import { CalendarStore } from '../../../core/state/calendar.store';
 import { CampaignStore } from '../../../core/state/campaign.store';
 import { cellColor, openOrder } from '../../../domain/campaign-rules';
@@ -42,6 +42,8 @@ export class ClassicGrid {
     inject(DestroyRef).onDestroy(() => media.removeEventListener('change', onChange));
   }
 
+  readonly abrir = output<number>();
+
   estado(dia: number) {
     return this.calendar.estado(dia);
   }
@@ -52,9 +54,5 @@ export class ClassicGrid {
 
   glifo(dia: number) {
     return this.calendar.glifo(dia);
-  }
-
-  async abrir(dia: number): Promise<void> {
-    await this.calendar.abrir(dia);
   }
 }

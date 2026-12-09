@@ -1,6 +1,9 @@
 <app-snow />
+<app-guirnalda />
+<app-effects-layer />
+<app-intro />
 
-@if (campaign.value(); as campaign) {
+@if (campaign.hasValue()) {
   <div
     class="relative z-2 mx-auto flex min-h-[calc(100vh-28px)] max-w-[920px] flex-col px-4.5 pt-4 pb-10"
   >

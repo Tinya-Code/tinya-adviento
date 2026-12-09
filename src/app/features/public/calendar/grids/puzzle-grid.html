@@ -1,0 +1,17 @@
+<div class="tablero grid gap-0 p-[6%]">
+  @for (celda of celdas(); track celda.dia) {
+    <app-shape-cell
+      [dia]="celda.dia"
+      [estado]="estado(celda.dia)"
+      [esHoy]="esHoy(celda.dia)"
+      [glifo]="glifo(celda.dia)"
+      [color]="celda.color"
+      [cells]="[[0, 0]]"
+      [rellenoD]="celda.d"
+      [bordeD]="celda.d"
+      [style.aspect-ratio]="1"
+      [separacion]="0"
+      (abrir)="abrir.emit($event)"
+    />
+  }
+</div>

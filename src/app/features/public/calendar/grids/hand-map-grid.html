@@ -1,0 +1,15 @@
+<div class="tablero mx-auto grid gap-0">
+  @for (pieza of piezas(); track $index) {
+    <app-shape-cell
+      [dia]="pieza.dia"
+      [estado]="estado(pieza.dia)"
+      [esHoy]="esHoy(pieza.dia)"
+      [glifo]="glifo(pieza.dia)"
+      [color]="pieza.color"
+      [cells]="pieza.celdas"
+      [separacion]="separacion()"
+      [style.gridArea]="pieza.gridArea"
+      (abrir)="abrir.emit($event)"
+    />
+  }
+</div>

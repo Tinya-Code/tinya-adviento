@@ -7,6 +7,9 @@ import { CampaignHeader } from './shell/campaign-header';
 import { HouseFooter } from './shell/house-footer';
 import { PublicNav } from './shell/public-nav';
 import { Snow } from './shell/snow';
+import { Guirnalda } from './shell/guirnalda';
+import { EffectsLayer } from './shell/effects-layer';
+import { IntroComponent } from './shell/intro';
 
 /**
  * Layout of every public campaign route (`/c/:slug/**`): snow, header, nav,
@@ -15,7 +18,16 @@ import { Snow } from './shell/snow';
  */
 @Component({
   selector: 'app-public-layout',
-  imports: [RouterOutlet, Snow, CampaignHeader, PublicNav, HouseFooter],
+  imports: [
+    RouterOutlet,
+    Snow,
+    Guirnalda,
+    EffectsLayer,
+    IntroComponent,
+    CampaignHeader,
+    PublicNav,
+    HouseFooter,
+  ],
   templateUrl: './public-layout.html',
   styleUrl: './public-layout.css',
 })

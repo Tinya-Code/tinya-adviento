@@ -1,0 +1,27 @@
+/* Social wall + contact chips (port of `Vista.pie` / `tpl-red`).
+   Lives on the house facade (gradient bg) and garden card. Text colors are
+   semantic tokens so they adapt to the campaign theme. */
+.chip {
+  display: inline-block;
+  border-radius: var(--radio, 14px);
+  background: var(--papel, #fff8ec);
+  color: var(--tinta, #2b1d14);
+  padding: 0.15rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+}
+.chip a {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+/* Hanging-light social links (tpl-red). Rendered on the gradient facade, so
+   text/icon are white. */
+.redes a {
+  color: #fff;
+  text-decoration: none;
+}
+.redes .hilo {
+  background: rgba(255, 255, 255, 0.6);
+}

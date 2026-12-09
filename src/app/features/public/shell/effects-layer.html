@@ -1,0 +1,32 @@
+@for (e of effects(); track e.id) {
+  @if (e.kind === 'confeti') {
+    <span
+      class="fx-confeti"
+      [style.left.px]="e.x"
+      [style.top.px]="e.y"
+      [style.--dx.px]="e.dx ?? 0"
+      [style.--dy.px]="e.dy ?? 0"
+      (animationend)="finish(e.id)"
+    >
+      {{ e.emojis?.[0] }}
+    </span>
+  } @else if (e.kind === 'aviso') {
+    <div
+      class="fx-aviso"
+      [style.left.px]="e.x"
+      [style.top.px]="e.y"
+      (animationend)="finish(e.id)"
+    >
+      {{ e.texto }}
+    </div>
+  } @else if (e.kind === 'santa') {
+    <div
+      class="fx-santa"
+      [style.left.px]="e.x"
+      [style.top.px]="e.y"
+      (animationend)="finish(e.id)"
+    >
+      🎅
+    </div>
+  }
+}

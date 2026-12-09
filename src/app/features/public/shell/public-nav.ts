@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IntroService } from './intro';
 
 /**
  * Public navigation.
@@ -16,7 +17,10 @@ import { RouterLink } from '@angular/router';
     <nav class="barra relative z-6 flex flex-wrap justify-center gap-2 p-3">
       <a class="btn btn-sec" routerLink="./">🏠 Inicio</a>
       <a class="btn" routerLink="./calendario">🗓️ Calendario</a>
+      <button class="btn btn-sec" (click)="intro.open()">✨ Ver bienvenida</button>
     </nav>
   `,
 })
-export class PublicNav {}
+export class PublicNav {
+  readonly intro = inject(IntroService);
+}

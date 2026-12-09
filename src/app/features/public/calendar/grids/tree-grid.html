@@ -1,0 +1,19 @@
+<div class="tablero flex flex-col items-center gap-(--sep)">
+  <span class="estrella text-5xl leading-none text-acento">★</span>
+  @for (fila of filas(); track $index) {
+    <div class="fila flex w-full justify-center gap-(--sep)">
+      @for (dia of fila; track dia) {
+        <app-day-cell
+          [dia]="dia"
+          [estado]="estado(dia)"
+          [esHoy]="esHoy(dia)"
+          [glifo]="glifo(dia)"
+          [style.width]="'calc((100% - var(--sep) * ' + (maxCols() - 1) + ') / ' + maxCols() + ')'"
+          class="cuadrada aspect-square"
+          (abrir)="abrir.emit(dia)"
+        />
+      }
+    </div>
+  }
+  <div class="tronco h-15 w-[14%] rounded-b-xl bg-[#6b4226]"></div>
+</div>

@@ -1,0 +1,87 @@
+/* Effects layer keyframes (port of doc/calendario-adviento-v2.html `Efectos`).
+   The global prefers-reduced-motion rule in public-theme.css already kills
+   CSS animations when the user asks for reduced motion; the service also stays
+   inert, so nothing is rendered. */
+
+/* Confetti particle: flies outward and fades. */
+.fx-confeti {
+  position: absolute;
+  font-size: 1rem;
+  line-height: 1;
+  pointer-events: none;
+  animation: confeti-fly 1.2s ease-out forwards;
+}
+
+@keyframes confeti-fly {
+  0% {
+    transform: translate(0, 0) scale(0.3) rotate(0deg);
+    opacity: 1;
+  }
+  60% {
+    transform: translate(var(--dx), var(--dy)) scale(1) rotate(180deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), calc(var(--dy) + 220px))
+      scale(0.8)
+      rotate(540deg);
+    opacity: 0;
+  }
+}
+
+/* Floating aviso bubble. */
+.fx-aviso {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-block;
+  max-width: min(86vw, 360px);
+  padding: 0.75rem 1.25rem;
+  border-radius: 1.5rem;
+  background: var(--papel, #fff8ec);
+  color: var(--texto, #2b1d14);
+  text-align: center;
+  font-family: var(--font-navidad, 'Mountains of Christmas', cursive);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2),
+    0 10px 10px -5px rgba(0, 0, 0, 0.1);
+  pointer-events: none;
+  animation: aviso-float 2.8s ease-out forwards;
+  white-space: nowrap;
+}
+
+@keyframes aviso-float {
+  0% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-40px);
+  }
+}
+
+/* Santa passing through. */
+.fx-santa {
+  position: absolute;
+  font-size: 1.75rem;
+  line-height: 1;
+  pointer-events: none;
+  animation: santa-pass 4.2s linear forwards;
+}
+
+@keyframes santa-pass {
+  0% {
+    transform: translateX(-140px) rotate(4deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(calc(100vw + 140px)) rotate(-4deg);
+    opacity: 0;
+  }
+}

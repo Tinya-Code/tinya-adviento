@@ -1,0 +1,90 @@
+import { TestBed } from '@angular/core/testing';
+import type { DayType } from '../../../domain/campaign.types';
+import { EffectsService } from './effects.service';
+import { EffectsLayer } from './effects-layer';
+
+const makeMatchMedia = (matches: boolean) =>
+  (({
+    matches,
+    media: '',
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  } as unknown) as MediaQueryList);
+
+describe('EffectsService', () => {
+  const originalMatchMedia = window.matchMedia;
+
+  const setReduced = (reduced: boolean) => {
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: () => makeMatchMedia(reduced),
+    });
+  };
+
+  const restoreMatchMedia = () => {
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: originalMatchMedia,
+    });
+  };
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    setReduced(false);
+    TestBed.configureTestingModule({
+      providers: [EffectsService],
+      imports: [EffectsLayer],
+    });
+  });
+
+  afterEach(() => {
+    restoreMatchMedia();
+  });
+
+  it('dia("cupon") produces at least one visible effect in the layer', () => {
+    const service = TestBed.inject(EffectsService);
+    const fixture = TestBed.createComponent(EffectsLayer);
+    fixture.detectChanges();
+    service.dia('cupon');
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('.fx-confeti').length).toBeGreaterThan(0);
+    expect(el.querySelectorAll('.fx-santa').length).toBe(1);
+  });
+
+  it('renders something visible for every DayType', () => {
+    const service = TestBed.inject(EffectsService);
+    const fixture = TestBed.createComponent(EffectsLayer);
+    fixture.detectChanges();
+    const types: DayType[] = ['cupon', 'mensaje', 'video', 'imagen', 'enlace'];
+    for (const tipo of types) service.dia(tipo);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('[class^="fx-"]').length).toBeGreaterThan(0);
+  });
+
+  it('repeated calls do not leak (bounded list)', () => {
+    const service = TestBed.inject(EffectsService);
+    for (let i = 0; i < 300; i++) service.dia('cupon');
+    expect(service.effects().length).toBeLessThanOrEqual(200);
+  });
+
+  it('stays inert with prefers-reduced-motion: reduce', () => {
+    setReduced(true);
+    const service = TestBed.inject(EffectsService);
+    const fixture = TestBed.createComponent(EffectsLayer);
+    fixture.detectChanges();
+    service.dia('cupon');
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('[class^="fx-"]').length).toBe(0);
+    expect(service.effects().length).toBe(0);
+  });
+});

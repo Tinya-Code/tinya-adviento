@@ -1,0 +1,35 @@
+/* Guirnalda lights strand (port of `#guirnalda` + `Deco.luces`).
+   Twinkle with staggered delays and a drop-shadow glow; fiesta mode twinkles
+   faster. Inert under `prefers-reduced-motion` (global rule kills animations). */
+.guirnalda-luz {
+  margin-top: 0.125rem;
+  height: 1rem;
+  width: 0.625rem;
+  border-radius: 9999px;
+  animation: guirnalda-luz var(--dur, 1.8s) infinite alternate;
+  animation-delay: var(--d, 0s);
+}
+.guirnalda-luz.fiesta {
+  animation-duration: 0.25s;
+}
+@keyframes guirnalda-luz {
+  to {
+    opacity: 0.35;
+  }
+}
+.luz-0 {
+  background: #ff4d4d;
+  box-shadow: 0 0 12px 3px #ff4d4d;
+}
+.luz-1 {
+  background: #ffd23f;
+  box-shadow: 0 0 12px 3px #ffd23f;
+}
+.luz-2 {
+  background: #4dd2ff;
+  box-shadow: 0 0 12px 3px #4dd2ff;
+}
+.luz-3 {
+  background: #5dff8f;
+  box-shadow: 0 0 12px 3px #5dff8f;
+}

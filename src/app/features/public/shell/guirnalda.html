@@ -1,0 +1,8 @@
+@for (i of lights; track i) {
+  <i
+    [class]="luzClass(i)"
+    [class.fiesta]="fast()"
+    [style.--d.s]="(i % 5) * 0.3"
+    (click)="onClick($event)"
+  ></i>
+}

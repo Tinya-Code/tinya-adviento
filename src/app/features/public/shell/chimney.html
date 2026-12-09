@@ -1,0 +1,8 @@
+<!-- Brick chimney with wick, flame and staggered smoke puffs. -->
+<i class="wick absolute -inset-x-1.5 -top-2 h-3 rounded-md bg-[#5c241c]" aria-hidden="true"></i>
+<i class="flame absolute -inset-x-1 -top-3.5 h-2 rounded-full bg-white" aria-hidden="true"></i>
+<span class="smoke pointer-events-none absolute -top-3 left-1/2 size-0" aria-hidden="true">
+  <i class="puff absolute -top-3 -left-3 size-6 rounded-full bg-white/70" [style.animation-delay.s]="0"></i>
+  <i class="puff absolute -top-3 -left-3 size-6 rounded-full bg-white/70" [style.animation-delay.s]="1.1"></i>
+  <i class="puff absolute -top-3 -left-3 size-6 rounded-full bg-white/70" [style.animation-delay.s]="2.2"></i>
+</span>

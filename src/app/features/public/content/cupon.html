@@ -1,0 +1,15 @@
+<article class="ticket relative overflow-hidden rounded-2xl bg-white text-tinta shadow-xl text-center">
+  <div class="bg-primario p-3.5 text-white">
+    <div>{{ negocio()?.logo }} {{ negocio()?.nombre }}</div>
+    <div class="text-5xl leading-tight font-black">{{ content().beneficio }}</div>
+    <strong>{{ content().titulo }}</strong>
+  </div>
+  <div class="p-3.5">
+    <div>{{ content().condiciones }}</div>
+    <small>{{ venceText() }}</small>
+  </div>
+  <div class="relative mx-4.5 border-t-3 border-dashed border-black/20"></div>
+  <div class="px-3.5 pt-3.5">
+    <small class="text-sm opacity-75">{{ negocio()?.direccion }}</small>
+  </div>
+</article>

@@ -1,0 +1,30 @@
+<button
+  type="button"
+  class="casilla group pointer-events-none relative min-w-0 text-white data-[estado=abierta]:text-(--color) data-[estado=bloqueada]:brightness-70 data-[estado=bloqueada]:saturate-50 data-hoy:z-2 data-hoy:animate-latido data-hoy:drop-shadow-[0_0_10px_var(--acento)]"
+  [ngStyle]="{ '--color': color() }"
+  [attr.data-estado]="estado()"
+  [attr.data-hoy]="esHoy() ? '' : null"
+  [attr.aria-label]="etiqueta()"
+  (click)="abrir.emit(dia())"
+>
+  <svg
+    class="absolute inset-0 size-full overflow-visible"
+    preserveAspectRatio="none"
+    [attr.viewBox]="viewBox()"
+  >
+    <path class="fill-(--color) transition group-hover:brightness-125 group-data-[estado=abierta]:fill-papel" [attr.d]="rellenoD() ?? relleno()" />
+    <path class="fill-none stroke-white/50 [stroke-linecap:round] group-data-[estado=abierta]:stroke-(--color)" [attr.d]="bordeD() ?? borde()" [attr.stroke-width]="5" />
+  </svg>
+  <span
+    class="rotulo pointer-events-none absolute flex flex-col items-center justify-center"
+    [ngStyle]="labelStyle()"
+  >
+    <span
+      class="num relative z-1 font-navidad text-[clamp(1.3rem,4.5vw,2.4rem)] leading-none font-bold [text-shadow:0_2px_3px_#0009] group-data-[estado=abierta]:[text-shadow:none]"
+      >{{ dia() }}</span
+    >
+    <span class="estado relative z-1 text-[clamp(.85rem,2.5vw,1.3rem)] leading-none">{{
+      glifo()
+    }}</span>
+  </span>
+</button>

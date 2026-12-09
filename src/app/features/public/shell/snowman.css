@@ -1,0 +1,32 @@
+/* Snowman (port of `doc/calendario-adviento-v2.html` lines 176-187).
+   Clickable SVG figure with a swaying arm and hat. Inert under
+   `prefers-reduced-motion` (global rule kills animations). */
+:host {
+  position: absolute;
+  bottom: 0;
+  left: 8%;
+  width: 68px; /* w-[68px] */
+  cursor: pointer;
+}
+:host svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.mece {
+  animation: mece 4s ease-in-out infinite alternate;
+}
+.mece-l {
+  transform-origin: 28px 72px;
+}
+.mece-r {
+  transform-origin: 60px 62px;
+}
+@keyframes mece {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}

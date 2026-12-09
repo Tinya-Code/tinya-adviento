@@ -1,2 +1,24 @@
-<!-- Fase 2: one @case per strategy selected by config.diseno.tipo. -->
-<app-classic-grid />
+@switch (config()?.diseno.tipo) {
+  @case ('clasico') {
+    <app-classic-grid (abrir)="abrir($event)" />
+  }
+  @case ('mosaico') {
+    <app-mosaic-grid (abrir)="abrir($event)" />
+  }
+  @case ('arbol') {
+    <app-tree-grid (abrir)="abrir($event)" />
+  }
+  @case ('rompecabezas') {
+    <app-puzzle-grid (abrir)="abrir($event)" />
+  }
+  @case ('tetris') {
+    <app-tetris-grid (abrir)="abrir($event)" />
+  }
+  @case ('mapa') {
+    <app-hand-map-grid (abrir)="abrir($event)" />
+  }
+  @default {
+    <app-classic-grid (abrir)="abrir($event)" />
+  }
+}
+<app-modal />

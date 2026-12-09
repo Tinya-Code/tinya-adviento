@@ -1,0 +1,17 @@
+@switch (content().tipo) {
+  @case ('mensaje') {
+    <app-mensaje-day [content]="content()" />
+  }
+  @case ('imagen') {
+    <app-imagen-day [content]="content()" />
+  }
+  @case ('video') {
+    <app-video-day [content]="content()" />
+  }
+  @case ('enlace') {
+    <app-enlace-day [content]="content()" />
+  }
+  @case ('cupon') {
+    <app-cupon-day [content]="content()" />
+  }
+}
