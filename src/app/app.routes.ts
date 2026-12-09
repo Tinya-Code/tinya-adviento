@@ -1,7 +1,8 @@
 import { Routes } from '@angular/router';
 import { authGuard, shellRoutes } from '@tinya-code/gas-admin-ui';
 import { campaignLiveGuard } from './core/guards/campaign-live.guard';
-import { schemas } from './schemas/registry';
+import { rolesGuard } from './core/guards/roles.guard';
+import { tenantGuard } from './core/guards/tenant.guard';
 import { environment } from '../environments/environment';
 
 /**
@@ -11,12 +12,6 @@ import { environment } from '../environments/environment';
  * for it — the public nav carries the "Entrar" button.
  */
 const publicRoot = `c/${environment.campaignSlug}`;
-
-/**
- * Wildcard target: the first admin resource once the catalog exists
- * (Fase 5), the public campaign until then.
- */
-const fallback = schemas[0] ? `admin/${schemas[0].id}` : publicRoot;
 
 export const routes: Routes = [
   // Public campaign first: the site opens on the calendar, not on login.
@@ -62,8 +57,14 @@ export const routes: Routes = [
   // Admin shell (dueño/superadmin): outside the public layout on purpose.
   {
     path: 'admin',
-    canActivate: [authGuard],
+    canActivate: [authGuard, rolesGuard(['admin', 'superadmin']), tenantGuard],
     loadChildren: () => shellRoutes,
   },
-  { path: '**', redirectTo: fallback },
+  // Superadmin shell (devs): manages tenants and admin accounts.
+  {
+    path: 'super',
+    canActivate: [authGuard, rolesGuard(['superadmin'])],
+    loadChildren: () => shellRoutes,
+  },
+  { path: '**', redirectTo: publicRoot },
 ];

@@ -17,11 +17,13 @@ import { MockCouponApi } from './data/mocks/mock-coupon-api';
 import { RestCampaignApi } from './data/apis/rest-campaign-api';
 import { RestCouponApi } from './data/apis/rest-coupon-api';
 import { initAppCheck } from './core/auth/app-check';
+import { registerAdminActions } from './features/admin/admin-actions';
 import { environment } from '../environments/environment';
 
 // App Check activates at startup only with real credentials (Fase 4);
 // with empty keys `initAppCheck()` no-ops and tokens stay null.
 initAppCheck();
+registerAdminActions();
 
 export const appConfig = {
   providers: [

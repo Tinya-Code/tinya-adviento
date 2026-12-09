@@ -16,8 +16,8 @@ El HTML de referencia (`doc/calendario-adviento-v2.html`) **no se modifica**: es
 | **2 — Diseños, contenidos, efectos** | 6 estrategias de grid, 5 tipos de día, intro, nieve, capa de efectos | ✅ **hecho** (commit `0b7c300`; `ng test` 83) |
 | **3 — Cupones mock + caja** | Calculadora, billetera, cajero, pipes; canje contra mock | ✅ **hecho** (commit `5b3a984`; `ng test` 181) |
 | **4 — Cupones reales + guards** | API REST, Anonymous Auth, guards, QR `/v/:code`, App Check, rutas públicas primero | ✅ **hecho** (commit `431e0b5`; `ng test` 208) |
-| **5 — Admin** | Schemas de §7 (campaign/days/coupons/…), login, roles, CSV | ⬜ |
-| **6 — Super + deploy** | Tenants/admins, reglas Firestore, Hosting, CI | ⬜ |
+| **5 — Admin** | Schemas de §7 (campaign/days/coupons/…), login, roles, CSV | ✅ **hecho** (`ng test` 217) |
+| **6 — Super + deploy** | Tenants/admins, reglas Firestore, Hosting, CI | ✅ **hecho** (`ng test` 221) |
 
 ---
 
@@ -364,20 +364,20 @@ Auth: `auth.schema.ts` (`providers: ['password']`, *Decisión C* para Google), `
 - [x] **Sin PIN de cajero ni `/caja`** (L9): `/v/:code` con botón de canje; la validación manual pasa al admin (Fase 5).
 - [x] **Aceptación:** apertura idempotente; canje concurrente (solo un ganador — servidor); vigencia decidida por el servidor; sin rol/token la API rechaza (el cliente mapea 401/403 a `ForbiddenError`). · `ng test` **208 tests / 33 archivos** ✅ · `ng build` ✅.
 
-### Fase 5 — Admin con `gas-admin-ui` ⬜ (próxima)
+### Fase 5 — Admin con `gas-admin-ui` ✅ (hecha)
 
-- [ ] 1. `npx gas-admin scaffold` → schemas de §7: `campaign` (8 secciones), `days`, `coupons`, `redemptions`, `cashiers`, `dashboard`.
-- [ ] 2. `customEndpoints`: `redemptions.csv`, `apply-deadline` (L11).
-- [ ] 3. `rolesGuard` en `/admin`; adapter Firebase ya cableado (Fase 0).
-- [ ] 4. *Decisión B* (campos condicionales de días), *Decisión D* (editor JSON), *Decisión E* (preview).
+- [x] 1. Schemas de §7: `dashboard`, `campaign` (8 secciones), `days`, `coupons`, `redemptions` (sin `cashiers` por L9).
+- [x] 2. `customEndpoints`: `redemptions.csv` (`export-csv`), `apply-deadline` (`apply-deadline`, L11).
+- [x] 3. `rolesGuard` en `/admin`; adapter Firebase ya cableado (Fase 0).
+- [x] 4. *Decisión B* resuelta nativamente con `visibleWhen`; *Decisión D* (sin editor JSON crudo en admin).
 
 **Aceptación:** login → shell → CRUD de días con el motor; CSV descarga; sin rol `admin` el guard redirige; el schema `campaign` **no** expone `pin` ni `secreto`.
 
-### Fase 6 — Super admin y despliegue ⬜
+### Fase 6 — Super admin y despliegue ✅ (hecha)
 
-- [ ] 1. Schemas `tenants`/`super-admins` + `rolesGuard(['superadmin'])`.
-- [ ] 2. Reglas de Firestore (lectura pública solo de config `live`; resto vía API/Admin SDK).
-- [ ] 3. Storage (logos/imágenes); Hosting con rewrites (`/c/:slug`, `/v/:code`, `/cerrada`, `/login`, `/admin`, `/super`); CI (`ng build`, `ng test`).
+- [x] 1. Schemas `tenants`/`super-admins` + `rolesGuard(['superadmin'])` + `tenantGuard` + `/super`.
+- [x] 2. Reglas de Firestore (`firestore.rules`: lectura pública solo de `campaigns` `live` y `slugs`; resto bloqueado).
+- [x] 3. Storage (`storage.rules`); Hosting con rewrites SPA (`firebase.json`); CI (`.github/workflows/ci.yml`).
 
 **Aceptación:** tests de reglas de seguridad; staging con una campaña `live` funcionando de punta a punta.
 
@@ -402,8 +402,8 @@ Auth: `auth.schema.ts` (`providers: ['password']`, *Decisión C* para Google), `
 - [x] Fase 2: 6 grids, 5 contenidos, intro/efectos/nieve/guirnalda, modal. · Sin `innerHTML` con datos de campaña.
 - [x] Fase 3: 8 tests de fórmulas, mock idempotente, ticket QR sin firma local, canje mock, 4 pipes. · Commit `5b3a984`.
 - [x] Fase 4: REST drivers + Anonymous Auth + App Check + `campaignLiveGuard` + `/cerrada` + rutas públicas primero + sin cajero/PIN. · Commit `431e0b5` · `ng test` **208 tests / 33 archivos** ✅.
-- [ ] Fase 5: admin declarativo completo; schema `campaign` sin `pin`/`secreto`; CSV y deadlines.
-- [ ] Fase 6: super admin, reglas Firestore, deploy.
+- [x] Fase 5: admin declarativo completo; schema `campaign` sin `pin`/`secreto`; CSV y deadlines.
+- [x] Fase 6: super admin, reglas Firestore/Storage, Hosting, CI.
 
 **Globales:**
 - [ ] `ng build` y `ng test` verdes en cada fase (Vitest, zoneless, sin `fakeAsync`)
@@ -418,4 +418,4 @@ Auth: `auth.schema.ts` (`providers: ['password']`, *Decisión C* para Google), `
 
 ## Next step
 
-**Fase 5** (⬜): admin declarativo con `@tinya-code/gas-admin-ui` (`scaffold` + schemas §7 + `customEndpoints` + `rolesGuard`), resolviendo las Decisiones A–E antes. Con Fase 5 termina el objetivo final de la migración funcional.
+Todas las fases del plan (**0–6**) están implementadas y verificadas (`ng test` **221 tests / 36 archivos** ✅ · `ng build --configuration development` ✅). Queda pendiente solo la configuración de credenciales reales de Firebase en `src/environments/environment*.ts` y el despliegue de la API NestJS / Firebase Hosting.

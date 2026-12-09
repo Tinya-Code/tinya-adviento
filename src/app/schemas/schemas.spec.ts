@@ -1,0 +1,132 @@
+import { of } from 'rxjs';
+import {
+  actionTypes,
+  getAction,
+  setSchemaCatalog,
+  validateComposition,
+  type FieldSchema,
+  type ResourceAction,
+} from '@tinya-code/gas-admin-ui';
+import { schemas } from './registry';
+import { campaignSchema } from './campaign.schema';
+import { daysSchema } from './days.schema';
+import { couponsSchema } from './coupons.schema';
+import { redemptionsSchema } from './redemptions.schema';
+import { tenantsSchema } from './tenants.schema';
+import { superAdminsSchema } from './super-admins.schema';
+import { registerAdminActions } from '../features/admin/admin-actions';
+
+function collectFieldKeys(fields: FieldSchema[]): string[] {
+  const keys: string[] = [];
+  for (const field of fields) {
+    keys.push(field.key);
+    if (field.type === 'group') {
+      keys.push(...collectFieldKeys(field.fields));
+    }
+  }
+  return keys;
+}
+
+describe('Admin schemas (Fase 5 & 6)', () => {
+  it('validates composition for every schema in the registry', () => {
+    expect(schemas.map((s) => s.id)).toEqual([
+      'dashboard',
+      'campaign',
+      'days',
+      'coupons',
+      'redemptions',
+      'tenants',
+      'super-admins',
+    ]);
+    for (const schema of schemas) {
+      expect(() => validateComposition(schema)).not.toThrow();
+    }
+  });
+
+  it('restricts tenants and super-admins schemas to superadmin role', () => {
+    expect(tenantsSchema.access).toEqual({ roles: ['superadmin'] });
+    expect(superAdminsSchema.access).toEqual({ roles: ['superadmin'] });
+  });
+
+  it('defines all 8 sections on campaignSchema without exposing pin, secret, or fechaSimulada', () => {
+    const sectionIds = campaignSchema.layout?.sections?.map((s) => s.id);
+    expect(sectionIds).toEqual([
+      'intro',
+      'social',
+      'calendar',
+      'design',
+      'theme',
+      'business',
+      'snow',
+      'redeem',
+    ]);
+
+    const allKeys = collectFieldKeys(campaignSchema.fields);
+    expect(allKeys).not.toContain('pin');
+    expect(allKeys).not.toContain('secreto');
+    expect(allKeys).not.toContain('secret');
+    expect(allKeys).not.toContain('fechaSimulada');
+  });
+
+  it('configures conditional fields and applyDeadline customEndpoint on daysSchema', () => {
+    expect(daysSchema.customEndpoints?.['applyDeadline']).toMatchObject({
+      method: 'POST',
+      path: '/admin/campaigns/current/apply-deadline',
+    });
+
+    const discountField = daysSchema.fields.find((f) => f.key === 'discount');
+    expect(discountField?.visibleWhen).toEqual({
+      field: 'tipo',
+      operator: 'eq',
+      value: 'cupon',
+    });
+  });
+
+  it('keeps coupons and redemptions read-only and exposes redemptions CSV endpoint', () => {
+    expect(couponsSchema.endpoint.create).toBeUndefined();
+    expect(couponsSchema.endpoint.update).toBeUndefined();
+    expect(couponsSchema.endpoint.remove).toBeUndefined();
+
+    expect(redemptionsSchema.endpoint.create).toBeUndefined();
+    expect(redemptionsSchema.endpoint.update).toBeUndefined();
+    expect(redemptionsSchema.endpoint.remove).toBeUndefined();
+    expect(redemptionsSchema.customEndpoints?.['exportCsv']).toMatchObject({
+      method: 'GET',
+      path: '/admin/campaigns/current/redemptions.csv',
+    });
+  });
+
+  it('registers apply-deadline and export-csv custom actions', async () => {
+    setSchemaCatalog(schemas);
+    registerAdminActions();
+
+    expect(actionTypes()).toContain('apply-deadline');
+    expect(actionTypes()).toContain('export-csv');
+
+    const applyAction = getAction('apply-deadline');
+    expect(applyAction).toBeDefined();
+
+    const invokeCustomEndpoint = vi.fn().mockReturnValue(of({ updated: 10 }));
+    const success = vi.fn();
+    const result = await applyAction!.run(
+      {
+        record: null,
+        resource: 'days',
+        keyField: 'day',
+        vars: {},
+        api: { invokeCustomEndpoint } as never,
+        router: {} as never,
+        toast: { success, error: vi.fn() } as never,
+        user: null,
+      },
+      { id: 'applyDeadline', type: 'apply-deadline', label: 'Apply' } as unknown as ResourceAction,
+    );
+
+    expect(invokeCustomEndpoint).toHaveBeenCalledWith(
+      daysSchema.customEndpoints!['applyDeadline'],
+      {},
+    );
+    expect(success).toHaveBeenCalledWith('Deadline applied to 10 coupon days.');
+    expect(result).toEqual({ ok: true, reload: true });
+  });
+});
