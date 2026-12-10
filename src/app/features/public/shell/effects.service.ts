@@ -16,9 +16,9 @@ export interface EffectRequest {
   readonly texto?: string;
   /** Particle count (confeti only). */
   readonly n?: number;
-  /** Center of the effect. */
-  readonly x: number;
-  readonly y: number;
+  /** Center of the effect (confeti and aviso). Santa has a fixed screen position. */
+  readonly x?: number;
+  readonly y?: number;
   /** Per-particle trajectory end offset (confeti only). */
   readonly dx?: number;
   readonly dy?: number;
@@ -102,7 +102,7 @@ export class EffectsService {
     switch (tipo) {
       case 'cupon':
         this.confeti(x, y, ['🎉', '⭐', '🎁', '🔔'], 26);
-        this.santa(x, y);
+        this.santa('¡Jo, jo, jo! 🎟️');
         break;
       case 'mensaje':
         this.confeti(x, y, ['❄️', '✨'], 14);
@@ -153,10 +153,12 @@ export class EffectsService {
     this.push(...next);
   }
 
-  /** Show a floating aviso bubble at (x, y). */
+  /** Show a floating aviso bubble, clamped inside the viewport like the spec. */
   aviso(texto: string, x = window.innerWidth / 2, y = 130): void {
     if (this.reduced) return;
-    this.push({ id: this.counter++, kind: 'aviso', x, y, texto });
+    const left = Math.min(Math.max(x, 120), window.innerWidth - 120);
+    const top = Math.max(y, 70);
+    this.push({ id: this.counter++, kind: 'aviso', x: left, y: top, texto });
   }
 
   /** Make the garland lights twinkle faster for ~3.5s. */
@@ -168,9 +170,13 @@ export class EffectsService {
   }
 
   /** Santa passes through from (x, y) with an optional speech bubble phrase. */
-  santa(x: number, y: number, texto = '¡Jo, jo, jo!'): void {
+  /**
+   * Santa pass-through at its fixed screen position (spec `Efectos.santa(frase)`
+   * takes no coordinates).
+   */
+  santa(texto = '¡Jo, jo, jo!'): void {
     if (this.reduced) return;
-    this.push({ id: this.counter++, kind: 'santa', x, y, texto });
+    this.push({ id: this.counter++, kind: 'santa', texto });
   }
 
   /** Remove a rendered effect once its animation finished. */

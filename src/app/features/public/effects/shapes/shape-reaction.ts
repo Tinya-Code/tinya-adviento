@@ -1,4 +1,4 @@
-import { prefersReducedMotion, centroDe, type EffectsService } from '../../shell/effects.service';
+import { prefersReducedMotion, type EffectsService } from '../../shell/effects.service';
 
 /** Ids of the tappable decorations, matching `FORMAS` in the prototype. */
 export type ShapeId = 'rama' | 'regalo' | 'regalo2' | 'baston' | 'muerdago' | 'bola' | 'bola2' | 'media';
@@ -40,10 +40,13 @@ export function wobble(el: Element | null): void {
 /** Play the reaction of one decoration: swing, confetti and bubble/Santa. */
 export function reaccionar(id: ShapeId, el: Element | null, effects: EffectsService): void {
   const reaction = SHAPE_REACTIONS[id];
-  const { x, y } = centroDe(el);
+  // Spec `Deco.tocar`: confetti at the centre, bubble at `r.top - 6`.
+  const rect = el?.getBoundingClientRect() ?? null;
+  const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+  const y = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
 
   wobble(el);
   effects.confeti(x, y, reaction.emojis, 16);
-  if (reaction.santa) effects.santa(x, y, reaction.mensaje);
-  else effects.aviso(reaction.mensaje, x, y - 6);
+  if (reaction.santa) effects.santa(reaction.mensaje);
+  else effects.aviso(reaction.mensaje, x, rect ? rect.top - 6 : undefined);
 }

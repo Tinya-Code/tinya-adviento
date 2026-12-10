@@ -69,6 +69,19 @@ describe('EffectsService', () => {
     expect(el.querySelectorAll('[class^="fx-"]').length).toBeGreaterThan(0);
   });
 
+  it('clamps the aviso bubble inside the viewport like the spec', () => {
+    const service = TestBed.inject(EffectsService);
+
+    service.aviso('cerca del borde', 10, 10);
+    const near = service.effects().find((e) => e.kind === 'aviso' && e.texto === 'cerca del borde');
+    expect(near?.x).toBe(120); // min(x, 120)
+    expect(near?.y).toBe(70); // max(y, 70)
+
+    service.aviso('fuera de pantalla', window.innerWidth + 500, 1000);
+    const far = service.effects().find((e) => e.kind === 'aviso' && e.texto === 'fuera de pantalla');
+    expect(far?.x).toBe(window.innerWidth - 120); // min(x, innerWidth - 120)
+  });
+
   it('repeated calls do not leak (bounded list)', () => {
     const service = TestBed.inject(EffectsService);
     for (let i = 0; i < 300; i++) service.dia('cupon');

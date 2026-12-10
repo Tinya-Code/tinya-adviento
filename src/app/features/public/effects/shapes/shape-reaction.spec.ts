@@ -55,6 +55,33 @@ describe('shape reactions (port of `Deco.tocar`)', () => {
     expect(effects.effects().find((e) => e.kind === 'santa')?.texto).toBe('🎁 ¡Un regalito!');
   });
 
+  it('anchors the bubble at the top of the shape and the confetti at its centre', () => {
+    const { effects } = setup();
+    const el = document.createElement('div');
+    el.getBoundingClientRect = () =>
+      ({ left: 100, top: 200, width: 40, height: 60, right: 140, bottom: 260, x: 100, y: 200, toJSON: () => ({}) }) as DOMRect;
+
+    reaccionar('bola', el, effects);
+
+    const aviso = effects.effects().find((e) => e.kind === 'aviso');
+    expect(aviso?.x).toBe(120); // rect.left + rect.width / 2
+    expect(aviso?.y).toBe(194); // rect.top - 6 (spec: r.top-6, never the centre)
+    const confeti = effects.effects().find((e) => e.kind === 'confeti');
+    expect(confeti?.x).toBe(120);
+    expect(confeti?.y).toBe(230); // rect.top + rect.height / 2
+  });
+
+  it('brings Santa without the click coordinates (spec: Efectos.santa(frase))', () => {
+    const { effects } = setup();
+
+    reaccionar('regalo2', null, effects);
+
+    const santa = effects.effects().find((e) => e.kind === 'santa');
+    expect(santa?.texto).toBe('🎁 ¡Sorpresa!');
+    expect(santa?.x).toBeUndefined();
+    expect(santa?.y).toBeUndefined();
+  });
+
   it('wobbles the tapped shape for 500ms when the Web Animations API exists', () => {
     const el = document.createElement('div');
     expect(() => wobble(el)).not.toThrow();

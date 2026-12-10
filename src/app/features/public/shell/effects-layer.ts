@@ -45,4 +45,9 @@ export class EffectsLayerComponent {
   finish(id: number): void {
     this.service.remove(id);
   }
+
+  /** Drop Santa on its own fade only, never on a child animation bubbling up. */
+  finishOwn(event: Event, id: number): void {
+    if (event.target === event.currentTarget) this.finish(id);
+  }
 }

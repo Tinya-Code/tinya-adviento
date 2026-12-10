@@ -29,11 +29,11 @@
   }
 }
 
-/* Floating aviso bubble. */
+/* Floating aviso bubble. The anchor comes from the spec's Tailwind utilities
+   (-translate-x-1/2 -translate-y-full origin-bottom + white tail), so this
+   only owns the float; the spec clamps left/top in `Efectos.aviso`. */
 .fx-aviso {
   position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
   display: inline-block;
   max-width: min(86vw, 360px);
   padding: 0.75rem 1.25rem;
@@ -55,33 +55,33 @@
 @keyframes aviso-float {
   0% {
     opacity: 1;
-    transform: translateX(-50%) translateY(0);
+    transform: translateY(0);
   }
   80% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translateX(-50%) translateY(-40px);
+    transform: translateY(-40px);
   }
 }
 
-/* Santa passing through. */
+/* Santa at its fixed screen position (spec `Efectos.santa(frase)` takes no
+   coordinates): the wrapper covers the layer so the inner animation anchors to
+   the viewport corner, and the fade mirrors the spec's 4.2s hold + 500ms out. */
 .fx-santa {
   position: absolute;
-  font-size: 1.75rem;
-  line-height: 1;
+  inset: 0;
   pointer-events: none;
-  animation: santa-pass 4.2s linear forwards;
+  animation: santa-fade 4.7s linear forwards;
 }
 
-@keyframes santa-pass {
-  0% {
-    transform: translateX(-140px) rotate(4deg);
+@keyframes santa-fade {
+  0%,
+  89.4% {
     opacity: 1;
   }
   100% {
-    transform: translateX(calc(100vw + 140px)) rotate(-4deg);
     opacity: 0;
   }
 }

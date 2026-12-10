@@ -12,7 +12,7 @@
     </span>
   } @else if (e.kind === 'aviso') {
     <div
-      class="fx-aviso"
+      class="fx-aviso -translate-x-1/2 -translate-y-full origin-bottom after:absolute after:top-full after:left-1/2 after:-translate-x-1/2 after:border-x-10 after:border-t-14 after:border-x-transparent after:border-t-white"
       [style.left.px]="e.x"
       [style.top.px]="e.y"
       (animationend)="finish(e.id)"
@@ -20,12 +20,7 @@
       {{ e.texto }}
     </div>
   } @else if (e.kind === 'santa') {
-    <div
-      class="fx-santa"
-      [style.left.px]="e.x"
-      [style.top.px]="e.y"
-      (animationend)="finish(e.id)"
-    >
+    <div class="fx-santa" (animationend)="finishOwn($event, e.id)">
       <app-santa-fx [phrase]="e.texto ?? '¡Jo, jo, jo!'" />
     </div>
   }
