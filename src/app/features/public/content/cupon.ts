@@ -4,7 +4,7 @@ import { CampaignStore } from '../../../core/state/campaign.store';
 import { formatDayMonth, parseIsoDate } from '../../../domain/dates';
 import type { DayContent } from '../../../domain/campaign.types';
 import type { Coupon } from '../../../domain/contracts';
-import { CouponTicket } from '../wallet/coupon-ticket';
+import { CouponTicketComponent } from '../wallet/coupon-ticket';
 
 /**
  * Cupón del día (Fase 3): emite el cupón contra `COUPON_API` y, una vez
@@ -19,17 +19,17 @@ import { CouponTicket } from '../wallet/coupon-ticket';
 @Component({
   selector: 'app-cupon-day',
   standalone: true,
-  imports: [CouponTicket],
+  imports: [CouponTicketComponent],
   templateUrl: './cupon.html',
 })
-export class CouponDay {
+export class CouponDayComponent {
   readonly content = input.required<DayContent>();
   /** Día del calendario (necesario para `issue`). Opcional: si falta, se
-   *  conserva la tarjeta estática (por compatibilidad con ContentRenderer). */
+   *  conserva la tarjeta estática (por compatibilidad con ContentRendererComponent). */
   readonly dia = input<number>();
 
   private readonly campaign = inject(CampaignStore);
-  /** Optional: `ContentRenderer` (Fase 2) does not wire `COUPON_API`; when
+  /** Optional: `ContentRendererComponent` (Fase 2) does not wire `COUPON_API`; when
    *  absent the static card is preserved. Provided by the Fase 3 wiring. */
   private readonly couponApi = inject(COUPON_API, { optional: true }) ?? null;
 

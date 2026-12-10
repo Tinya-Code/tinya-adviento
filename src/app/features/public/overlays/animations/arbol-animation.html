@@ -1,0 +1,46 @@
+<svg class="nombre size-full overflow-visible" role="img" viewBox="0 0 200 200" aria-hidden="true">
+  <ellipse class="animate-subir" cx="100" cy="196" rx="86" ry="10" fill="#fff" fill-opacity="0.85" />
+  <rect class="animate-subir" x="90" y="168" width="20" height="28" rx="3" fill="#7a4b27" />
+  <g stroke="#a8e6bf" stroke-width="3" stroke-linejoin="round">
+    <path class="animate-pino" style="animation-delay:0.2s" d="M100 88 L166 172 H34 Z" fill="#1f6b45" />
+    <path class="animate-pino" style="animation-delay:0.9s" d="M100 52 L152 124 H48 Z" fill="#27794c" />
+    <path class="animate-pino" style="animation-delay:1.6s" d="M100 22 L140 80 H60 Z" fill="#2f8f5b" />
+  </g>
+  <g class="fill-none stroke-acento [stroke-dasharray:500] [stroke-width:2.5]">
+    <path class="animate-trazar" style="animation-duration:0.8s;animation-delay:2s" d="M70 66 Q100 82 130 66" />
+    <path class="animate-trazar" style="animation-duration:0.8s;animation-delay:2.2s" d="M63 104 Q100 122 137 104" />
+    <path class="animate-trazar" style="animation-duration:0.8s;animation-delay:2.4s" d="M54 146 Q100 168 146 146" />
+  </g>
+  <g class="bulbos">
+    @for (b of bulbs; track $index) {
+      <g
+        class="animate-bola origin-center [transform-box:fill-box]"
+        [style.animation-delay]="b.appearDelay"
+      >
+        <circle
+          [attr.cx]="b.x"
+          [attr.cy]="b.y"
+          r="3.6"
+          [attr.fill]="b.color"
+          class="animate-luz"
+          [style.animation-delay]="b.twinkleDelay"
+        />
+      </g>
+    }
+  </g>
+  <g class="origin-center animate-globo [transform-box:fill-box]" style="animation-delay:3.8s">
+    <circle class="animate-luz" cx="100" cy="21" r="20" fill="#f2c14e" fill-opacity="0.4" />
+    <path
+      d="M100 3 L106 16 L121 17 L110 27 L113 41 L100 33 L87 41 L90 27 L79 17 L94 16Z"
+      fill="#f2c14e"
+    />
+  </g>
+  <g class="origin-center animate-bola [transform-box:fill-box]" style="animation-delay:4s">
+    <rect x="26" y="178" width="24" height="18" fill="#b3202a" />
+    <rect x="36" y="178" width="4" height="18" fill="#f0d49b" />
+  </g>
+  <g class="origin-center animate-bola [transform-box:fill-box]" style="animation-delay:4.2s">
+    <rect x="150" y="180" width="22" height="16" fill="#2f8f5b" />
+    <rect x="159" y="180" width="4" height="16" fill="#d6334c" />
+  </g>
+</svg>

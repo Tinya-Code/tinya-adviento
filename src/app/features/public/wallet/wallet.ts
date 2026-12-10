@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { COUPON_API } from '../../../core/tokens';
 import { CampaignStore } from '../../../core/state/campaign.store';
-import { ModalService } from '../../../features/public/shell/modal';
+import { ModalService } from '../overlays/modal';
 import { CouponStatusPipe } from '../../../shared/pipes/coupon-status.pipe';
 import type { Coupon } from '../../../domain/contracts';
 
@@ -16,7 +16,7 @@ import type { Coupon } from '../../../domain/contracts';
   imports: [CouponStatusPipe],
   templateUrl: './wallet.html',
 })
-export class Wallet {
+export class WalletComponent {
   private readonly campaign = inject(CampaignStore);
   private readonly couponApi = inject(COUPON_API);
   private readonly modal = inject(ModalService);

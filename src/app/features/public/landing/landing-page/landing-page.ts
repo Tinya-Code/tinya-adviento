@@ -5,12 +5,12 @@ import { of } from 'rxjs';
 import { CampaignStore } from '../../../../core/state/campaign.store';
 import { dayDate, formatDayMonth } from '../../../../domain/dates';
 import { applyCampaignTheme } from '../../shared/campaign-theme';
-import { DecorationLayerComponent } from '../../calendar-shell/atmosphere/decoration-layer';
-import { EffectsLayer } from '../../shell/effects-layer';
-import { Guirnalda } from '../../shell/guirnalda';
-import { Snow } from '../../shell/snow';
-import { UiPill } from '../../../../shared/ui/atoms';
-import { UiStepCard } from '../../../../shared/ui/molecules';
+import { DecorationLayerComponent } from '../../effects/decoration-layer';
+import { EffectsLayerComponent } from '../../shell/effects-layer';
+import { GuirnaldaComponent } from '../../shell/guirnalda';
+import { SnowComponent } from '../../shell/snow';
+import { UiPillComponent } from '../../../../shared/ui/atoms';
+import { UiStepCardComponent } from '../../../../shared/ui/molecules';
 import { LandingHeaderComponent } from '../landing-header/landing-header';
 import { LoginModalComponent } from '../login-modal/login-modal';
 import { environment } from '../../../../../environments/environment';
@@ -25,12 +25,12 @@ import { environment } from '../../../../../environments/environment';
   selector: 'app-landing-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    Snow,
-    Guirnalda,
+    SnowComponent,
+    GuirnaldaComponent,
     DecorationLayerComponent,
-    EffectsLayer,
-    UiPill,
-    UiStepCard,
+    EffectsLayerComponent,
+    UiPillComponent,
+    UiStepCardComponent,
     LandingHeaderComponent,
     LoginModalComponent,
   ],

@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { VideoDay } from './video';
+import { VideoDayComponent } from './video';
 
-describe('VideoDay', () => {
+describe('VideoDayComponent', () => {
   const setup = async (url: string) => {
-    await TestBed.configureTestingModule({ imports: [VideoDay] }).compileComponents();
-    const fixture = TestBed.createComponent(VideoDay);
+    await TestBed.configureTestingModule({ imports: [VideoDayComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(VideoDayComponent);
     fixture.componentRef.setInput('content', { tipo: 'video', titulo: 'Un video', url, texto: 'T' });
     fixture.detectChanges();
     return fixture;

@@ -4,15 +4,15 @@ import { ActivatedRoute, RouterOutlet } from '@angular/router';
 import { CampaignStore } from '../../core/state/campaign.store';
 import { todayInLima } from '../../domain/dates';
 import { applyCampaignTheme } from './shared/campaign-theme';
-import { CampaignHeader } from './shell/campaign-header';
-import { HouseFooter } from './shell/house-footer';
-import { CalendarActionsComponent } from './calendar-shell/calendar-actions/calendar-actions';
-import { Snow } from './shell/snow';
-import { Guirnalda } from './shell/guirnalda';
-import { DecorationLayerComponent } from './calendar-shell/atmosphere/decoration-layer';
-import { EffectsLayer } from './shell/effects-layer';
-import { LoadingOverlayComponent } from './loading-screens/loading-overlay/loading-overlay';
-import { ModalComponent } from './shell/modal';
+import { CampaignHeaderComponent } from './shell/campaign-header';
+import { HouseFooterComponent } from './shell/house-footer';
+import { CalendarActionsComponent } from './calendar/calendar-actions';
+import { SnowComponent } from './shell/snow';
+import { GuirnaldaComponent } from './shell/guirnalda';
+import { DecorationLayerComponent } from './effects/decoration-layer';
+import { EffectsLayerComponent } from './shell/effects-layer';
+import { LoadingOverlayComponent } from './overlays/loading-overlay/loading-overlay';
+import { ModalComponent } from './overlays/modal';
 
 /**
  * Layout of every public campaign route (`/c/:slug/**`): snow, header, nav,
@@ -23,20 +23,20 @@ import { ModalComponent } from './shell/modal';
   selector: 'app-public-layout',
   imports: [
     RouterOutlet,
-    Snow,
-    Guirnalda,
+    SnowComponent,
+    GuirnaldaComponent,
     DecorationLayerComponent,
-    EffectsLayer,
+    EffectsLayerComponent,
     LoadingOverlayComponent,
     ModalComponent,
-    CampaignHeader,
+    CampaignHeaderComponent,
     CalendarActionsComponent,
-    HouseFooter,
+    HouseFooterComponent,
   ],
   templateUrl: './public-layout.html',
   styleUrl: './public-layout.css',
 })
-export class PublicLayout {
+export class PublicLayoutComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly campaignStore = inject(CampaignStore);
   private readonly destroyRef = inject(DestroyRef);

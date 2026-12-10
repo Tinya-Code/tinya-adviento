@@ -4,8 +4,8 @@ import { CampaignStore } from '../../../core/state/campaign.store';
 import { CalendarStore } from '../../../core/state/calendar.store';
 import { CAMPAIGN_API } from '../../../core/tokens';
 import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
-import { ModalComponent } from './modal';
-import { ModalService } from './modal';
+import { ModalComponent } from '../overlays/modal';
+import { ModalService } from '../overlays/modal';
 
 describe('Modal', () => {
   const setup = async (overrides?: Record<string, unknown>) => {

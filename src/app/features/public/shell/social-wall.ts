@@ -19,7 +19,7 @@ import type { SocialConfig } from '../../../domain/campaign.types';
   styleUrl: './social-wall.css',
   host: { class: 'flex flex-wrap items-start justify-center gap-3 px-2 pb-9' },
 })
-export class SocialWall {
+export class SocialWallComponent {
   private readonly campaign = inject(CampaignStore);
 
   private readonly config = computed(() => this.campaign.config() ?? null);

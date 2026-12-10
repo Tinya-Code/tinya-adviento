@@ -8,17 +8,9 @@ export type UiButtonSize = 'md' | 'lg';
  */
 @Component({
   selector: 'app-ui-button',
-  template: `
-    <button
-      [type]="type()"
-      [disabled]="disabled()"
-      [class]="classes()"
-    >
-      <ng-content />
-    </button>
-  `,
+  templateUrl: './ui-button.html',
 })
-export class UiButton {
+export class UiButtonComponent {
   readonly variant = input<UiButtonVariant>('primary');
   readonly size = input<UiButtonSize>('md');
   readonly type = input<'button' | 'submit' | 'reset'>('button');

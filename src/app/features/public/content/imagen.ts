@@ -8,7 +8,7 @@ import type { DayContent } from '../../../domain/campaign.types';
   imports: [],
   templateUrl: './imagen.html',
 })
-export class ImageDay {
+export class ImageDayComponent {
   readonly content = input.required<DayContent>();
 
   readonly src = computed(() => safeUrl(this.content().url));

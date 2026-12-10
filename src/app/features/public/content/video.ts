@@ -12,7 +12,7 @@ import type { DayContent } from '../../../domain/campaign.types';
   imports: [],
   templateUrl: './video.html',
 })
-export class VideoDay {
+export class VideoDayComponent {
   readonly content = input.required<DayContent>();
   private readonly renderer = inject(Renderer2);
 

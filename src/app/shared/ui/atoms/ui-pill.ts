@@ -5,10 +5,6 @@ import { Component } from '@angular/core';
  */
 @Component({
   selector: 'app-ui-pill',
-  template: `
-    <span class="inline-block rounded-full border border-dashed border-acento px-3.5 py-1 text-sm">
-      <ng-content />
-    </span>
-  `,
+  templateUrl: './ui-pill.html',
 })
-export class UiPill {}
+export class UiPillComponent {}

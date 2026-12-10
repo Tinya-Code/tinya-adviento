@@ -5,17 +5,17 @@ import { CampaignStore } from '../../core/state/campaign.store';
 import { CalendarStore } from '../../core/state/calendar.store';
 import { CAMPAIGN_API } from '../../core/tokens';
 import { MockCampaignApi } from '../../data/mocks/mock-campaign-api';
-import { PublicLayout } from './public-layout';
+import { PublicLayoutComponent } from './public-layout';
 
-describe('PublicLayout', () => {
+describe('PublicLayoutComponent', () => {
   const setup = async () => {
     await TestBed.configureTestingModule({
-      imports: [PublicLayout],
+      imports: [PublicLayoutComponent],
       providers: [
         CampaignStore,
         CalendarStore,
         { provide: CAMPAIGN_API, useValue: new MockCampaignApi() },
-        provideRouter([{ path: 'c/:slug', component: PublicLayout }]),
+        provideRouter([{ path: 'c/:slug', component: PublicLayoutComponent }]),
       ],
     }).compileComponents();
   };
@@ -48,7 +48,7 @@ describe('PublicLayout', () => {
         openDay: () => Promise.resolve([]),
       },
     });
-    const fixture = TestBed.createComponent(PublicLayout);
+    const fixture = TestBed.createComponent(PublicLayoutComponent);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();

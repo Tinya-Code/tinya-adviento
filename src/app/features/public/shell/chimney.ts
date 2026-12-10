@@ -1,10 +1,9 @@
-import { Component, inject } from '@angular/core';
-import { EffectsService } from './effects.service';
+import { Component } from '@angular/core';
 
 /**
- * Chimney (port of `doc/calendario-adviento-v2.html` lines 137-145): brick stack
- * with wick, flame and three staggered smoke puffs. Clickable: emits 💨 confetti
- * and `🔥 ¡Se enciende la chimenea!` through `EffectsService`.
+ * ChimneyComponent (port of `doc/calendario-adviento-v2.html` lines 137-145): brick stack
+ * with wick, flame and three staggered smoke puffs. Presentational only — it
+ * captures no pointer events.
  */
 @Component({
   selector: 'app-chimney',
@@ -12,15 +11,4 @@ import { EffectsService } from './effects.service';
   styleUrl: './chimney.css',
   host: { 'aria-label': 'Chimenea' },
 })
-export class Chimney {
-  private readonly effects = inject(EffectsService);
-
-  onClick(event: MouseEvent): void {
-    const target = event.currentTarget as HTMLElement;
-    const rect = target.getBoundingClientRect();
-    const x = rect.left + rect.width / 2;
-    const y = rect.top + rect.height / 2;
-    this.effects.confeti(x, y, ['💨', '☁️', '✨'], 10);
-    this.effects.aviso('🔥 ¡Se enciende la chimenea!', x, Math.max(y - 30, 90));
-  }
-}
+export class ChimneyComponent {}

@@ -1,2 +1,2 @@
-export { UiModalShell } from './ui-modal-shell';
-export { UiStepCard } from './ui-step-card';
+export { UiModalShellComponent } from './ui-modal-shell';
+export { UiStepCardComponent } from './ui-step-card';

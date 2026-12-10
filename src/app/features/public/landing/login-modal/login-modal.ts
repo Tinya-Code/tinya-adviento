@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, inject, input, output, signal } fro
 import { Router } from '@angular/router';
 import { AuthOrchestratorService } from '../../../../core/orchestrators/auth-orchestrator.service';
 import { MOCK_AUTH_USERS, type MockUserRecord } from '../../../../data/mocks/mock-auth.seed';
-import { UiBadge, UiButton } from '../../../../shared/ui/atoms';
-import { UiModalShell } from '../../../../shared/ui/molecules';
-import { LoadingScreenService } from '../../loading-screens/loading-screen.service';
+import { UiBadgeComponent, UiButtonComponent } from '../../../../shared/ui/atoms';
+import { UiModalShellComponent } from '../../../../shared/ui/molecules';
+import { LoadingScreenService } from '../../overlays/loading-screen.service';
 import { environment } from '../../../../../environments/environment';
 
 /**
@@ -18,93 +18,8 @@ import { environment } from '../../../../../environments/environment';
 @Component({
   selector: 'app-login-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UiModalShell, UiButton, UiBadge],
-  template: `
-    <app-ui-modal-shell [open]="open()" title="Ingresar" (closed)="closed.emit()">
-      <form class="space-y-4 text-left" (submit)="onSubmit($event)" novalidate>
-        <div>
-          <label for="login-email" class="block text-sm font-semibold">Correo electrónico</label>
-          <input
-            id="login-email"
-            name="email"
-            type="email"
-            autocomplete="email"
-            required
-            [value]="email()"
-            (input)="email.set($any($event.target).value)"
-            placeholder="tu@correo.com"
-            class="mt-1 w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-sm text-gray-900 focus:outline-2 focus:outline-primario"
-          />
-        </div>
-
-        <div>
-          <label for="login-password" class="block text-sm font-semibold">Contraseña</label>
-          <input
-            id="login-password"
-            name="password"
-            type="password"
-            autocomplete="current-password"
-            required
-            [value]="password()"
-            (input)="password.set($any($event.target).value)"
-            placeholder="••••••••"
-            class="mt-1 w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-sm text-gray-900 focus:outline-2 focus:outline-primario"
-          />
-        </div>
-
-        @if (error(); as err) {
-          <p role="alert" class="rounded-xl bg-red-100 px-3 py-2 text-sm font-medium text-red-700">
-            {{ err }}
-          </p>
-        }
-
-        <div class="pt-1">
-          <app-ui-button type="submit" size="md" [disabled]="loading()" class="w-full">
-            {{ loading() ? 'Ingresando…' : 'Iniciar sesión' }}
-          </app-ui-button>
-        </div>
-
-        @if (hasFirebase) {
-          <div class="pt-1">
-            <app-ui-button
-              type="button"
-              variant="secondary"
-              size="md"
-              [disabled]="loading()"
-              class="w-full"
-              (click)="onGoogleLogin()"
-            >
-              Continuar con Google
-            </app-ui-button>
-          </div>
-        }
-
-        @if (auth.useMocks()) {
-          <div class="mt-4 border-t border-black/10 pt-3">
-            <p class="mb-2 text-xs font-bold tracking-wide text-gray-500 uppercase">
-              Acceso rápido (Modo Mock)
-            </p>
-            <div class="grid gap-1.5">
-              @for (mockUser of mockUsers; track mockUser.id) {
-                <button
-                  type="button"
-                  [disabled]="loading()"
-                  (click)="loginWithMock(mockUser)"
-                  class="flex w-full items-center justify-between rounded-xl border border-black/10 bg-white/80 px-3 py-2 text-left text-xs transition hover:border-primario hover:bg-white"
-                >
-                  <span>
-                    <strong class="block text-gray-900">{{ mockUser.name }}</strong>
-                    <span class="text-gray-500">{{ mockUser.email }}</span>
-                  </span>
-                  <app-ui-badge variant="accent">{{ mockUser.role }}</app-ui-badge>
-                </button>
-              }
-            </div>
-          </div>
-        }
-      </form>
-    </app-ui-modal-shell>
-  `,
+  imports: [UiModalShellComponent, UiButtonComponent, UiBadgeComponent],
+  templateUrl: './login-modal.html',
 })
 export class LoginModalComponent {
   readonly auth = inject(AuthOrchestratorService);

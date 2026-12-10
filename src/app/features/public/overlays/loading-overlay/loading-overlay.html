@@ -7,8 +7,6 @@
 >
   <app-decoration-layer [santa]="santa()" />
   <div class="contents">
-    <div class="escena aspect-square w-[min(52vw,200px,28vh)]" aria-hidden="true"></div>
-
     @if (santa()) {
       <app-santa-animation [globo]="service.globo()" />
     } @else {

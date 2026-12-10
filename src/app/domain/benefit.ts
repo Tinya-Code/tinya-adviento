@@ -3,8 +3,8 @@
  * "label se autogenera desde discount para que el texto nunca contradiga
  * el cálculo").
  *
- * Pure function: the `benefitLabel` pipe in `shared/pipes/` wraps it so
- * templates can use it directly.
+ * Pure function: callers invoke it directly (e.g. `mock-coupon-api.ts`
+ * derives `beneficio` from it), so no template can contradict the math.
  */
 import type { Discount } from './campaign.types';
 

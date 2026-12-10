@@ -34,17 +34,17 @@ export const routes: Routes = [
         path: '',
         canActivate: [publicAuthGuard],
         loadComponent: () =>
-          import('./features/public/public-layout').then((m) => m.PublicLayout),
+          import('./features/public/public-layout').then((m) => m.PublicLayoutComponent),
         children: [
           {
             path: 'calendario',
             loadComponent: () =>
-              import('./features/public/calendar/calendar-board').then((m) => m.CalendarBoard),
+              import('./features/public/calendar/calendar-board').then((m) => m.CalendarBoardComponent),
           },
           {
             path: 'cupones',
             loadComponent: () =>
-              import('./features/public/wallet/wallet').then((m) => m.Wallet),
+              import('./features/public/wallet/wallet').then((m) => m.WalletComponent),
           },
         ],
       },
@@ -54,13 +54,13 @@ export const routes: Routes = [
   {
     path: 'v/:code',
     loadComponent: () =>
-      import('./features/public/cashier/coupon-view').then((m) => m.CouponView),
+      import('./features/public/cashier/coupon-view').then((m) => m.CouponViewComponent),
   },
   // Closed-campaign landing (target of `campaignLiveGuard`).
   {
     path: 'cerrada',
     loadComponent: () =>
-      import('./features/public/closed/campaign-closed').then((m) => m.CampaignClosed),
+      import('./features/public/closed/campaign-closed').then((m) => m.CampaignClosedComponent),
   },
   {
     path: 'login',

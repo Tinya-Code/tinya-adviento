@@ -7,7 +7,7 @@ import { AuthOrchestratorService } from '../../../core/orchestrators/auth-orches
 import { CampaignStore } from '../../../core/state/campaign.store';
 import { CAMPAIGN_API } from '../../../core/tokens';
 import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
-import { LoadingScreenService } from '../loading-screens/loading-screen.service';
+import { LoadingScreenService } from '../overlays/loading-screen.service';
 import { LandingHeaderComponent } from './landing-header/landing-header';
 import { LandingPageComponent } from './landing-page/landing-page';
 import { LoginModalComponent } from './login-modal/login-modal';

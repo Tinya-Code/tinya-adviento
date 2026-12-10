@@ -1,25 +1,25 @@
 import { Component, inject } from '@angular/core';
 import { CampaignStore } from '../../../core/state/campaign.store';
-import { Chimney } from './chimney';
-import { Snowman } from './snowman';
-import { SocialWall } from './social-wall';
+import { ChimneyComponent } from './chimney';
+import { SnowmanComponent } from './snowman';
+import { SocialWallComponent } from './social-wall';
 
 /**
  * Full public footer scene (port of `doc/calendario-adviento-v2.html` lines
  * 134-195): chimney with smoke puffs, roof tiles, facade with the business
  * sign and social wall/contact chips, garden, snowman and candy canes.
  *
- * Presentational only: reads `CampaignStore` signals; all clicks flow through
- * `EffectsService` (via the clickable subcomponents). Keeps `config.pagina.pie`
+ * Presentational only: reads `CampaignStore` signals. Ornament subcomponents
+ * (chimney, snowman) capture no pointer events. Keeps `config.pagina.pie`
  * below the business sign.
  */
 @Component({
   selector: 'app-house-footer',
   templateUrl: './house-footer.html',
   styleUrl: './house-footer.css',
-  imports: [Chimney, Snowman, SocialWall],
+  imports: [ChimneyComponent, SnowmanComponent, SocialWallComponent],
 })
-export class HouseFooter {
+export class HouseFooterComponent {
   readonly campaign = inject(CampaignStore);
 
   /** Candy-cane path under the roof (port of `Casa.iniciar`). */

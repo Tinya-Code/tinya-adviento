@@ -9,7 +9,7 @@ import {
   type Coupon,
   type CouponApi,
 } from '../../../domain/contracts';
-import { CouponView } from './coupon-view';
+import { CouponViewComponent } from './coupon-view';
 
 class StubCouponApi implements CouponApi {
   private readonly byCode: Record<string, Coupon>;
@@ -90,7 +90,7 @@ async function setup(
     code === undefined ? convertToParamMap({}) : convertToParamMap({ code }),
   );
   await TestBed.configureTestingModule({
-    imports: [CouponView],
+    imports: [CouponViewComponent],
     providers: [
       CampaignStore,
       { provide: CAMPAIGN_API, useValue: { getBySlug: async () => campaign() } },
@@ -113,12 +113,12 @@ async function settleCampaign(): Promise<void> {
   }
 }
 
-describe('CouponView', () => {
+describe('CouponViewComponent', () => {
   it('carga la campaña sin :slug para mostrar el negocio (regresión R3-cashier-routes-never-load-campaign)', async () => {
     await setup(cupoValido.code, false);
     expect(TestBed.inject(CampaignStore).campaign()).toBeNull();
 
-    const fixture = TestBed.createComponent(CouponView);
+    const fixture = TestBed.createComponent(CouponViewComponent);
     fixture.detectChanges();
     await settleCampaign();
     await fixture.whenStable();
@@ -132,7 +132,7 @@ describe('CouponView', () => {
 
   it('renders los detalles y el estado de un cupón encontrado', async () => {
     const paramMap$ = await setup(cupoValido.code);
-    const fixture = TestBed.createComponent(CouponView);
+    const fixture = TestBed.createComponent(CouponViewComponent);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -148,7 +148,7 @@ describe('CouponView', () => {
 
   it('muestra "Cupón no encontrado." cuando la API lanza CouponNotFoundError', async () => {
     const paramMap$ = await setup('NOEXISTE-XXXX');
-    const fixture = TestBed.createComponent(CouponView);
+    const fixture = TestBed.createComponent(CouponViewComponent);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -159,7 +159,7 @@ describe('CouponView', () => {
 
   it('no falla sin código de ruta', async () => {
     const paramMap$ = await setup(undefined);
-    const fixture = TestBed.createComponent(CouponView);
+    const fixture = TestBed.createComponent(CouponViewComponent);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -171,7 +171,7 @@ describe('CouponView', () => {
 
   it('canjea el cupón desde la vista del QR y lo sella como usado', async () => {
     await setup(cupoValido.code);
-    const fixture = TestBed.createComponent(CouponView);
+    const fixture = TestBed.createComponent(CouponViewComponent);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -196,7 +196,7 @@ describe('CouponView', () => {
 
   it('muestra "No tienes permiso…" cuando la API rechaza el canje (401/403)', async () => {
     await setup(cupoValido.code, true, new ForbiddenError(403));
-    const fixture = TestBed.createComponent(CouponView);
+    const fixture = TestBed.createComponent(CouponViewComponent);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();

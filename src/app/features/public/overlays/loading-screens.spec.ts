@@ -3,8 +3,8 @@ import { CampaignStore } from '../../../core/state/campaign.store';
 import { CAMPAIGN_API } from '../../../core/tokens';
 import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
 import { ANIMACIONES } from '../../../domain/campaign.constants';
-import { DecorationLayerComponent } from '../calendar-shell/atmosphere/decoration-layer';
-import { SantaFxComponent } from '../calendar-shell/atmosphere/santa-fx';
+import { DecorationLayerComponent } from '../effects/decoration-layer';
+import { SantaFxComponent } from '../effects/santa-fx';
 import { EffectsService } from '../shell/effects.service';
 import { LoadingOverlayComponent } from './loading-overlay/loading-overlay';
 import { LoadingScreenService } from './loading-screen.service';
@@ -140,5 +140,98 @@ describe('LoadingScreens & Atmosphere (Fase C + Pulido)', () => {
     effects.fiesta();
     fixture.detectChanges();
     expect(bulb.style.animationDuration).toBe('0.25s');
+  });
+
+  it('ornaments and garland bulbs are inert: clicking them pushes no effect', () => {
+    TestBed.configureTestingModule({
+      imports: [DecorationLayerComponent],
+      providers: [EffectsService],
+    });
+    const effects = TestBed.inject(EffectsService);
+    const fixture = TestBed.createComponent(DecorationLayerComponent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    // Control: effects are live here, so a flat count after the clicks is meaningful.
+    effects.aviso('probe');
+    fixture.detectChanges();
+    const baseline = effects.effects().length;
+    expect(baseline).toBe(1);
+
+    root.querySelectorAll('svg, ellipse').forEach((el) =>
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true })),
+    );
+    fixture.detectChanges();
+
+    expect(effects.effects().length).toBe(baseline);
+    expect(root.querySelectorAll('[class*="cursor-pointer"]').length).toBe(0);
+    expect(root.querySelectorAll('[class*="pointer-events-auto"]').length).toBe(0);
+  });
+
+  it('keeps the prototype white dots on the bottom-right gift and the stocking', () => {
+    TestBed.configureTestingModule({
+      imports: [DecorationLayerComponent],
+      providers: [EffectsService],
+    });
+    const fixture = TestBed.createComponent(DecorationLayerComponent);
+    fixture.detectChanges();
+    const svgs = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('svg'));
+
+    const regalo2 = svgs.find((s) => s.innerHTML.includes('fill="#2f6b45"'));
+    const media = svgs.find((s) => s.innerHTML.includes('M16 8H46V58'));
+
+    expect(regalo2).toBeDefined();
+    expect(regalo2?.querySelectorAll('circle[r="3"]').length).toBe(4);
+
+    expect(media).toBeDefined();
+    expect(media?.querySelectorAll('circle[r="2.5"]').length).toBe(3);
+  });
+
+  it('renders a single .escena slot for a non-santa intro', async () => {
+    await setup('galleta');
+    const service = TestBed.inject(LoadingScreenService);
+    const fixture = TestBed.createComponent(LoadingOverlayComponent);
+    service.open();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.escena').length).toBe(1);
+  });
+
+  it('drops the empty .escena spacer while Santa is on screen', async () => {
+    await setup('santa');
+    const service = TestBed.inject(LoadingScreenService);
+    const fixture = TestBed.createComponent(LoadingOverlayComponent);
+    service.open();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.escena').length).toBe(0);
+  });
+
+  it('arbol animation includes the star and both bottom gifts from the prototype', async () => {
+    await setup('arbol');
+    const service = TestBed.inject(LoadingScreenService);
+    const fixture = TestBed.createComponent(LoadingOverlayComponent);
+    service.open();
+    fixture.detectChanges();
+
+    const html = (fixture.nativeElement as HTMLElement).innerHTML;
+    expect(html).toContain('M100 3 L106 16');
+    expect(html).toContain('x="26" y="178"');
+    expect(html).toContain('x="150" y="180"');
+  });
+
+  it('santa speech balloon pops in with animate-globo and a tail', async () => {
+    await setup('santa');
+    const service = TestBed.inject(LoadingScreenService);
+    const fixture = TestBed.createComponent(LoadingOverlayComponent);
+    service.open();
+    fixture.detectChanges();
+
+    const balloon = (fixture.nativeElement as HTMLElement).querySelector(
+      'div[class*="origin-bottom-right"]',
+    );
+    expect(balloon).not.toBeNull();
+    expect(balloon?.className).toContain('animate-globo');
+    expect(balloon?.className).toContain('after:border-t-16');
   });
 });

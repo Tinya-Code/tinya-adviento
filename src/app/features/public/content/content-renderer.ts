@@ -2,20 +2,20 @@ import { Component, computed, inject, input } from '@angular/core';
 import { CampaignStore } from '../../../core/state/campaign.store';
 import { contentOf } from '../../../domain/campaign-rules';
 import type { DayContent } from '../../../domain/campaign.types';
-import { CouponDay } from './cupon';
-import { ImageDay } from './imagen';
-import { LinkDay } from './enlace';
-import { MessageDay } from './mensaje';
-import { VideoDay } from './video';
+import { CouponDayComponent } from './cupon';
+import { ImageDayComponent } from './imagen';
+import { LinkDayComponent } from './enlace';
+import { MessageDayComponent } from './mensaje';
+import { VideoDayComponent } from './video';
 
 /** Resolves `contentOf(config, dia)` and renders the matching day-content type.
  * Never uses `innerHTML` with campaign data. */
 @Component({
   selector: 'app-content-renderer',
-  imports: [CouponDay, ImageDay, LinkDay, MessageDay, VideoDay],
+  imports: [CouponDayComponent, ImageDayComponent, LinkDayComponent, MessageDayComponent, VideoDayComponent],
   templateUrl: './content-renderer.html',
 })
-export class ContentRenderer {
+export class ContentRendererComponent {
   readonly dia = input.required<number>();
 
   private readonly campaign = inject(CampaignStore);

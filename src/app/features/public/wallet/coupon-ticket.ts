@@ -21,7 +21,7 @@ import { DaysLeftPipe } from '../../../shared/pipes/days-left.pipe';
   templateUrl: './coupon-ticket.html',
   styleUrl: './coupon-ticket.css',
 })
-export class CouponTicket {
+export class CouponTicketComponent {
   readonly coupon = input.required<Coupon>();
   private readonly campaign = inject(CampaignStore);
   private readonly destroyRef = inject(DestroyRef);

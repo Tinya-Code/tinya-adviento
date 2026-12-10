@@ -9,7 +9,7 @@ import type { DayContent } from '../../../domain/campaign.types';
   imports: [],
   templateUrl: './enlace.html',
 })
-export class LinkDay {
+export class LinkDayComponent {
   readonly content = input.required<DayContent>();
 
   readonly href = computed(() => safeUrl(this.content().url));

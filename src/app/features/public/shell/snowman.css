@@ -1,12 +1,11 @@
 /* Snowman (port of `doc/calendario-adviento-v2.html` lines 176-187).
-   Clickable SVG figure with a swaying arm and hat. Inert under
-   `prefers-reduced-motion` (global rule kills animations). */
+   Static SVG figure with a swaying arm and hat; it captures no pointer events.
+   Inert under `prefers-reduced-motion` (global rule kills animations). */
 :host {
   position: absolute;
   bottom: 0;
   left: 8%;
   width: 68px; /* w-[68px] */
-  cursor: pointer;
 }
 :host svg {
   width: 100%;

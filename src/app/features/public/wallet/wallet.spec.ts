@@ -3,8 +3,8 @@ import { CampaignStore } from '../../../core/state/campaign.store';
 import { CAMPAIGN_API } from '../../../core/tokens';
 import { COUPON_API } from '../../../core/tokens';
 import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
-import { ModalService } from '../../../features/public/shell/modal';
-import { Wallet } from './wallet';
+import { ModalService } from '../overlays/modal';
+import { WalletComponent } from './wallet';
 import type { Coupon, CouponApi } from '../../../domain/contracts';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -26,7 +26,7 @@ class StubCouponApi implements CouponApi {
   }
 }
 
-describe('Wallet', () => {
+describe('WalletComponent', () => {
   const template = fs.readFileSync(
     path.join(process.cwd(), 'src/app/features/public/wallet/wallet.html'),
     'utf8',
@@ -34,7 +34,7 @@ describe('Wallet', () => {
 
   const setup = async (coupons: Coupon[]) => {
     await TestBed.configureTestingModule({
-      imports: [Wallet],
+      imports: [WalletComponent],
       providers: [
         CampaignStore,
         { provide: CAMPAIGN_API, useValue: new MockCampaignApi() },
@@ -51,7 +51,7 @@ describe('Wallet', () => {
     const modal = TestBed.inject(ModalService);
     modal.close();
 
-    const fixture = TestBed.createComponent(Wallet);
+    const fixture = TestBed.createComponent(WalletComponent);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();

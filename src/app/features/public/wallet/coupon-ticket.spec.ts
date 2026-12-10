@@ -2,12 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { CampaignStore } from '../../../core/state/campaign.store';
 import { CAMPAIGN_API } from '../../../core/tokens';
 import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
-import { CouponTicket } from './coupon-ticket';
+import { CouponTicketComponent } from './coupon-ticket';
 import type { Coupon } from '../../../domain/contracts';
 import * as fs from 'fs';
 import * as path from 'path';
 
-describe('CouponTicket', () => {
+describe('CouponTicketComponent', () => {
   const template = fs.readFileSync(
     path.join(process.cwd(), 'src/app/features/public/wallet/coupon-ticket.html'),
     'utf8',
@@ -15,14 +15,14 @@ describe('CouponTicket', () => {
 
   const setup = async (coupon: Coupon) => {
     await TestBed.configureTestingModule({
-      imports: [CouponTicket],
+      imports: [CouponTicketComponent],
       providers: [CampaignStore, { provide: CAMPAIGN_API, useValue: new MockCampaignApi() }],
     }).compileComponents();
 
     const store = TestBed.inject(CampaignStore);
     await store.load('aviento');
 
-    const fixture = TestBed.createComponent(CouponTicket);
+    const fixture = TestBed.createComponent(CouponTicketComponent);
     fixture.componentRef.setInput('coupon', coupon);
     fixture.detectChanges();
     return fixture;

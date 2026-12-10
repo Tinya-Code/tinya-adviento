@@ -14,18 +14,7 @@ import { filter, map, startWith } from 'rxjs';
   selector: 'app-calendar-actions',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink],
-  template: `
-    <nav
-      aria-label="Acciones del calendario"
-      class="barra relative z-6 flex flex-wrap justify-center gap-2 p-3"
-    >
-      @if (onWallet()) {
-        <a class="btn btn-sec" routerLink="./calendario">← Volver al calendario</a>
-      } @else {
-        <a class="btn" routerLink="./cupones">🎟️ Mis cupones</a>
-      }
-    </nav>
-  `,
+  templateUrl: './calendar-actions.html',
 })
 export class CalendarActionsComponent {
   private readonly router = inject(Router);

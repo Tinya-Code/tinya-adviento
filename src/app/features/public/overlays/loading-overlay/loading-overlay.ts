@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { CampaignStore } from '../../../../core/state/campaign.store';
 import { LoadingScreenService } from '../loading-screen.service';
-import { DecorationLayerComponent } from '../../calendar-shell/atmosphere/decoration-layer';
+import { DecorationLayerComponent } from '../../effects/decoration-layer';
 import {
   ArbolAnimationComponent,
   AvionAnimationComponent,

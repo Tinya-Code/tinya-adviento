@@ -7,6 +7,6 @@ import type { DayContent } from '../../../domain/campaign.types';
   imports: [],
   templateUrl: './mensaje.html',
 })
-export class MessageDay {
+export class MessageDayComponent {
   readonly content = input.required<DayContent>();
 }

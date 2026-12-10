@@ -1,10 +1,10 @@
 import { Component, computed, inject, signal, Injectable } from '@angular/core';
 import { CalendarStore } from '../../../core/state/calendar.store';
 import { CampaignStore } from '../../../core/state/campaign.store';
-import { ContentRenderer } from '../content/content-renderer';
+import { ContentRendererComponent } from '../content/content-renderer';
 import { CalculatorComponent } from '../calculator/calculator';
 import { formatDayMonth, dayDate } from '../../../domain/dates';
-import { UiModalShell } from '../../../shared/ui/molecules';
+import { UiModalShellComponent } from '../../../shared/ui/molecules';
 
 export type ModalView = { kind: 'dia'; dia: number } | { kind: 'calculadora' };
 
@@ -22,10 +22,10 @@ export class ModalService {
   }
 }
 
-/** Single public modal backed by `UiModalShell`. */
+/** Single public modal backed by `UiModalShellComponent`. */
 @Component({
   selector: 'app-modal',
-  imports: [UiModalShell, ContentRenderer, CalculatorComponent],
+  imports: [UiModalShellComponent, ContentRendererComponent, CalculatorComponent],
   templateUrl: './modal.html',
 })
 export class ModalComponent {

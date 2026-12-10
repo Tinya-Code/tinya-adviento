@@ -15,7 +15,7 @@ export interface GridPieceLayout {
 
 /**
  * Normalizes raw cell coordinates into a CSS Grid `gridArea` + local SVG
- * coordinates shared by `TetrisGrid` and `HandMapGrid`.
+ * coordinates shared by `TetrisGridComponent` and `HandMapGridComponent`.
  */
 export function toGridPieceLayout(
   celdas: readonly GridCoord[],

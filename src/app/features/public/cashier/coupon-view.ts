@@ -33,7 +33,7 @@ function mensajeDeCanje(err: unknown): string {
   imports: [CouponStatusPipe, DaysLeftPipe],
   templateUrl: './coupon-view.html',
 })
-export class CouponView {
+export class CouponViewComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly couponApi = inject(COUPON_API);
   private readonly campaign = inject(CampaignStore);

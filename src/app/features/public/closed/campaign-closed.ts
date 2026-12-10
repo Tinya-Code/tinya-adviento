@@ -6,4 +6,4 @@ import { Component } from '@angular/core';
   templateUrl: './campaign-closed.html',
   styleUrl: './campaign-closed.css',
 })
-export class CampaignClosed {}
+export class CampaignClosedComponent {}

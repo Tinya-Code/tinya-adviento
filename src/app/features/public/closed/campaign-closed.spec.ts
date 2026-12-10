@@ -2,19 +2,19 @@ import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
-import { CampaignClosed } from './campaign-closed';
+import { CampaignClosedComponent } from './campaign-closed';
 
 const template = fs.readFileSync(
   path.join(process.cwd(), 'src/app/features/public/closed/campaign-closed.html'),
   'utf8',
 );
 
-describe('CampaignClosed', () => {
+describe('CampaignClosedComponent', () => {
   const setup = async () => {
     await TestBed.configureTestingModule({
-      imports: [CampaignClosed],
+      imports: [CampaignClosedComponent],
     }).compileComponents();
-    const fixture = TestBed.createComponent(CampaignClosed);
+    const fixture = TestBed.createComponent(CampaignClosedComponent);
     fixture.detectChanges();
     await fixture.whenStable();
     return fixture;

@@ -11,9 +11,9 @@ import { CAMPAIGN_API, COUPON_API } from '../../core/tokens';
 import { MockCampaignApi } from '../../data/mocks/mock-campaign-api';
 import { MockCouponApi } from '../../data/mocks/mock-coupon-api';
 import { AlreadyRedeemedError } from '../../domain/contracts';
-import { ModalService } from './shell/modal';
-import { CouponTicket } from './wallet/coupon-ticket';
-import { ContentRenderer } from './content/content-renderer';
+import { ModalService } from './overlays/modal';
+import { CouponTicketComponent } from './wallet/coupon-ticket';
+import { ContentRendererComponent } from './content/content-renderer';
 
 /**
  * Fase 3 seam: the parent-owned wiring the parallel writers could not test
@@ -115,7 +115,7 @@ describe('Fase 3 seam', () => {
     const issued = await api.issue('mock-campaign', 1);
     expect(issued.code).toMatch(/^EN-01-/);
 
-    const fixture = TestBed.createComponent(CouponTicket);
+    const fixture = TestBed.createComponent(CouponTicketComponent);
     fixture.componentRef.setInput('coupon', issued);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
@@ -137,7 +137,7 @@ describe('Fase 3 seam', () => {
     const store = TestBed.inject(CampaignStore);
     await store.load('aviento');
 
-    const fixture = TestBed.createComponent(ContentRenderer);
+    const fixture = TestBed.createComponent(ContentRendererComponent);
     fixture.componentRef.setInput('dia', 1);
     fixture.detectChanges();
     await fixture.whenStable();

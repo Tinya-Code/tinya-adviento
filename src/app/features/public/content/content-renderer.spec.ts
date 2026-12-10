@@ -3,12 +3,12 @@ import { provideRouter } from '@angular/router';
 import { CampaignStore } from '../../../core/state/campaign.store';
 import { CAMPAIGN_API } from '../../../core/tokens';
 import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
-import { ContentRenderer } from './content-renderer';
+import { ContentRendererComponent } from './content-renderer';
 
-describe('ContentRenderer', () => {
+describe('ContentRendererComponent', () => {
   const setup = async (overrides?: Record<string, unknown>) => {
     await TestBed.configureTestingModule({
-      imports: [ContentRenderer],
+      imports: [ContentRendererComponent],
       providers: [
         CampaignStore,
         { provide: CAMPAIGN_API, useValue: new MockCampaignApi(overrides) },
@@ -21,7 +21,7 @@ describe('ContentRenderer', () => {
 
   it('renders a mensaje (emoji, título, texto)', async () => {
     await setup();
-    const fixture = TestBed.createComponent(ContentRenderer);
+    const fixture = TestBed.createComponent(ContentRendererComponent);
     fixture.componentRef.setInput('dia', 2); // EJEMPLOS[1] = mensaje
     fixture.detectChanges();
 
@@ -32,7 +32,7 @@ describe('ContentRenderer', () => {
 
   it('renders una imagen (src seguro y alt)', async () => {
     await setup();
-    const fixture = TestBed.createComponent(ContentRenderer);
+    const fixture = TestBed.createComponent(ContentRendererComponent);
     // EJEMPLOS[7] is imagen -> dia 8 (1-based: i+1 where i%8==7 => dia 8)
     fixture.componentRef.setInput('dia', 8);
     fixture.detectChanges();
@@ -44,7 +44,7 @@ describe('ContentRenderer', () => {
 
   it('renders un enlace (título, texto, botón con href seguro)', async () => {
     await setup();
-    const fixture = TestBed.createComponent(ContentRenderer);
+    const fixture = TestBed.createComponent(ContentRendererComponent);
     fixture.componentRef.setInput('dia', 6); // EJEMPLOS[5] = enlace wa.me
     fixture.detectChanges();
 
@@ -57,7 +57,7 @@ describe('ContentRenderer', () => {
 
   it('renders un video (YouTube → nocookie embed)', async () => {
     await setup({ dias: { 1: { tipo: 'video', titulo: 'Un video', url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', texto: 'T' } } as any });
-    const fixture = TestBed.createComponent(ContentRenderer);
+    const fixture = TestBed.createComponent(ContentRendererComponent);
     fixture.componentRef.setInput('dia', 1);
     fixture.detectChanges();
 
@@ -68,7 +68,7 @@ describe('ContentRenderer', () => {
 
   it('renders un cupón (negocio, beneficio, condiciones, vencimiento, dirección)', async () => {
     await setup();
-    const fixture = TestBed.createComponent(ContentRenderer);
+    const fixture = TestBed.createComponent(ContentRendererComponent);
     fixture.componentRef.setInput('dia', 1); // EJEMPLOS[0] = cupon Corte de cabello
     fixture.detectChanges();
 
@@ -83,7 +83,7 @@ describe('ContentRenderer', () => {
 
   it('renders nothing unsafe for a javascript: URL (imagen)', async () => {
     await setup({ dias: { 1: { tipo: 'imagen', url: 'javascript:alert(1)', texto: 'X' } as any } });
-    const fixture = TestBed.createComponent(ContentRenderer);
+    const fixture = TestBed.createComponent(ContentRendererComponent);
     fixture.componentRef.setInput('dia', 1);
     fixture.detectChanges();
 

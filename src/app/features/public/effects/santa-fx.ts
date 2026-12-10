@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { SantaAnimationComponent } from '../../loading-screens/animations/santa-animation';
+import { SantaAnimationComponent } from '../overlays/animations/santa-animation';
 
 /**
- * Santa effect overlay component rendered inside `EffectsLayer` when
+ * Santa effect overlay component rendered inside `EffectsLayerComponent` when
  * opening a coupon day or tapping a gift ornament.
  */
 @Component({
   selector: 'app-santa-fx',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [SantaAnimationComponent],
-  template: `<app-santa-animation [globo]="phrase()" />`,
+  templateUrl: './santa-fx.html',
 })
 export class SantaFxComponent {
   readonly phrase = input('¡Jo, jo, jo!');

@@ -9,14 +9,14 @@ interface Flake {
 }
 
 /**
- * Snow canvas (port of `Nieve`). Reads only `config.nieve` and respects
+ * SnowComponent canvas (port of `Nieve`). Reads only `config.nieve` and respects
  * `prefers-reduced-motion`, which also disables it at the CSS level.
  */
 @Component({
   selector: 'app-snow',
-  template: `<canvas #canvas class="pointer-events-none fixed inset-0 z-5" aria-hidden="true"></canvas>`,
+  templateUrl: './snow.html',
 })
-export class Snow implements AfterViewInit {
+export class SnowComponent implements AfterViewInit {
   private readonly campaign = inject(CampaignStore);
   private readonly destroyRef = inject(DestroyRef);
 

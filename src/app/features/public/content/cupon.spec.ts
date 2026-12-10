@@ -3,7 +3,7 @@ import { CampaignStore } from '../../../core/state/campaign.store';
 import { CAMPAIGN_API } from '../../../core/tokens';
 import { COUPON_API } from '../../../core/tokens';
 import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
-import { CouponDay } from './cupon';
+import { CouponDayComponent } from './cupon';
 import type { Coupon, CouponApi } from '../../../domain/contracts';
 import type { DayContent } from '../../../domain/campaign.types';
 import * as fs from 'fs';
@@ -42,7 +42,7 @@ class StubCouponApi implements CouponApi {
   }
 }
 
-describe('CouponDay', () => {
+describe('CouponDayComponent', () => {
   const template = fs.readFileSync(
     path.join(process.cwd(), 'src/app/features/public/content/cupon.html'),
     'utf8',
@@ -58,7 +58,7 @@ describe('CouponDay', () => {
 
   const setup = async (dia: number) => {
     await TestBed.configureTestingModule({
-      imports: [CouponDay],
+      imports: [CouponDayComponent],
       providers: [
         CampaignStore,
         { provide: CAMPAIGN_API, useValue: new MockCampaignApi() },
@@ -70,7 +70,7 @@ describe('CouponDay', () => {
     await store.load('aviento');
 
     const stub = TestBed.inject(COUPON_API) as StubCouponApi;
-    const fixture = TestBed.createComponent(CouponDay);
+    const fixture = TestBed.createComponent(CouponDayComponent);
     fixture.componentRef.setInput('content', content);
     fixture.componentRef.setInput('dia', dia);
     // DetectChanges is intentionally NOT called here: tests configure the

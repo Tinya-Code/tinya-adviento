@@ -7,13 +7,9 @@ export type UiBadgeVariant = 'accent' | 'neutral' | 'success' | 'danger';
  */
 @Component({
   selector: 'app-ui-badge',
-  template: `
-    <span [class]="classes()">
-      <ng-content />
-    </span>
-  `,
+  templateUrl: './ui-badge.html',
 })
-export class UiBadge {
+export class UiBadgeComponent {
   readonly variant = input<UiBadgeVariant>('neutral');
 
   protected readonly classes = computed(() => {

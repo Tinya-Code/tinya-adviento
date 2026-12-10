@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type { DayType } from '../../../domain/campaign.types';
 import { EffectsService } from './effects.service';
-import { EffectsLayer } from './effects-layer';
+import { EffectsLayerComponent } from './effects-layer';
 
 const makeMatchMedia = (matches: boolean) =>
   (({
@@ -37,7 +37,7 @@ describe('EffectsService', () => {
     setReduced(false);
     TestBed.configureTestingModule({
       providers: [EffectsService],
-      imports: [EffectsLayer],
+      imports: [EffectsLayerComponent],
     });
   });
 
@@ -47,7 +47,7 @@ describe('EffectsService', () => {
 
   it('dia("cupon") produces at least one visible effect in the layer', () => {
     const service = TestBed.inject(EffectsService);
-    const fixture = TestBed.createComponent(EffectsLayer);
+    const fixture = TestBed.createComponent(EffectsLayerComponent);
     fixture.detectChanges();
     service.dia('cupon');
     fixture.detectChanges();
@@ -59,7 +59,7 @@ describe('EffectsService', () => {
 
   it('renders something visible for every DayType', () => {
     const service = TestBed.inject(EffectsService);
-    const fixture = TestBed.createComponent(EffectsLayer);
+    const fixture = TestBed.createComponent(EffectsLayerComponent);
     fixture.detectChanges();
     const types: DayType[] = ['cupon', 'mensaje', 'video', 'imagen', 'enlace'];
     for (const tipo of types) service.dia(tipo);
@@ -78,7 +78,7 @@ describe('EffectsService', () => {
   it('stays inert with prefers-reduced-motion: reduce', () => {
     setReduced(true);
     const service = TestBed.inject(EffectsService);
-    const fixture = TestBed.createComponent(EffectsLayer);
+    const fixture = TestBed.createComponent(EffectsLayerComponent);
     fixture.detectChanges();
     service.dia('cupon');
     fixture.detectChanges();

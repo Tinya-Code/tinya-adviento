@@ -3,12 +3,12 @@ import { provideRouter } from '@angular/router';
 import { CampaignStore } from '../../../core/state/campaign.store';
 import { CAMPAIGN_API } from '../../../core/tokens';
 import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
-import { HouseFooter } from './house-footer';
+import { HouseFooterComponent } from './house-footer';
 
-describe('HouseFooter', () => {
+describe('HouseFooterComponent', () => {
   const setup = async () => {
     await TestBed.configureTestingModule({
-      imports: [HouseFooter],
+      imports: [HouseFooterComponent],
       providers: [
         CampaignStore,
         provideRouter([]),
@@ -20,7 +20,7 @@ describe('HouseFooter', () => {
 
   it('renders the business name and pagina.pie', async () => {
     await setup();
-    const fixture = TestBed.createComponent(HouseFooter);
+    const fixture = TestBed.createComponent(HouseFooterComponent);
     fixture.detectChanges();
     const text = fixture.nativeElement.textContent ?? '';
     expect(text).toContain('Peluquería Estilo Norte');
@@ -29,7 +29,7 @@ describe('HouseFooter', () => {
 
   it('renders one link per configured network, none for empty/unsafe ones', async () => {
     await setup();
-    const fixture = TestBed.createComponent(HouseFooter);
+    const fixture = TestBed.createComponent(HouseFooterComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const links = el.querySelectorAll('a[href]');
@@ -44,7 +44,7 @@ describe('HouseFooter', () => {
 
   it('renders the address chip', async () => {
     await setup();
-    const fixture = TestBed.createComponent(HouseFooter);
+    const fixture = TestBed.createComponent(HouseFooterComponent);
     fixture.detectChanges();
     const text = fixture.nativeElement.textContent ?? '';
     expect(text).toContain('📮 Av. Los Pinos 123');
