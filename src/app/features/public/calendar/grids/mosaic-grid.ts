@@ -3,7 +3,8 @@ import { CalendarStore } from '../../../../core/state/calendar.store';
 import { CampaignStore } from '../../../../core/state/campaign.store';
 import { cellColor, openOrder } from '../../../../domain/campaign-rules';
 import { elementWidth } from '../../../../shared/ui/utils/element-width';
-import { DayCell } from '../day-cell';
+import { DayCellComponent } from '../day-cell';
+import { bindCalendarioDelegados } from '../cell-shared';
 
 /**
  * Mosaic strategy (`diseno.tipo: 'mosaico'`): variable spans from the
@@ -12,11 +13,11 @@ import { DayCell } from '../day-cell';
 @Component({
   selector: 'app-mosaic-grid',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DayCell],
+  imports: [DayCellComponent],
   templateUrl: './mosaic-grid.html',
   host: { class: 'block' },
 })
-export class MosaicGrid {
+export class MosaicGridComponent {
   private readonly campaign = inject(CampaignStore);
   private readonly calendar = inject(CalendarStore);
   private readonly width = elementWidth();
@@ -43,17 +44,11 @@ export class MosaicGrid {
     });
   });
 
-  estado(dia: number) {
-    return this.calendar.estado(dia);
-  }
+  private readonly calDelegados = bindCalendarioDelegados(this.calendar);
 
-  esHoy(dia: number) {
-    return this.calendar.esHoy(dia);
-  }
-
-  glifo(dia: number) {
-    return this.calendar.glifo(dia);
-  }
+  readonly estado = this.calDelegados.estado;
+  readonly esHoy = this.calDelegados.esHoy;
+  readonly glifo = this.calDelegados.glifo;
 
   readonly abrir = output<number>();
 }

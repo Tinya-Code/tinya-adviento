@@ -1,15 +1,15 @@
 import { TestBed } from '@angular/core/testing';
-import { CalendarBoard } from './calendar-board';
+import { CalendarBoardComponent } from './calendar-board';
 import { CampaignStore } from '../../../core/state/campaign.store';
 import { CalendarStore } from '../../../core/state/calendar.store';
 import { CAMPAIGN_API } from '../../../core/tokens';
 import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
 
-describe('CalendarBoard', () => {
+describe('CalendarBoardComponent', () => {
   const setup = (overrides?: unknown) => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      imports: [CalendarBoard],
+      imports: [CalendarBoardComponent],
       providers: [
         CampaignStore,
         CalendarStore,
@@ -19,7 +19,7 @@ describe('CalendarBoard', () => {
         },
       ],
     });
-    const fixture = TestBed.createComponent(CalendarBoard);
+    const fixture = TestBed.createComponent(CalendarBoardComponent);
     const campaign = TestBed.inject(CampaignStore);
     return { fixture, campaign };
   };

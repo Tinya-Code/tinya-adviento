@@ -2,15 +2,16 @@ import { Component, DestroyRef, computed, inject, output, signal } from '@angula
 import { CalendarStore } from '../../../core/state/calendar.store';
 import { CampaignStore } from '../../../core/state/campaign.store';
 import { cellColor, openOrder } from '../../../domain/campaign-rules';
-import { DayCell } from './day-cell';
+import { DayCellComponent } from './day-cell';
+import { bindCalendarioDelegados } from './cell-shared';
 
 /** Classic square grid strategy (`diseno.tipo: 'clasico'`). */
 @Component({
   selector: 'app-classic-grid',
-  imports: [DayCell],
+  imports: [DayCellComponent],
   templateUrl: './classic-grid.html',
 })
-export class ClassicGrid {
+export class ClassicGridComponent {
   private readonly campaign = inject(CampaignStore);
   private readonly calendar = inject(CalendarStore);
 
@@ -44,15 +45,9 @@ export class ClassicGrid {
 
   readonly abrir = output<number>();
 
-  estado(dia: number) {
-    return this.calendar.estado(dia);
-  }
+  private readonly calDelegados = bindCalendarioDelegados(this.calendar);
 
-  esHoy(dia: number) {
-    return this.calendar.esHoy(dia);
-  }
-
-  glifo(dia: number) {
-    return this.calendar.glifo(dia);
-  }
+  readonly estado = this.calDelegados.estado;
+  readonly esHoy = this.calDelegados.esHoy;
+  readonly glifo = this.calDelegados.glifo;
 }

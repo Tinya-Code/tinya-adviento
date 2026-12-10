@@ -3,7 +3,8 @@ import { CalendarStore } from '../../../../core/state/calendar.store';
 import { CampaignStore } from '../../../../core/state/campaign.store';
 import { openOrder } from '../../../../domain/campaign-rules';
 import { mapPieces, toGridPieceLayout } from '../../../../domain/grid-pieces';
-import { ShapeCell } from '../shape-cell';
+import { ShapeCellComponent } from '../shape-cell';
+import { bindCalendarioDelegados } from '../cell-shared';
 
 /**
  * Mapa strategy (`diseno.tipo: 'mapa'`): groups from `diseno.mapa` letters,
@@ -12,10 +13,10 @@ import { ShapeCell } from '../shape-cell';
 @Component({
   selector: 'app-hand-map-grid',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ShapeCell],
+  imports: [ShapeCellComponent],
   templateUrl: './hand-map-grid.html',
 })
-export class HandMapGrid {
+export class HandMapGridComponent {
   private readonly campaign = inject(CampaignStore);
   private readonly calendar = inject(CalendarStore);
   readonly abrir = output<number>();
@@ -34,15 +35,9 @@ export class HandMapGrid {
     return config ? config.diseno.separacion : 12;
   });
 
-  estado(dia: number) {
-    return this.calendar.estado(dia);
-  }
+  private readonly calDelegados = bindCalendarioDelegados(this.calendar);
 
-  esHoy(dia: number) {
-    return this.calendar.esHoy(dia);
-  }
-
-  glifo(dia: number) {
-    return this.calendar.glifo(dia);
-  }
+  readonly estado = this.calDelegados.estado;
+  readonly esHoy = this.calDelegados.esHoy;
+  readonly glifo = this.calDelegados.glifo;
 }

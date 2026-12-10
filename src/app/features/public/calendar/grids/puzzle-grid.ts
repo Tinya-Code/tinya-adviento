@@ -2,16 +2,17 @@ import { Component, computed, inject, output } from '@angular/core';
 import { CalendarStore } from '../../../../core/state/calendar.store';
 import { CampaignStore } from '../../../../core/state/campaign.store';
 import { cellColor, openOrder } from '../../../../domain/campaign-rules';
-import { ShapeCell } from '../shape-cell';
+import { ShapeCellComponent } from '../shape-cell';
+import { bindCalendarioDelegados } from '../cell-shared';
 
 /** Puzzle strategy (`diseno.tipo: 'rompecabezas'`): one SVG piece per cell,
  * interlocking edges via `ladoPuzzle`, alternating `(f+c)%2` colour index. */
 @Component({
   selector: 'app-puzzle-grid',
-  imports: [ShapeCell],
+  imports: [ShapeCellComponent],
   templateUrl: './puzzle-grid.html',
 })
-export class PuzzleGrid {
+export class PuzzleGridComponent {
   private readonly campaign = inject(CampaignStore);
   private readonly calendar = inject(CalendarStore);
   readonly abrir = output<number>();
@@ -49,17 +50,11 @@ export class PuzzleGrid {
     return celdas;
   });
 
-  estado(dia: number) {
-    return this.calendar.estado(dia);
-  }
+  private readonly calDelegados = bindCalendarioDelegados(this.calendar);
 
-  esHoy(dia: number) {
-    return this.calendar.esHoy(dia);
-  }
-
-  glifo(dia: number) {
-    return this.calendar.glifo(dia);
-  }
+  readonly estado = this.calDelegados.estado;
+  readonly esHoy = this.calDelegados.esHoy;
+  readonly glifo = this.calDelegados.glifo;
 }
 
 function signo(a: number, b: number): number {

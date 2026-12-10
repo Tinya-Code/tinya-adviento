@@ -1,12 +1,7 @@
 import { NgStyle } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import type { CellState } from '../../../domain/campaign.types';
-
-const STATE_LABEL: Record<CellState, string> = {
-  abierta: 'abierto',
-  libre: 'disponible',
-  bloqueada: 'bloqueado',
-};
+import { cellEtiqueta } from './cell-shared';
 
 /**
  * One calendar cell (port of `tpl-caja`). Host is `block w-full h-full min-w-0`
@@ -21,7 +16,7 @@ const STATE_LABEL: Record<CellState, string> = {
     class: 'block h-full w-full min-w-0',
   },
 })
-export class DayCell {
+export class DayCellComponent {
   readonly dia = input.required<number>();
   readonly estado = input.required<CellState>();
   readonly esHoy = input(false);
@@ -30,5 +25,5 @@ export class DayCell {
   readonly square = input(false);
   readonly abrir = output<number>();
 
-  readonly etiqueta = computed(() => `Día ${this.dia()}: ${STATE_LABEL[this.estado()]}`);
+  readonly etiqueta = computed(() => cellEtiqueta(this.dia(), this.estado()));
 }

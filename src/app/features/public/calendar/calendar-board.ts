@@ -1,15 +1,16 @@
 import { Component, computed, inject } from '@angular/core';
 import { CalendarStore } from '../../../core/state/calendar.store';
 import { CampaignStore } from '../../../core/state/campaign.store';
-import { ModalService } from '../shell/modal';
+import { ModalService } from '../overlays/modal';
 import { EffectsService } from '../shell/effects.service';
 import { contentOf, isAvailable, cellColor, openOrder } from '../../../domain/campaign-rules';
-import { ClassicGrid } from './classic-grid';
-import { MosaicGrid } from './grids/mosaic-grid';
-import { TreeGrid } from './grids/tree-grid';
-import { PuzzleGrid } from './grids/puzzle-grid';
-import { TetrisGrid } from './grids/tetris-grid';
-import { HandMapGrid } from './grids/hand-map-grid';
+import { ClassicGridComponent } from './classic-grid';
+import { MosaicGridComponent } from './grids/mosaic-grid';
+import { TreeGridComponent } from './grids/tree-grid';
+import { PuzzleGridComponent } from './grids/puzzle-grid';
+import { TetrisGridComponent } from './grids/tetris-grid';
+import { HandMapGridComponent } from './grids/hand-map-grid';
+import { bindCalendarioDelegados } from './cell-shared';
 
 /**
  * Calendar board. Picks the grid strategy from `config.diseno.tipo` with
@@ -24,16 +25,16 @@ import { HandMapGrid } from './grids/hand-map-grid';
 @Component({
   selector: 'app-calendar-board',
   imports: [
-    ClassicGrid,
-    MosaicGrid,
-    TreeGrid,
-    PuzzleGrid,
-    TetrisGrid,
-    HandMapGrid,
+    ClassicGridComponent,
+    MosaicGridComponent,
+    TreeGridComponent,
+    PuzzleGridComponent,
+    TetrisGridComponent,
+    HandMapGridComponent,
   ],
   templateUrl: './calendar-board.html',
 })
-export class CalendarBoard {
+export class CalendarBoardComponent {
   private readonly campaign = inject(CampaignStore);
   private readonly calendar = inject(CalendarStore);
   private readonly modal = inject(ModalService);
@@ -50,17 +51,11 @@ export class CalendarBoard {
   /** Cell background colour by position, shared by every strategy. */
   readonly colorDe = (index: number) => cellColor(index);
 
-  estado(dia: number) {
-    return this.calendar.estado(dia);
-  }
+  private readonly calDelegados = bindCalendarioDelegados(this.calendar);
 
-  esHoy(dia: number) {
-    return this.calendar.esHoy(dia);
-  }
-
-  glifo(dia: number) {
-    return this.calendar.glifo(dia);
-  }
+  readonly estado = this.calDelegados.estado;
+  readonly esHoy = this.calDelegados.esHoy;
+  readonly glifo = this.calDelegados.glifo;
 
   async abrir(dia: number): Promise<void> {
     const config = this.config();

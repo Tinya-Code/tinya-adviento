@@ -1,12 +1,7 @@
 import { NgStyle } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
 import type { CellState } from '../../../domain/campaign.types';
-
-const STATE_LABEL: Record<CellState, string> = {
-  abierta: 'abierto',
-  libre: 'disponible',
-  bloqueada: 'bloqueado',
-};
+import { cellEtiqueta } from './cell-shared';
 
 function normalizar(celdas: number[][]): number[][] {
   const f0 = Math.min(...celdas.map(([f]) => f));
@@ -18,7 +13,7 @@ function normalizar(celdas: number[][]): number[][] {
  * One shaped calendar cell (port of `tpl-forma`). Renders an SVG piece whose
  * filled/bordered paths follow the occupied cells, with the day label centred
  * on the middle cell. Presentational: state comes from inputs, click reports
- * the day upward. Same accessibility contract as `DayCell`.
+ * the day upward. Same accessibility contract as `DayCellComponent`.
  *
  * The parent grid is responsible for placing the piece with `gridArea`;
  * this component normalizes `cells` so the piece always starts at (0, 0).
@@ -28,7 +23,7 @@ function normalizar(celdas: number[][]): number[][] {
   imports: [NgStyle],
   templateUrl: './shape-cell.html',
 })
-export class ShapeCell {
+export class ShapeCellComponent {
   readonly dia = input.required<number>();
   readonly estado = input.required<CellState>();
   readonly esHoy = input(false);
@@ -44,7 +39,7 @@ export class ShapeCell {
   readonly bordeD = input<string>();
   readonly abrir = output<number>();
 
-  readonly etiqueta = computed(() => `Día ${this.dia()}: ${STATE_LABEL[this.estado()]}`);
+  readonly etiqueta = computed(() => cellEtiqueta(this.dia(), this.estado()));
 
   /** Normalized cells (min row = 0, min col = 0). */
   readonly normalized = computed(() => normalizar(this.cells()));

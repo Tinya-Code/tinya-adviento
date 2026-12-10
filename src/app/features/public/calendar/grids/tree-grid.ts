@@ -2,16 +2,17 @@ import { Component, computed, inject, output } from '@angular/core';
 import { CalendarStore } from '../../../../core/state/calendar.store';
 import { CampaignStore } from '../../../../core/state/campaign.store';
 import { cellColor, openOrder } from '../../../../domain/campaign-rules';
-import { DayCell } from '../day-cell';
+import { DayCellComponent } from '../day-cell';
+import { bindCalendarioDelegados } from '../cell-shared';
 
 /** Tree strategy (`diseno.tipo: 'arbol'`): rows 1, 2, 3… days wide, a ★ star
  * on top, a trunk at the bottom. */
 @Component({
   selector: 'app-tree-grid',
-  imports: [DayCell],
+  imports: [DayCellComponent],
   templateUrl: './tree-grid.html',
 })
-export class TreeGrid {
+export class TreeGridComponent {
   private readonly campaign = inject(CampaignStore);
   private readonly calendar = inject(CalendarStore);
   readonly abrir = output<number>();
@@ -34,15 +35,9 @@ export class TreeGrid {
 
   readonly maxCols = computed(() => Math.max(...this.filas().map((f) => f.length), 5));
 
-  estado(dia: number) {
-    return this.calendar.estado(dia);
-  }
+  private readonly calDelegados = bindCalendarioDelegados(this.calendar);
 
-  esHoy(dia: number) {
-    return this.calendar.esHoy(dia);
-  }
-
-  glifo(dia: number) {
-    return this.calendar.glifo(dia);
-  }
+  readonly estado = this.calDelegados.estado;
+  readonly esHoy = this.calDelegados.esHoy;
+  readonly glifo = this.calDelegados.glifo;
 }

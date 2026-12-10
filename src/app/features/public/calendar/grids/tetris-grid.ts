@@ -5,7 +5,8 @@ import { openOrder } from '../../../../domain/campaign-rules';
 import { toGridPieceLayout } from '../../../../domain/grid-pieces';
 import { generarTetris } from '../../../../domain/random';
 import { elementWidth } from '../../../../shared/ui/utils/element-width';
-import { ShapeCell } from '../shape-cell';
+import { ShapeCellComponent } from '../shape-cell';
+import { bindCalendarioDelegados } from '../cell-shared';
 
 /**
  * Tetris strategy (`diseno.tipo: 'tetris'`): backtracking-generated tetromino
@@ -14,10 +15,10 @@ import { ShapeCell } from '../shape-cell';
 @Component({
   selector: 'app-tetris-grid',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ShapeCell],
+  imports: [ShapeCellComponent],
   templateUrl: './tetris-grid.html',
 })
-export class TetrisGrid {
+export class TetrisGridComponent {
   private readonly campaign = inject(CampaignStore);
   private readonly calendar = inject(CalendarStore);
   private readonly width = elementWidth();
@@ -50,15 +51,9 @@ export class TetrisGrid {
     return config ? config.diseno.separacion : 12;
   });
 
-  estado(dia: number) {
-    return this.calendar.estado(dia);
-  }
+  private readonly calDelegados = bindCalendarioDelegados(this.calendar);
 
-  esHoy(dia: number) {
-    return this.calendar.esHoy(dia);
-  }
-
-  glifo(dia: number) {
-    return this.calendar.glifo(dia);
-  }
+  readonly estado = this.calDelegados.estado;
+  readonly esHoy = this.calDelegados.esHoy;
+  readonly glifo = this.calDelegados.glifo;
 }

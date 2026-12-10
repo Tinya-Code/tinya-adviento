@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import { DayCell } from './day-cell';
+import { DayCellComponent } from './day-cell';
 
 type CellState = 'abierta' | 'libre' | 'bloqueada';
 
-describe('DayCell', () => {
+describe('DayCellComponent', () => {
   const setup = async (props?: { dia?: number; estado?: CellState; esHoy?: boolean; glifo?: string }) => {
-    await TestBed.configureTestingModule({ imports: [DayCell] }).compileComponents();
-    const fixture = TestBed.createComponent(DayCell);
+    await TestBed.configureTestingModule({ imports: [DayCellComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(DayCellComponent);
     fixture.componentRef.setInput('dia', props?.dia ?? 7);
     fixture.componentRef.setInput('estado', props?.estado ?? 'libre');
     fixture.componentRef.setInput('esHoy', props?.esHoy ?? false);
