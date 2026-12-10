@@ -31,8 +31,21 @@ describe('CalendarStore', () => {
     expect(calendar.dias()[23]).toBe(24);
   });
 
-  it('unlocks every day when the campaign says so', async () => {
+  it('locks future days with the shipped advent seed (follows the date)', async () => {
     const { campaign, calendar } = setup();
+    await campaign.load('aviento');
+    campaign.setToday(new Date(2026, 11, 10));
+
+    expect(calendar.estado(15)).toBe('bloqueada');
+    expect(calendar.glifo(15)).toBe('🔒');
+    expect(calendar.estado(10)).toBe('libre');
+    expect(calendar.disponibles()).toHaveLength(10);
+  });
+
+  it('unlocks every day when the campaign says so', async () => {
+    const { campaign, calendar } = setup(
+      new MockCampaignApi({ calendario: { unlockMode: 'todo' } }),
+    );
     await campaign.load('aviento');
     campaign.setToday(new Date(2026, 11, 3));
 

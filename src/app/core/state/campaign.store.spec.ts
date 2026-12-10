@@ -38,7 +38,7 @@ describe('CampaignStore', () => {
     await store.load('aviento');
 
     const calendario = store.config()?.calendario;
-    expect(calendario?.unlockMode).toBe('todo');
+    expect(calendario?.unlockMode).toBe('fecha');
     expect(calendario).not.toHaveProperty('fechaSimulada');
     expect(calendario).not.toHaveProperty('modo');
   });
