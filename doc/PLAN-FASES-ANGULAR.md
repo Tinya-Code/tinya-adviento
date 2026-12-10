@@ -228,12 +228,10 @@ No hay login para ver el calendario: el cliente es anónimo.
 
 | Pipe | Entrada → salida | Por qué pipe |
 |---|---|---|
-| `benefitLabelPipe` | `{type:'percent',value:20}` → `"20% OFF"`; `nxm` → `"2x1"`; `fixed` → `"S/ 15 OFF"`; `free` → `"GRATIS"` | autogenera el label para que el texto nunca contradiga el cálculo (PLANIFICACION §3) |
 | `daysLeftPipe` | `Date` → `"quedan 23 días" \| "vence hoy" \| "vencido"` | presentación; la vigencia la decide la API |
 | `couponStatusPipe` | `status + fechas` → `"Disponible" \| "Usado" \| "Vencido"` | etiquetas uniformes en billetera y caja |
-| `safeUrlPipe` | `string` → URL solo si `^https?://` (o `''`) | sustituye a `urlSegura()` en `[href]`/`[src]` |
 
-**No** llevan pipe: fechas largas (`DatePipe`, locale `es-PE`), fórmulas (`discount.ts`), saludo (`computed`).
+**No** llevan pipe: fechas largas (`DatePipe`, locale `es-PE`), fórmulas (`discount.ts`), saludo (`computed`), y las funciones puras de dominio que el código llama directamente — `benefitLabel()` (`domain/benefit.ts`) y `safeUrl()` (`domain/url.ts`), cuyos envoltorios pipe (`benefitLabelPipe`, `safeUrlPipe`) nunca se enlazaron en ninguna plantilla y fueron eliminados en la limpieza.
 
 ---
 
@@ -351,11 +349,11 @@ Auth: `auth.schema.ts` (`providers: ['password']`, *Decisión C* para Google), `
 
 ### Fase 3 — Cupones mock, caja y calculadora ✅ (hecha, commit `5b3a984`)
 
-- [x] `domain/discount.ts` con tests Vitest de los 8 casos de PLANIFICACION §6 (compuesto: 20%+10% = 28%).
+- [x] `domain/discount.ts` con tests Vitest de los casos de PLANIFICACION §6 (el compuesto 20 % + 10 % = 28 % quedó fuera en la limpieza: sin consumidores; la regla sigue en §6).
 - [x] `CouponApi` mock idempotente + `MockCouponApi` con errores tipados.
 - [x] `CouponTicketComponent` (QR a `/v/:code`, reloj vivo, sello) **sin firma local** (L7) y **sin PIN en config** (L8): el canje llama a la API.
 - [x] `WalletComponent`, `CashierLoginComponent` + `CashierPanelComponent` (sin CSV local, L12), `CalculatorComponent`.
-- [x] Los 4 pipes de §5.3.
+- [x] Los 2 pipes de §5.3 (de los 4 originales: `benefitLabelPipe` y `safeUrlPipe` nunca se enlazaron en ninguna plantilla y se eliminaron; sus funciones se llaman directo).
 - [x] **Aceptación:** los 8 tests de fórmulas en verde; un código canjeado en mock muestra el sello; segundo canje devuelve `already_redeemed`.
 
 ### Fase 4 — Cupones reales + guards ✅ (hecha, commit `431e0b5`)

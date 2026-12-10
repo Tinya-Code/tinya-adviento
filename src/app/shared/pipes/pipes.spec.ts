@@ -1,22 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BenefitLabelPipe } from './benefit-label.pipe';
 import { DaysLeftPipe } from './days-left.pipe';
 import { CouponStatusPipe } from './coupon-status.pipe';
-import { SafeUrlPipe } from './safe-url.pipe';
-
-describe('benefitLabelPipe', () => {
-  const pipe = new BenefitLabelPipe();
-
-  it('delegates to the domain label', () => {
-    expect(pipe.transform({ type: 'percent', value: 20 })).toBe('20% OFF');
-    expect(pipe.transform({ type: 'free' })).toBe('GRATIS');
-  });
-
-  it('returns an empty string for missing discounts', () => {
-    expect(pipe.transform(null)).toBe('');
-    expect(pipe.transform(undefined)).toBe('');
-  });
-});
 
 describe('daysLeftPipe', () => {
   const pipe = new DaysLeftPipe();
@@ -68,18 +52,5 @@ describe('couponStatusPipe', () => {
 
   it('returns an empty string for missing coupons', () => {
     expect(pipe.transform(null, today)).toBe('');
-  });
-});
-
-describe('safeUrlPipe', () => {
-  const pipe = new SafeUrlPipe();
-
-  it('keeps http and https URLs', () => {
-    expect(pipe.transform('https://example.com/foto')).toBe('https://example.com/foto');
-  });
-
-  it('drops unsafe or invalid values', () => {
-    expect(pipe.transform('javascript:alert(1)')).toBe('');
-    expect(pipe.transform(undefined)).toBe('');
   });
 });

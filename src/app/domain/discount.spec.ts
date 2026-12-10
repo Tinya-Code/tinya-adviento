@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   ahorro,
   descuentoMaximo,
-  descuentosCompuestos,
   margen,
   pctDescuento,
   precioFinal,
@@ -57,15 +56,5 @@ describe('descuentoMaximo', () => {
 
   it('se clampea en 0 cuando el costo supera el precio: 100 y 150 → 0', () => {
     expect(descuentoMaximo(100, 150)).toBe(0);
-  });
-});
-
-describe('descuentosCompuestos', () => {
-  it('20 % + 10 % = 28 %, no 30 %', () => {
-    expect(descuentosCompuestos([20, 10])).toBeCloseTo(28);
-  });
-
-  it('lista vacía → 0', () => {
-    expect(descuentosCompuestos([])).toBe(0);
   });
 });

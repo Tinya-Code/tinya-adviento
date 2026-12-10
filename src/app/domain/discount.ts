@@ -33,9 +33,3 @@ export function margen(final: number, costo: number): number {
 export function descuentoMaximo(precio: number, costo: number): number {
   return Math.max(0, ((precio - costo) / precio) * 100);
 }
-
-export function descuentosCompuestos(descuentosPct: number[]): number {
-  let compuesto = 1;
-  for (const d of descuentosPct) compuesto *= 1 - d / 100;
-  return (1 - compuesto) * 100;
-}
