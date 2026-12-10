@@ -85,7 +85,7 @@ Branch `feat/migracion-angular` (no push) · delivery **stacked to main** · run
 - [x] T3 · S3,S4 · inline · Create `src/app/data/mocks/json/` with per-resource REST-shaped
       JSON (≥2 campaign configs by slug, coupons, auth), rewrite the mock services to serve them,
       review/extend `CampaignConfig` for the admin surface, update mock specs.
-- [ ] T4 · S5 · inline · Gutted footer cleanup: drop the obsolete spec expectations (pie, redes,
+- [x] T4 · S5 · inline · Gutted footer cleanup: drop the obsolete spec expectations (pie, redes,
       address chip) the user's template no longer renders, remove `carambanosPath` and the
       orphaned `chimney`/`snowman`/`social-wall` components (only referenced by the footer) with
       their specs, keep the business sign.
@@ -175,3 +175,12 @@ Branch `feat/migracion-angular` (no push) · delivery **stacked to main** · run
   siendo utlizado borralos"
 - **L8** (Santa, verbatim) "ademas el papanoel que aparece al precionar o al abiir un cupon debe
   de estar con fixed prpo que veo que aparece muy atras"
+- **L9** (T4 completado — limpieza del footer) RED observado antes de tocar nada: los 3 tests de
+  `house-footer.spec` fallaban contra tu template podado (el HTML ya no renderiza
+  `pagina.pie`, redes ni dirección). GREEN: spec reescrito con el contrato nuevo (renderiza la
+  placa del negocio; **no** tiene links, `📮` ni el pie — en vez de hacer pasar los viejos);
+  `house-footer.ts` sin `carambanosPath` (el SVG de carambanos) ni los imports huérfanos;
+  borrados `chimney.*`, `snowman.*` y `social-wall.*` (12 archivos: componentes + estilos +
+  specs — cero referencias fuera del footer, verificado con grep); comentario de
+  `house-footer.css` actualizado. Verificación: `ng test` 244/244 ✅ (42 archivos: 3 specs
+  borrados), `tsc` ✅, `ng build` ✅ sin el warning `NG8113: SnowmanComponent is not used`.

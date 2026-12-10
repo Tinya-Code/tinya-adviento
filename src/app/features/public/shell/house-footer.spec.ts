@@ -18,35 +18,23 @@ describe('HouseFooterComponent', () => {
     await TestBed.inject(CampaignStore).load('aviento');
   };
 
-  it('renders the business name and pagina.pie', async () => {
+  it('renders the business sign', async () => {
     await setup();
     const fixture = TestBed.createComponent(HouseFooterComponent);
     fixture.detectChanges();
     const text = fixture.nativeElement.textContent ?? '';
     expect(text).toContain('Peluquería Estilo Norte');
-    expect(text).toContain('Promociones sujetas a las condiciones de cada cupón.');
+    expect(text).toContain('✂️');
   });
 
-  it('renders one link per configured network, none for empty/unsafe ones', async () => {
+  it('renders no redes links, address chip or pagina.pie (removed from the footer)', async () => {
     await setup();
     const fixture = TestBed.createComponent(HouseFooterComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    const links = el.querySelectorAll('a[href]');
-    // whatsapp + instagram + facebook + tiktok (web is empty → skipped)
-    expect(links.length).toBe(4);
-    expect([...links].map((a) => a.getAttribute('href'))).toContain(
-      'https://wa.me/51000000000',
-    );
-    // No link for the empty `web` value
-    expect([...links].map((a) => a.getAttribute('href'))).not.toContain('');
-  });
-
-  it('renders the address chip', async () => {
-    await setup();
-    const fixture = TestBed.createComponent(HouseFooterComponent);
-    fixture.detectChanges();
-    const text = fixture.nativeElement.textContent ?? '';
-    expect(text).toContain('📮 Av. Los Pinos 123');
+    expect(el.querySelectorAll('a[href]')).toHaveLength(0);
+    const text = el.textContent ?? '';
+    expect(text).not.toContain('Promociones sujetas a las condiciones de cada cupón.');
+    expect(text).not.toContain('📮');
   });
 });
