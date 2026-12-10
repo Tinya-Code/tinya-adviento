@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject } from '@angular/core';
 import { EffectsService } from './effects.service';
-import { SantaFxComponent } from '../effects/santa-fx';
+import { SantaAnimationComponent } from '../overlays/animations/santa-animation';
 
 /**
  * Effects overlay (port of `#efectos`): `fixed inset-0 pointer-events-none`,
@@ -13,7 +13,7 @@ import { SantaFxComponent } from '../effects/santa-fx';
 @Component({
   selector: 'app-effects-layer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SantaFxComponent],
+  imports: [SantaAnimationComponent],
   templateUrl: './effects-layer.html',
   styleUrl: './effects-layer.css',
   host: {

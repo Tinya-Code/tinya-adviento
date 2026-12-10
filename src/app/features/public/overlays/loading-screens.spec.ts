@@ -4,7 +4,6 @@ import { CAMPAIGN_API } from '../../../core/tokens';
 import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
 import { ANIMACIONES } from '../../../domain/campaign.constants';
 import { DecorationLayerComponent } from '../effects/decoration-layer';
-import { SantaFxComponent } from '../effects/santa-fx';
 import { EffectsService } from '../shell/effects.service';
 import { LoadingOverlayComponent } from './loading-overlay/loading-overlay';
 import { LoadingScreenService } from './loading-screen.service';
@@ -114,15 +113,6 @@ describe('LoadingScreens & Atmosphere (Fase C + Pulido)', () => {
     expect(serviceDay.visible()).toBe(false);
     serviceDay.open();
     expect(serviceDay.visible()).toBe(true);
-  });
-
-  it('SantaFxComponent renders SantaAnimationComponent with custom phrase', () => {
-    TestBed.configureTestingModule({ imports: [SantaFxComponent] });
-    const fixture = TestBed.createComponent(SantaFxComponent);
-    fixture.componentRef.setInput('phrase', '¡Cupón listo!');
-    fixture.detectChanges();
-
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('¡Cupón listo!');
   });
 
   it('DecorationLayerComponent speeds up garland bulbs when fiestaActive is true', () => {

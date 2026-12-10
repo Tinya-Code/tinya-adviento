@@ -37,7 +37,7 @@ Branch `feat/migracion-angular` (no push) · delivery **stacked to main** · run
 
 - [x] T6 · S1 · inline · Switch the advent seed to `unlockMode: 'fecha'` and adjust the tests that
       pinned `'todo'`/opened future days (`campaign.store.spec:41`, `calendar.store.spec:90`).
-- [ ] T7 · S2 · inline · Delete `santa-fx`, render `SantaAnimationComponent` from `effects-layer`,
+- [x] T7 · S2 · inline · Delete `santa-fx`, render `SantaAnimationComponent` from `effects-layer`,
       drop the forwarding test from `loading-screens.spec.ts`.
 - [ ] T8 · S3 · inline · `git mv` the five public pages plus `public-layout` to
       `src/app/pages/`, rewrite imports/routes/seam specs, verify with `tsc` + full suite + build.
@@ -63,3 +63,10 @@ Branch `feat/migracion-angular` (no push) · delivery **stacked to main** · run
   semilla) y `campaign.store.spec` espera `'fecha'`. `mock-campaign.seed.ts` no se toca (archivo
   del usuario, sin importadores — queda documentada la divergencia: el JSON servido manda).
   Verificación: `ng test` 246/246 ✅, `tsc` ✅, `ng build` ✅.
+
+- **L4** (T7, S2): sin RED nueva — es refactor puro (borrar un componente-cascarón); la
+  cobertura de la frase vive en `effects-layer.spec` ("renders Santa at its fixed screen
+  position" assertea que el texto llega al DOM). `effects-layer` importa y renderiza
+  `SantaAnimationComponent` directo (`[globo]`); borrados `santa-fx.ts`/`santa-fx.html`;
+  eliminado el test de reenvío de `loading-screens.spec` y su import. Verificación: `ng test`
+  245/245 ✅ (246 − 1), `tsc` ✅, `ng build` ✅.

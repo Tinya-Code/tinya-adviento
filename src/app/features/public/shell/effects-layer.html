@@ -21,7 +21,7 @@
     </div>
   } @else if (e.kind === 'santa') {
     <div class="fx-santa" (animationend)="finishOwn($event, e.id)">
-      <app-santa-fx [phrase]="e.texto ?? '¡Jo, jo, jo!'" />
+      <app-santa-animation [globo]="e.texto ?? '¡Jo, jo, jo!'" />
     </div>
   }
 }
