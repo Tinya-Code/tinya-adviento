@@ -1,0 +1,26 @@
+[
+  {
+    "id": "user-cliente-1",
+    "email": "cliente@tinya.test",
+    "password": "Cliente2026!",
+    "name": "Cliente Demo",
+    "role": "usuario",
+    "tenantId": "tenant-estilo-norte"
+  },
+  {
+    "id": "user-admin-1",
+    "email": "admin@tinya.test",
+    "password": "Admin2026!",
+    "name": "Dueño Estilo Norte",
+    "role": "admin",
+    "tenantId": "tenant-estilo-norte"
+  },
+  {
+    "id": "user-super-1",
+    "email": "super@tinya.test",
+    "password": "Super2026!",
+    "name": "Superadmin Dev",
+    "role": "superadmin",
+    "tenantId": "tenant-root"
+  }
+]

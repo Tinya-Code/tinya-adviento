@@ -18,7 +18,8 @@ import {
 import { contentOf } from '../../domain/campaign-rules';
 import { benefitLabel } from '../../domain/benefit';
 import { dayDate, parseIsoDate, todayInLima } from '../../domain/dates';
-import { CAMPAIGN_SEED } from './mock-campaign.seed';
+import { AVIENTO_CONFIG } from './mock-campaigns';
+import couponsSeed from './json/coupons.json';
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -49,8 +50,13 @@ export class MockCouponApi implements CouponApi {
   private readonly issued = new Map<string, string>();
   private readonly config: CampaignConfig;
 
-  constructor(config: CampaignConfig = CAMPAIGN_SEED) {
+  constructor(config: CampaignConfig = AVIENTO_CONFIG) {
     this.config = config;
+    // Coupons already persisted in `json/coupons.json` (`GET /coupons`).
+    for (const cupon of couponsSeed as unknown as Coupon[]) {
+      this.coupons.set(cupon.code, cupon);
+      this.issued.set(`${cupon.campaignId}:${cupon.day}`, cupon.code);
+    }
   }
 
   async issue(campaignId: string, day: number): Promise<Coupon> {

@@ -8,29 +8,29 @@ import {
 } from '../../domain/contracts';
 import type { CampaignConfig } from '../../domain/campaign.types';
 import { MockCouponApi } from './mock-coupon-api';
-import { CAMPAIGN_SEED } from './mock-campaign.seed';
+import { AVIENTO_CONFIG } from './mock-campaigns';
 
 const CAMPAIGN_ID = 'mock-campaign';
 
 function configConVencePasado(): CampaignConfig {
   return {
-    ...CAMPAIGN_SEED,
-    canje: { ...CAMPAIGN_SEED.canje, vence: '2020-01-01' },
+    ...AVIENTO_CONFIG,
+    canje: { ...AVIENTO_CONFIG.canje, vence: '2020-01-01' },
   };
 }
 
 function configConVenceEnDia(): CampaignConfig {
   return {
-    ...CAMPAIGN_SEED,
-    canje: { ...CAMPAIGN_SEED.canje, vence: '2020-01-01' },
-    dias: { ...CAMPAIGN_SEED.dias, 1: { ...CAMPAIGN_SEED.dias[1], vence: '2026-12-31' } },
+    ...AVIENTO_CONFIG,
+    canje: { ...AVIENTO_CONFIG.canje, vence: '2020-01-01' },
+    dias: { ...AVIENTO_CONFIG.dias, 1: { ...AVIENTO_CONFIG.dias[1], vence: '2026-12-31' } },
   };
 }
 
 function configSinVigencia(): CampaignConfig {
   return {
-    ...CAMPAIGN_SEED,
-    canje: { ...CAMPAIGN_SEED.canje, vence: '' },
+    ...AVIENTO_CONFIG,
+    canje: { ...AVIENTO_CONFIG.canje, vence: '' },
   };
 }
 
@@ -47,8 +47,8 @@ describe('MockCouponApi.issue', () => {
 
   it('usa el prefijo del negocio sanitizado y día con dos dígitos', async () => {
     const api = new MockCouponApi({
-      ...CAMPAIGN_SEED,
-      negocio: { ...CAMPAIGN_SEED.negocio, prefijo: 'en-' },
+      ...AVIENTO_CONFIG,
+      negocio: { ...AVIENTO_CONFIG.negocio, prefijo: 'en-' },
     });
     const cupón = await api.issue(CAMPAIGN_ID, 4);
     expect(cupón.code).toMatch(/^EN-04-/);
@@ -182,5 +182,13 @@ describe('MockCouponApi.listMine', () => {
   it('una campaña sin cupones devuelve lista vacía', async () => {
     const api = new MockCouponApi();
     expect(await api.listMine('otra-campaña')).toEqual([]);
+  });
+
+  it('serves the coupons persisted in json/coupons.json', async () => {
+    const api = new MockCouponApi();
+    const lista = await api.listMine('campaign-estacion-cafe');
+    expect(lista.map((c) => c.code)).toEqual(['CE-01-DEMO-ALFA1', 'CE-03-DEMO-BETA2', 'CE-05-DEMO-GAMA3']);
+    expect(lista[0].status).toBe('issued');
+    expect(lista[2].status).toBe('redeemed');
   });
 });

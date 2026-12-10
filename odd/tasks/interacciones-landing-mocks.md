@@ -48,6 +48,19 @@ Branch `feat/migracion-angular` (no push) · delivery **stacked to main** · run
   will serve (same field names as the domain DTOs, documented endpoint mapping); the TS mock
   services load and serve those JSON files instead of inline seeds; `ng test`, `tsc`, `ng build`
   green.
+- **S5 — Gutted footer cleanup.** Anchor (verbatim): *"el tema de footer yo lo modifique cosas
+  como redes y demas que no estan en el html eliminalos no son necesairo cosas como los svg que
+  ya no estan siendo utlizado borralos"*. Acceptance: `HouseFooterComponent` keeps only what the
+  user's template renders (the business sign); the spec expectations for the removed sections
+  (`pagina.pie`, redes links, address chip) are deleted, not made to pass; unused SVG/decor code
+  (`carambanosPath`) and the components orphaned by the edit (`chimney`, `snowman`,
+  `social-wall` — referenced only by the footer) are removed with their specs; no unused-import
+  warnings; `ng test`, `tsc`, `ng build` green.
+- **S6 — Santa renders in front.** Anchor (verbatim): *"el papanoel que aparece al precionar o al
+  abiir un cupon debe de estar con fixed prpo que veo que aparece muy atras"*. Acceptance: when a
+  coupon opens and the Santa effect plays, Santa renders **in front of** the modal/content (fixed
+  stacking position above it), never behind it; existing effect behaviour (position, fade,
+  reduced-motion) stays; regression test pins the stacking; `ng test`, `tsc`, `ng build` green.
 
 ### Assumptions (flagged, not user-confirmed)
 
@@ -69,9 +82,16 @@ Branch `feat/migracion-angular` (no push) · delivery **stacked to main** · run
 - [x] T2 · S2 · inline · Add `LandingConfig` (domain type + local data object), rewire
       `LandingPageComponent` off `CampaignStore.config()` for its content, drop the landing's
       campaign-load-for-content, keep guard/login/header behaviour, update landing specs.
-- [ ] T3 · S3,S4 · inline · Create `src/app/data/mocks/json/` with per-resource REST-shaped
+- [x] T3 · S3,S4 · inline · Create `src/app/data/mocks/json/` with per-resource REST-shaped
       JSON (≥2 campaign configs by slug, coupons, auth), rewrite the mock services to serve them,
       review/extend `CampaignConfig` for the admin surface, update mock specs.
+- [ ] T4 · S5 · inline · Gutted footer cleanup: drop the obsolete spec expectations (pie, redes,
+      address chip) the user's template no longer renders, remove `carambanosPath` and the
+      orphaned `chimney`/`snowman`/`social-wall` components (only referenced by the footer) with
+      their specs, keep the business sign.
+- [ ] T5 · S6 · inline · Santa must render in front when a coupon opens: give the Santa effect a
+      `fixed` stacking position above the modal/content layer (it currently appears behind),
+      with a regression test.
 
 ## Log
 
@@ -130,3 +150,28 @@ Branch `feat/migracion-angular` (no push) · delivery **stacked to main** · run
   `LoadingScreenService` (pertenece al flujo de login, no al contenido de la portada).
   Verificación: `ng test` 247/247 ✅ (1 test nuevo), `tsc --noEmit` ✅,
   `ng build --configuration development` ✅.
+- **L6** (T3 completado — mocks en JSON por recurso) RED: `TS2307` ×5 (`./mock-campaigns` y los
+  4 JSON no existían). GREEN: `resolveJsonModule: true` en `tsconfig.json`;
+  `src/app/data/mocks/json/` con `README.md` (mapeo endpoint→archivo documentado),
+  `campaigns/aviento.json` (generado desde el seed vigente con esbuild → transcripción exacta,
+  incluye el cambio `tipo: 'mosaico'`), `campaigns/estacion-cafe.json` (2ª campaña completa:
+  Café Estación, grid `arbol`, tema polar, `unlockMode: 'fecha'`, 12 días propios),
+  `coupons.json` (3 cupones ya emitidos de `campaign-estacion-cafe`, uno canjeado) y
+  `auth/users.json`; loader `mock-campaigns.ts` (`CAMPAIGNS`, `MOCK_SLUG`, `AVIENTO_CONFIG` —
+  cast único en la frontera porque los módulos JSON amplían literales). Servicios:
+  `MockCampaignApi` sirve todos los slugs del mapa (los overrides del constructor parchean solo
+  aviento, como antes), `MockCouponApi` usa `AVIENTO_CONFIG` por defecto y siembra sus mapas
+  desde `coupons.json`, `mock-auth.seed.ts` re-exporta `users.json` (consumidores intactos).
+  Revisión S3: la superficie del admin (`CONTROLES`, spec :505-557) está toda representable en
+  `CampaignConfig` — rutas `intro/redes/contacto/calendario/diseno/colores/negocio/pagina/nieve/canje`
+  presentes; las eliminaciones deliberadas (`fechaSimulada`→`unlockMode`, `canje.pin/secreto`)
+  ya estaban documentadas en el tipo → sin extensión necesaria. `mock-campaign.seed.ts` quedó
+  con **cero importadores** (archivo tuyo, no se toca). Tests nuevos: `mock-campaign-api.spec` (4),
+  `mocks-json.spec` (3), +1 en `mock-coupon-api.spec`; el spec de cupones migró
+  `CAMPAIGN_SEED`→`AVIENTO_CONFIG`. Verificación: focales 27/27 ✅, `tsc` ✅, `ng build` ✅;
+  suite 252/255 — los 3 fallos son `house-footer.spec` contra tu edición en curso del footer (L7).
+- **L7** (footer, verbatim) "continua pero el tema de footer yo lo modifique cosas como redes y
+  demas que no estan en el html eliminalos no son necesairo cosas como los svg que ya no estan
+  siendo utlizado borralos"
+- **L8** (Santa, verbatim) "ademas el papanoel que aparece al precionar o al abiir un cupon debe
+  de estar con fixed prpo que veo que aparece muy atras"

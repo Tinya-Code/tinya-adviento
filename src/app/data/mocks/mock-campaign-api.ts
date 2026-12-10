@@ -1,6 +1,6 @@
 import type { Campaign, CampaignConfig } from '../../domain/campaign.types';
 import { CampaignNotFoundError, type CampaignApi } from '../../domain/contracts';
-import { CAMPAIGN_SEED, MOCK_SLUG } from './mock-campaign.seed';
+import { CAMPAIGNS, MOCK_SLUG } from './mock-campaigns';
 
 /** Recursive partial patch used to build test/dev variants of the seed. */
 export type DeepPartial<T> = {
@@ -26,26 +26,30 @@ function mergeConfig<T>(base: T, patch: DeepPartial<T>): T {
 /**
  * In-memory campaign source used while the API does not exist yet.
  *
- * It implements the same `CampaignApi` contract as the REST client, keeps the
- * opened days in memory (no localStorage) and serves a single campaign
- * (`/c/aviento`).
+ * Implements the same `CampaignApi` contract as the REST client and serves
+ * every campaign in `json/campaigns/<slug>.json` (multiple businesses, each
+ * with its own grid and days), keeping opened days in memory (no localStorage).
+ * Constructor overrides patch only the default `aviento` campaign, which the
+ * dev tests load.
  */
 export class MockCampaignApi implements CampaignApi {
   private readonly openedDays = new Map<string, Set<number>>();
-  private readonly config: CampaignConfig;
+  private readonly campaigns: Record<string, Campaign>;
 
   constructor(overrides?: DeepPartial<CampaignConfig>) {
-    this.config = overrides ? mergeConfig(CAMPAIGN_SEED, overrides) : CAMPAIGN_SEED;
+    const base = CAMPAIGNS[MOCK_SLUG];
+    this.campaigns = {
+      ...CAMPAIGNS,
+      [MOCK_SLUG]: overrides ? { ...base, config: mergeConfig(base.config, overrides) } : base,
+    };
   }
 
   async getBySlug(slug: string): Promise<Campaign> {
-    if (slug !== MOCK_SLUG) throw new CampaignNotFoundError(slug);
+    const campaign = this.campaigns[slug];
+    if (!campaign) throw new CampaignNotFoundError(slug);
     return {
-      id: 'mock-campaign',
-      slug,
-      status: 'live',
-      config: this.config,
-      openedDays: this.listOpened('mock-campaign'),
+      ...campaign,
+      openedDays: this.listOpened(campaign.id, campaign.openedDays),
     };
   }
 
@@ -56,7 +60,7 @@ export class MockCampaignApi implements CampaignApi {
     return this.listOpened(campaignId);
   }
 
-  private listOpened(campaignId: string): number[] {
-    return [...(this.openedDays.get(campaignId) ?? [])].sort((a, b) => a - b);
+  private listOpened(campaignId: string, seeded: readonly number[] = []): number[] {
+    return [...new Set([...seeded, ...(this.openedDays.get(campaignId) ?? [])])].sort((a, b) => a - b);
   }
 }

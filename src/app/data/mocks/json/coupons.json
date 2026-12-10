@@ -1,0 +1,36 @@
+[
+  {
+    "code": "CE-01-DEMO-ALFA1",
+    "campaignId": "campaign-estacion-cafe",
+    "day": 1,
+    "status": "issued",
+    "validFrom": "2026-12-01",
+    "validUntil": "2026-12-31",
+    "titulo": "Café de olla",
+    "beneficio": "2x1",
+    "condiciones": "Solo para llevar."
+  },
+  {
+    "code": "CE-03-DEMO-BETA2",
+    "campaignId": "campaign-estacion-cafe",
+    "day": 3,
+    "status": "issued",
+    "validFrom": "2026-12-03",
+    "validUntil": "2026-12-31",
+    "titulo": "Brownie de la casa",
+    "beneficio": "20% OFF",
+    "condiciones": "No acumulable con otras promociones."
+  },
+  {
+    "code": "CE-05-DEMO-GAMA3",
+    "campaignId": "campaign-estacion-cafe",
+    "day": 5,
+    "status": "redeemed",
+    "validFrom": "2026-12-05",
+    "validUntil": "2026-12-31",
+    "titulo": "Baguette gratis",
+    "beneficio": "GRATIS",
+    "condiciones": "Complementa cualquier café caliente.",
+    "redeemedAt": "2026-12-06T15:30:00.000Z"
+  }
+]
