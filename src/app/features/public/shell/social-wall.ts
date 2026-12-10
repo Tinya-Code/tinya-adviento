@@ -1,6 +1,7 @@
 import { Component, inject, computed } from '@angular/core';
 import { CampaignStore } from '../../../core/state/campaign.store';
 import { safeUrl } from '../../../domain/url';
+import { EffectsService, centroDe, prefersReducedMotion } from './effects.service';
 import type { SocialConfig } from '../../../domain/campaign.types';
 
 /**
@@ -10,8 +11,9 @@ import type { SocialConfig } from '../../../domain/campaign.types';
  * One link per configured network in `config.redes` (whatsapp → `https://wa.me/<n>`,
  * the rest via `safeUrl`), skipping empty/unsafe values. Contact chips for
  * `negocio.direccion`, `contacto.telefono`, `contacto.horario`, plus a `Cómo llegar`
- * link only when `contacto.mapa` is a safe URL. Presentational only: reads
- * `CampaignStore` signals, never writes.
+ * link only when `contacto.mapa` is a safe URL. Tapping a network swings its
+ * light and throws candy confetti (port of the `red` branch of `Casa.iniciar`).
+ * Reads `CampaignStore` signals, never writes.
  */
 @Component({
   selector: 'app-social-wall',
@@ -46,6 +48,29 @@ export class SocialWallComponent {
 
   /** `Cómo llegar` link when `contacto.mapa` is a safe URL. */
   readonly mapaUrl = computed(() => safeUrl(this.contacto()?.mapa ?? ''));
+
+  private readonly effects = inject(EffectsService);
+
+  /** Port of the `red` branch of `Casa.iniciar`: swing the light, throw candy. */
+  protected tocar(event: Event): void {
+    const el = event.currentTarget as Element | null;
+    const { x, y } = centroDe(el);
+
+    if (!prefersReducedMotion()) {
+      el?.animate?.(
+        [
+          { transform: 'rotate(0)' },
+          { transform: 'rotate(-25deg)' },
+          { transform: 'rotate(20deg)' },
+          { transform: 'rotate(-8deg)' },
+          { transform: 'rotate(0)' },
+        ],
+        { duration: 700 },
+      );
+    }
+
+    this.effects.confeti(x, y, ['🍬', '🍫', '⭐'], 10);
+  }
 }
 
 const waUrl = (value: string): string => {

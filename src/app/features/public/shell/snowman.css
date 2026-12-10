@@ -1,5 +1,6 @@
 /* Snowman (port of `doc/calendario-adviento-v2.html` lines 176-187).
-   Static SVG figure with a swaying arm and hat; it captures no pointer events.
+   SVG figure with a swaying arm and hat; the host is the `#muneco` button of
+   the prototype, so it takes the pointer and the keyboard focus ring.
    Inert under `prefers-reduced-motion` (global rule kills animations). */
 :host {
   position: absolute;

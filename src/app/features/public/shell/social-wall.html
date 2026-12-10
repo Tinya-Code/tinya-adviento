@@ -8,7 +8,8 @@
             [href]="link.url"
             target="_blank"
             rel="noopener"
-            class="relative flex flex-col items-center gap-0.5 text-[11px] font-bold text-white no-underline"
+            (click)="tocar($event)"
+            class="relative flex origin-top flex-col items-center gap-0.5 text-[11px] font-bold text-white no-underline"
           >
             <i class="hilo block h-3 w-px bg-white/60"></i>
             <svg

@@ -1,6 +1,7 @@
 /* Chimney (port of `doc/calendario-adviento-v2.html` lines 137-145).
-   Brick stack with wick, flame and three staggered smoke puffs; it captures no
-   pointer events. Inert under `prefers-reduced-motion` (global rule kills
+   Brick stack with wick, flame and three staggered smoke puffs; it is the
+   `#chimenea-click` button of the prototype, so it takes the pointer and the
+   keyboard focus ring. Inert under `prefers-reduced-motion` (global rule kills
    animations). */
 :host {
   position: absolute;
@@ -12,6 +13,7 @@
   background-image: linear-gradient(rgba(0, 0, 0, 0.28) 2px, transparent 2px),
     linear-gradient(90deg, rgba(0, 0, 0, 0.28) 2px, transparent 2px);
   background-size: 100% 10px, 16px 100%;
+  cursor: pointer;
 }
 .wick {
   position: absolute;

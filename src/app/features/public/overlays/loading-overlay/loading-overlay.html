@@ -10,7 +10,7 @@
     @if (santa()) {
       <app-santa-animation [globo]="service.globo()" />
     } @else {
-      <div class="escena aspect-square w-[min(52vw,200px,28vh)]">
+      <div class="escena aspect-square w-[min(52vw,200px,28vh)]" aria-hidden="true">
         @switch (animacion()) {
           @case ('avion') {
             <app-avion-animation />

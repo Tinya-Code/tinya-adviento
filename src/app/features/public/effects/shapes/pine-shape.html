@@ -1,14 +1,20 @@
 <svg
   viewBox="0 0 200 140"
+  data-shape="rama"
   [class]="
-    'absolute top-[-1%] w-[clamp(110px,19vw,250px)] overflow-visible ' +
+    'pointer-events-auto cursor-pointer absolute top-[-1%] w-[clamp(110px,19vw,250px)] overflow-visible ' +
     (side() === 'left' ? 'left-[-1%]' : 'right-[-1%] -scale-x-100')
   "
 >
   <path d="M0 6Q100 20 195 120" stroke="#2b6b45" stroke-width="3" fill="none" />
-  <ellipse cx="45" cy="18" rx="24" ry="6.5" transform="rotate(68 45 18)" fill="#2f8f5b" />
-  <ellipse cx="75" cy="30" rx="22" ry="6.5" transform="rotate(-48 75 30)" fill="#1f6b45" />
-  <ellipse cx="105" cy="48" rx="20" ry="6.5" transform="rotate(75 105 48)" fill="#2f8f5b" />
-  <ellipse cx="135" cy="70" rx="18" ry="6.5" transform="rotate(-40 135 70)" fill="#1f6b45" />
-  <ellipse cx="165" cy="94" rx="15" ry="6.5" transform="rotate(80 165 94)" fill="#2f8f5b" />
+  @for (needle of needles; track $index) {
+    <ellipse
+      [attr.cx]="needle.cx"
+      [attr.cy]="needle.cy"
+      [attr.rx]="needle.rx"
+      [attr.ry]="needle.ry"
+      [attr.transform]="needle.transform"
+      [attr.fill]="needle.fill"
+    />
+  }
 </svg>

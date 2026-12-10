@@ -8,12 +8,13 @@
   <path [attr.d]="garlandPath()" fill="none" stroke="#e8d9b0" stroke-opacity="0.55" stroke-width="1.3" />
   @for (b of garlandBulbs(); track b.x) {
     <ellipse
+      data-bulbo
       [attr.cx]="b.x"
       [attr.cy]="b.y"
       rx="3.2"
       ry="4.6"
       [attr.fill]="b.color"
-      class="animate-luz"
+      class="animate-luz pointer-events-auto cursor-pointer"
       [style.animation-delay]="b.delay"
       [style.animation-duration]="effects.fiestaMode() ? '0.25s' : null"
       style="filter: drop-shadow(0 0 4px #f2c14e)"

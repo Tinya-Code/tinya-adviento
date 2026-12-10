@@ -9,6 +9,7 @@ import { OrnamentLeftShapeComponent } from './shapes/ornament-left-shape';
 import { OrnamentRightShapeComponent } from './shapes/ornament-right-shape';
 import { PineShapeComponent } from './shapes/pine-shape';
 import { StockingShapeComponent } from './shapes/stocking-shape';
+import { SHAPE_REACTIONS, reaccionar, type ShapeId } from './shapes/shape-reaction';
 
 const BULB_COLORS = ['#f2c14e', '#ff7a7a', '#8be8ad', '#8fd3ff'] as const;
 
@@ -44,9 +45,15 @@ const GARLAND = buildGarlandPath();
  * Festive corner & top-garland SVG decoration layer (port of `Deco.capa()` in
  * `doc/calendario-adviento-v2.html`).
  *
- * Purely presentational: the whole layer is `pointer-events-none` and no child
- * re-enables pointer events, so ornaments and bulbs never capture a click. The
- * garland only reacts to `EffectsService.fiestaMode()`, driven by day openings.
+ * The layer itself stays `pointer-events-none`; every tappable shape and every
+ * garland bulb re-enables pointer events with `pointer-events-auto` and carries
+ * a `data-shape`/`data-bulbo` hook, so this single delegated listener plays the
+ * reaction of whichever one was tapped — the shape table lives in
+ * `shape-reaction.ts`.
+ *
+ * Nothing here is focusable (the layer is `aria-hidden` and no child takes
+ * `tabindex`), so hiding it from assistive tech stays correct: the footer
+ * interactions own the keyboard path.
  *
  * The inline SVGs were split into standalone shape components under
  * `features/public/effects/shapes/`.
@@ -73,4 +80,22 @@ export class DecorationLayerComponent {
   readonly santa = input(false);
   protected readonly garlandPath = GARLAND.path;
   protected readonly garlandBulbs = GARLAND.bulbs;
+
+  /**
+   * One delegated click listener for the whole layer (port of `Deco.capa`):
+   * a bulb starts the party, any other tapped shape plays its reaction.
+   */
+  protected tocar(event: Event): void {
+    const target = event.target instanceof Element ? event.target : null;
+
+    if (target?.closest('[data-bulbo]')) {
+      this.effects.fiesta();
+      this.effects.aviso('💡 ¡Modo fiesta!');
+      return;
+    }
+
+    const forma = target?.closest('[data-shape]') ?? null;
+    const id = forma?.getAttribute('data-shape') as ShapeId | null;
+    if (id && SHAPE_REACTIONS[id]) reaccionar(id, forma, this.effects);
+  }
 }

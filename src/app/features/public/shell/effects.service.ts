@@ -27,6 +27,25 @@ export interface EffectRequest {
 const REDUCED_MEDIA = '(prefers-reduced-motion: reduce)';
 
 /**
+ * True when the user asked for reduced motion. Safe where `matchMedia` does not
+ * exist (jsdom): there the answer is `false`, so effects stay active.
+ */
+export function prefersReducedMotion(): boolean {
+  try {
+    return window.matchMedia(REDUCED_MEDIA).matches;
+  } catch {
+    return false;
+  }
+}
+
+/** Center of `el` in viewport coordinates, or the screen center without one. */
+export function centroDe(el: Element | null): { x: number; y: number } {
+  if (!el) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+/**
  * Day-opening effects (confetti, floating bubbles, Santa pass-through, fiesta
  * burst). Pushes effect requests into a signal; `EffectsLayerComponent` renders
  * them and releases timers/animation frames on destroy. Inert under
@@ -54,7 +73,7 @@ export class EffectsService {
     } catch {
       /* matchMedia unavailable (e.g. jsdom): effects stay active */
     }
-    this.reduced = media?.matches ?? false;
+    this.reduced = prefersReducedMotion();
 
     const onChange = () => {
       this.reduced = media?.matches ?? false;

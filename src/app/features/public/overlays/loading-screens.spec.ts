@@ -142,32 +142,6 @@ describe('LoadingScreens & Atmosphere (Fase C + Pulido)', () => {
     expect(bulb.style.animationDuration).toBe('0.25s');
   });
 
-  it('ornaments and garland bulbs are inert: clicking them pushes no effect', () => {
-    TestBed.configureTestingModule({
-      imports: [DecorationLayerComponent],
-      providers: [EffectsService],
-    });
-    const effects = TestBed.inject(EffectsService);
-    const fixture = TestBed.createComponent(DecorationLayerComponent);
-    fixture.detectChanges();
-    const root = fixture.nativeElement as HTMLElement;
-
-    // Control: effects are live here, so a flat count after the clicks is meaningful.
-    effects.aviso('probe');
-    fixture.detectChanges();
-    const baseline = effects.effects().length;
-    expect(baseline).toBe(1);
-
-    root.querySelectorAll('svg, ellipse').forEach((el) =>
-      el.dispatchEvent(new MouseEvent('click', { bubbles: true })),
-    );
-    fixture.detectChanges();
-
-    expect(effects.effects().length).toBe(baseline);
-    expect(root.querySelectorAll('[class*="cursor-pointer"]').length).toBe(0);
-    expect(root.querySelectorAll('[class*="pointer-events-auto"]').length).toBe(0);
-  });
-
   it('keeps the prototype white dots on the bottom-right gift and the stocking', () => {
     TestBed.configureTestingModule({
       imports: [DecorationLayerComponent],
@@ -205,6 +179,20 @@ describe('LoadingScreens & Atmosphere (Fase C + Pulido)', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelectorAll('.escena').length).toBe(0);
+  });
+
+  it('hides the intro scene from assistive tech, like the prototype', async () => {
+    await setup('arbol');
+    const service = TestBed.inject(LoadingScreenService);
+    const fixture = TestBed.createComponent(LoadingOverlayComponent);
+    service.open();
+    fixture.detectChanges();
+
+    const escena = fixture.nativeElement.querySelector('.escena') as HTMLElement;
+    expect(escena.getAttribute('aria-hidden')).toBe('true');
+    // The animations carry no role/aria of their own: the scene wrapper owns it.
+    expect(escena.querySelector('svg[role="img"]')).toBeNull();
+    expect(escena.querySelector('svg[aria-hidden="true"]')).toBeNull();
   });
 
   it('arbol animation includes the star and both bottom gifts from the prototype', async () => {

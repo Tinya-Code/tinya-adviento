@@ -1,4 +1,8 @@
-<div class="pointer-events-none absolute inset-0 z-1 overflow-hidden" aria-hidden="true">
+<div
+  class="pointer-events-none absolute inset-0 z-1 overflow-hidden"
+  aria-hidden="true"
+  (click)="tocar($event)"
+>
   <!-- Top-left and top-right hanging light garlands -->
   @for (side of ['left', 'right']; track side) {
     <app-garland-shape
