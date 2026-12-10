@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { CampaignStore } from '../../core/state/campaign.store';
-import { CalendarStore } from '../../core/state/calendar.store';
-import { CAMPAIGN_API } from '../../core/tokens';
-import { MockCampaignApi } from '../../data/mocks/mock-campaign-api';
+import { CampaignStore } from '../core/state/campaign.store';
+import { CalendarStore } from '../core/state/calendar.store';
+import { CAMPAIGN_API } from '../core/tokens';
+import { MockCampaignApi } from '../data/mocks/mock-campaign-api';
 import { PublicLayoutComponent } from './public-layout';
 
 describe('PublicLayoutComponent', () => {

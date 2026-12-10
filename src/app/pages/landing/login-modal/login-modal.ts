@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthOrchestratorService } from '../../../../core/orchestrators/auth-orchestrator.service';
-import { MOCK_AUTH_USERS, type MockUserRecord } from '../../../../data/mocks/mock-auth.seed';
-import { UiBadgeComponent, UiButtonComponent } from '../../../../shared/ui/atoms';
-import { UiModalShellComponent } from '../../../../shared/ui/molecules';
-import { LoadingScreenService } from '../../overlays/loading-screen.service';
-import { environment } from '../../../../../environments/environment';
+import { AuthOrchestratorService } from '../../../core/orchestrators/auth-orchestrator.service';
+import { MOCK_AUTH_USERS, type MockUserRecord } from '../../../data/mocks/mock-auth.seed';
+import { UiBadgeComponent, UiButtonComponent } from '../../../shared/ui/atoms';
+import { UiModalShellComponent } from '../../../shared/ui/molecules';
+import { LoadingScreenService } from '../../../features/public/overlays/loading-screen.service';
+import { environment } from '../../../../environments/environment';
 
 /**
  * Login Modal opened from the landing header's "Ingresar" button.

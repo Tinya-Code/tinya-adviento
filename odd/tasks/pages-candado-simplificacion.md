@@ -39,7 +39,7 @@ Branch `feat/migracion-angular` (no push) · delivery **stacked to main** · run
       pinned `'todo'`/opened future days (`campaign.store.spec:41`, `calendar.store.spec:90`).
 - [x] T7 · S2 · inline · Delete `santa-fx`, render `SantaAnimationComponent` from `effects-layer`,
       drop the forwarding test from `loading-screens.spec.ts`.
-- [ ] T8 · S3 · inline · `git mv` the five public pages plus `public-layout` to
+- [x] T8 · S3 · inline · `git mv` the five public pages plus `public-layout` to
       `src/app/pages/`, rewrite imports/routes/seam specs, verify with `tsc` + full suite + build.
 
 ## Log
@@ -70,3 +70,19 @@ Branch `feat/migracion-angular` (no push) · delivery **stacked to main** · run
   `SantaAnimationComponent` directo (`[globo]`); borrados `santa-fx.ts`/`santa-fx.html`;
   eliminado el test de reenvío de `loading-screens.spec` y su import. Verificación: `ng test`
   245/245 ✅ (246 − 1), `tsc` ✅, `ng build` ✅.
+
+- **L5** (T8, S3): `git mv` de `landing/`, `calendar/`, `wallet/`, `cashier/`, `closed/` y
+  `public-layout.*` a `src/app/pages/` (54 archivos). Codemod de imports (26 archivos) que
+  resuelve cada relativo contra la ubicación vieja y lo reexpresa desde la nueva; además
+  `app.routes.ts` (6 lazy imports → `./pages/...`), `content/cupon.ts`, `fase3-seam.spec.ts` y 3
+  specs que leen templates con `fs.readFileSync` (rutas string). `features/public/` queda solo con
+  bloques compartidos: `shell`, `effects`, `content`, `overlays`, `shared` + los seam specs.
+  Nota: el primer intento de codemod pasó 3 veces y reescribió imports ya correctos → se revirtió
+  con `git checkout HEAD -- src/app` (preservando `campaign-header.html`, `house-footer.html` y
+  `mock-campaign.seed.ts` desde un scratch) y se reaplicó en un solo pasó. De paso se cerró el
+  commit T4 incompleto: `house-footer.html` (template podado) no había entrado en `d506264` →
+  `47898aa`. Verificación: `ng test` 245/245 ✅ (42 archivos), `tsc` ✅, `ng build` ✅.
+
+Árbol final: `src/app/{pages,features,core,data,domain,schemas,shared}`; `pages/` = componentes de
+ruta (`landing`, `calendar`, `wallet`, `cashier`, `closed`, `public-layout`); `features/public/`
+= bloques compartidos; `features/admin/` sin cambios.

@@ -1,9 +1,9 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import * as QRCode from 'qrcode';
-import type { Coupon } from '../../../domain/contracts';
-import { parseIsoDate, todayInLima, formatDayMonth } from '../../../domain/dates';
-import { CampaignStore } from '../../../core/state/campaign.store';
-import { DaysLeftPipe } from '../../../shared/pipes/days-left.pipe';
+import type { Coupon } from '../../domain/contracts';
+import { parseIsoDate, todayInLima, formatDayMonth } from '../../domain/dates';
+import { CampaignStore } from '../../core/state/campaign.store';
+import { DaysLeftPipe } from '../../shared/pipes/days-left.pipe';
 
 /**
  * Port of `tpl-cupon` + `CONTENIDOS.cupon` render logic.

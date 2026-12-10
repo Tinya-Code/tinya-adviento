@@ -1,6 +1,6 @@
 import { NgStyle } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import type { CellState } from '../../../domain/campaign.types';
+import type { CellState } from '../../domain/campaign.types';
 import { cellEtiqueta } from './cell-shared';
 
 /**

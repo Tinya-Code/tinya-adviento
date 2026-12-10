@@ -1,14 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, ParamMap } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
-import { CampaignStore } from '../../../core/state/campaign.store';
-import { CAMPAIGN_API, COUPON_API } from '../../../core/tokens';
+import { CampaignStore } from '../../core/state/campaign.store';
+import { CAMPAIGN_API, COUPON_API } from '../../core/tokens';
 import {
   CouponNotFoundError,
   ForbiddenError,
   type Coupon,
   type CouponApi,
-} from '../../../domain/contracts';
+} from '../../domain/contracts';
 import { CouponViewComponent } from './coupon-view';
 
 class StubCouponApi implements CouponApi {

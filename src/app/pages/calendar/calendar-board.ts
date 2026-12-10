@@ -1,9 +1,9 @@
 import { Component, computed, inject } from '@angular/core';
-import { CalendarStore } from '../../../core/state/calendar.store';
-import { CampaignStore } from '../../../core/state/campaign.store';
-import { ModalService } from '../overlays/modal';
-import { EffectsService } from '../shell/effects.service';
-import { contentOf, isAvailable, cellColor, openOrder } from '../../../domain/campaign-rules';
+import { CalendarStore } from '../../core/state/calendar.store';
+import { CampaignStore } from '../../core/state/campaign.store';
+import { ModalService } from '../../features/public/overlays/modal';
+import { EffectsService } from '../../features/public/shell/effects.service';
+import { contentOf, isAvailable, cellColor, openOrder } from '../../domain/campaign-rules';
 import { ClassicGridComponent } from './classic-grid';
 import { MosaicGridComponent } from './grids/mosaic-grid';
 import { TreeGridComponent } from './grids/tree-grid';

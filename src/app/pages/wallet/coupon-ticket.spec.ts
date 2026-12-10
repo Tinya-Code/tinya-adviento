@@ -1,15 +1,15 @@
 import { TestBed } from '@angular/core/testing';
-import { CampaignStore } from '../../../core/state/campaign.store';
-import { CAMPAIGN_API } from '../../../core/tokens';
-import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
+import { CampaignStore } from '../../core/state/campaign.store';
+import { CAMPAIGN_API } from '../../core/tokens';
+import { MockCampaignApi } from '../../data/mocks/mock-campaign-api';
 import { CouponTicketComponent } from './coupon-ticket';
-import type { Coupon } from '../../../domain/contracts';
+import type { Coupon } from '../../domain/contracts';
 import * as fs from 'fs';
 import * as path from 'path';
 
 describe('CouponTicketComponent', () => {
   const template = fs.readFileSync(
-    path.join(process.cwd(), 'src/app/features/public/wallet/coupon-ticket.html'),
+    path.join(process.cwd(), 'src/app/pages/wallet/coupon-ticket.html'),
     'utf8',
   );
 

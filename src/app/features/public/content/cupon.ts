@@ -4,7 +4,7 @@ import { CampaignStore } from '../../../core/state/campaign.store';
 import { formatDayMonth, parseIsoDate } from '../../../domain/dates';
 import type { DayContent } from '../../../domain/campaign.types';
 import type { Coupon } from '../../../domain/contracts';
-import { CouponTicketComponent } from '../wallet/coupon-ticket';
+import { CouponTicketComponent } from '../../../pages/wallet/coupon-ticket';
 
 /**
  * Cupón del día (Fase 3): emite el cupón contra `COUPON_API` y, una vez

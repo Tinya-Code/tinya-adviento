@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
-import { CalendarStore } from '../../../../core/state/calendar.store';
-import { CampaignStore } from '../../../../core/state/campaign.store';
-import { openOrder } from '../../../../domain/campaign-rules';
-import { toGridPieceLayout } from '../../../../domain/grid-pieces';
-import { generarTetris } from '../../../../domain/random';
-import { elementWidth } from '../../../../shared/ui/utils/element-width';
+import { CalendarStore } from '../../../core/state/calendar.store';
+import { CampaignStore } from '../../../core/state/campaign.store';
+import { openOrder } from '../../../domain/campaign-rules';
+import { toGridPieceLayout } from '../../../domain/grid-pieces';
+import { generarTetris } from '../../../domain/random';
+import { elementWidth } from '../../../shared/ui/utils/element-width';
 import { ShapeCellComponent } from '../shape-cell';
 import { bindCalendarioDelegados } from '../cell-shared';
 

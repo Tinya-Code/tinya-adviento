@@ -1,18 +1,18 @@
 import { Component, DestroyRef, computed, effect, inject, resource } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterOutlet } from '@angular/router';
-import { CampaignStore } from '../../core/state/campaign.store';
-import { todayInLima } from '../../domain/dates';
-import { applyCampaignTheme } from './shared/campaign-theme';
-import { CampaignHeaderComponent } from './shell/campaign-header';
-import { HouseFooterComponent } from './shell/house-footer';
+import { CampaignStore } from '../core/state/campaign.store';
+import { todayInLima } from '../domain/dates';
+import { applyCampaignTheme } from '../features/public/shared/campaign-theme';
+import { CampaignHeaderComponent } from '../features/public/shell/campaign-header';
+import { HouseFooterComponent } from '../features/public/shell/house-footer';
 import { CalendarActionsComponent } from './calendar/calendar-actions';
-import { SnowComponent } from './shell/snow';
-import { GuirnaldaComponent } from './shell/guirnalda';
-import { DecorationLayerComponent } from './effects/decoration-layer';
-import { EffectsLayerComponent } from './shell/effects-layer';
-import { LoadingOverlayComponent } from './overlays/loading-overlay/loading-overlay';
-import { ModalComponent } from './overlays/modal';
+import { SnowComponent } from '../features/public/shell/snow';
+import { GuirnaldaComponent } from '../features/public/shell/guirnalda';
+import { DecorationLayerComponent } from '../features/public/effects/decoration-layer';
+import { EffectsLayerComponent } from '../features/public/shell/effects-layer';
+import { LoadingOverlayComponent } from '../features/public/overlays/loading-overlay/loading-overlay';
+import { ModalComponent } from '../features/public/overlays/modal';
 
 /**
  * Layout of every public campaign route (`/c/:slug/**`): snow, header, nav,

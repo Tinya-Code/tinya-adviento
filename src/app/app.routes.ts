@@ -27,7 +27,7 @@ export const routes: Routes = [
         path: '',
         pathMatch: 'full',
         loadComponent: () =>
-          import('./features/public/landing/landing-page/landing-page').then(
+          import('./pages/landing/landing-page/landing-page').then(
             (m) => m.LandingPageComponent,
           ),
       },
@@ -35,17 +35,17 @@ export const routes: Routes = [
         path: '',
         canActivate: [campaignLiveGuard, publicAuthGuard],
         loadComponent: () =>
-          import('./features/public/public-layout').then((m) => m.PublicLayoutComponent),
+          import('./pages/public-layout').then((m) => m.PublicLayoutComponent),
         children: [
           {
             path: 'calendario',
             loadComponent: () =>
-              import('./features/public/calendar/calendar-board').then((m) => m.CalendarBoardComponent),
+              import('./pages/calendar/calendar-board').then((m) => m.CalendarBoardComponent),
           },
           {
             path: 'cupones',
             loadComponent: () =>
-              import('./features/public/wallet/wallet').then((m) => m.WalletComponent),
+              import('./pages/wallet/wallet').then((m) => m.WalletComponent),
           },
         ],
       },
@@ -55,13 +55,13 @@ export const routes: Routes = [
   {
     path: 'v/:code',
     loadComponent: () =>
-      import('./features/public/cashier/coupon-view').then((m) => m.CouponViewComponent),
+      import('./pages/cashier/coupon-view').then((m) => m.CouponViewComponent),
   },
   // Closed-campaign landing (target of `campaignLiveGuard`).
   {
     path: 'cerrada',
     loadComponent: () =>
-      import('./features/public/closed/campaign-closed').then((m) => m.CampaignClosedComponent),
+      import('./pages/closed/campaign-closed').then((m) => m.CampaignClosedComponent),
   },
   {
     path: 'login',

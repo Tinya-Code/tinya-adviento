@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { CampaignStore } from '../../../core/state/campaign.store';
-import { CAMPAIGN_API } from '../../../core/tokens';
-import { COUPON_API } from '../../../core/tokens';
-import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
-import { ModalService } from '../overlays/modal';
+import { CampaignStore } from '../../core/state/campaign.store';
+import { CAMPAIGN_API } from '../../core/tokens';
+import { COUPON_API } from '../../core/tokens';
+import { MockCampaignApi } from '../../data/mocks/mock-campaign-api';
+import { ModalService } from '../../features/public/overlays/modal';
 import { WalletComponent } from './wallet';
-import type { Coupon, CouponApi } from '../../../domain/contracts';
+import type { Coupon, CouponApi } from '../../domain/contracts';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -28,7 +28,7 @@ class StubCouponApi implements CouponApi {
 
 describe('WalletComponent', () => {
   const template = fs.readFileSync(
-    path.join(process.cwd(), 'src/app/features/public/wallet/wallet.html'),
+    path.join(process.cwd(), 'src/app/pages/wallet/wallet.html'),
     'utf8',
   );
 

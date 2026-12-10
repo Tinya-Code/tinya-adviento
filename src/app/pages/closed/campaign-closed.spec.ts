@@ -5,7 +5,7 @@ import * as path from 'path';
 import { CampaignClosedComponent } from './campaign-closed';
 
 const template = fs.readFileSync(
-  path.join(process.cwd(), 'src/app/features/public/closed/campaign-closed.html'),
+  path.join(process.cwd(), 'src/app/pages/closed/campaign-closed.html'),
   'utf8',
 );
 

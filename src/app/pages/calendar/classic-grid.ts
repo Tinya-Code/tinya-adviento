@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, inject, output, signal } from '@angular/core';
-import { CalendarStore } from '../../../core/state/calendar.store';
-import { CampaignStore } from '../../../core/state/campaign.store';
-import { cellColor, openOrder } from '../../../domain/campaign-rules';
+import { CalendarStore } from '../../core/state/calendar.store';
+import { CampaignStore } from '../../core/state/campaign.store';
+import { cellColor, openOrder } from '../../domain/campaign-rules';
 import { DayCellComponent } from './day-cell';
 import { bindCalendarioDelegados } from './cell-shared';
 

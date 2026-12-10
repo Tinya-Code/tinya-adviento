@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
-import { CalendarStore } from '../../../../core/state/calendar.store';
-import { CampaignStore } from '../../../../core/state/campaign.store';
-import { openOrder } from '../../../../domain/campaign-rules';
-import { mapPieces, toGridPieceLayout } from '../../../../domain/grid-pieces';
+import { CalendarStore } from '../../../core/state/calendar.store';
+import { CampaignStore } from '../../../core/state/campaign.store';
+import { openOrder } from '../../../domain/campaign-rules';
+import { mapPieces, toGridPieceLayout } from '../../../domain/grid-pieces';
 import { ShapeCellComponent } from '../shape-cell';
 import { bindCalendarioDelegados } from '../cell-shared';
 

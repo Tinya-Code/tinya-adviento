@@ -1,7 +1,7 @@
 import { Component, computed, inject, output } from '@angular/core';
-import { CalendarStore } from '../../../../core/state/calendar.store';
-import { CampaignStore } from '../../../../core/state/campaign.store';
-import { cellColor, openOrder } from '../../../../domain/campaign-rules';
+import { CalendarStore } from '../../../core/state/calendar.store';
+import { CampaignStore } from '../../../core/state/campaign.store';
+import { cellColor, openOrder } from '../../../domain/campaign-rules';
 import { ShapeCellComponent } from '../shape-cell';
 import { bindCalendarioDelegados } from '../cell-shared';
 

@@ -1,5 +1,5 @@
-import type { CalendarStore } from '../../../core/state/calendar.store';
-import type { CellState } from '../../../domain/campaign.types';
+import type { CalendarStore } from '../../core/state/calendar.store';
+import type { CellState } from '../../domain/campaign.types';
 
 /** State → display label, shared by the calendar cells. */
 const STATE_LABEL: Record<CellState, string> = {
