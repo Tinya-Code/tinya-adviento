@@ -89,7 +89,7 @@ Branch `feat/migracion-angular` (no push) · delivery **stacked to main** · run
       address chip) the user's template no longer renders, remove `carambanosPath` and the
       orphaned `chimney`/`snowman`/`social-wall` components (only referenced by the footer) with
       their specs, keep the business sign.
-- [ ] T5 · S6 · inline · Santa must render in front when a coupon opens: give the Santa effect a
+- [x] T5 · S6 · inline · Santa must render in front when a coupon opens: give the Santa effect a
       `fixed` stacking position above the modal/content layer (it currently appears behind),
       with a regression test.
 
@@ -184,3 +184,11 @@ Branch `feat/migracion-angular` (no push) · delivery **stacked to main** · run
   specs — cero referencias fuera del footer, verificado con grep); comentario de
   `house-footer.css` actualizado. Verificación: `ng test` 244/244 ✅ (42 archivos: 3 specs
   borrados), `tsc` ✅, `ng build` ✅ sin el warning `NG8113: SnowmanComponent is not used`.
+- **L10** (T5, S6): la causa del apilamiento: el modal (`ui-modal-shell.html`) usa `z-50` y la
+  capa `app-effects-layer` no tenía ningún z-index → Santa quedaba debajo del modal. En la spec,
+  `#efectos` es un `popover="manual"` (`doc/calendario-adviento-v2.html:197`) y el top layer del
+  popover siempre queda por encima. Fix: `z-[60]` en el host de `effects-layer.ts`, por encima del
+  `z-50` del modal. De paso se corrigió el typo `pointer-effects-none` → `pointer-events-none`
+  (clase inexistente; con la capa ahora encima de todo, sin ella bloquearía los clicks — y es lo
+  que la spec pone en `:197`). RED: test nuevo en `effects-layer.spec.ts` ("stacks above the
+  coupon modal"); GREEN: 4/4. Verificación: `ng test` 245/245 ✅.

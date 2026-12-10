@@ -18,7 +18,7 @@ import { SantaFxComponent } from '../effects/santa-fx';
   styleUrl: './effects-layer.css',
   host: {
     class:
-      'fixed inset-0 m-0 size-full overflow-hidden border-0 bg-transparent p-0 text-texto pointer-effects-none',
+      'fixed inset-0 z-[60] m-0 size-full overflow-hidden border-0 bg-transparent p-0 text-texto pointer-events-none',
     'aria-hidden': 'true',
   },
 })

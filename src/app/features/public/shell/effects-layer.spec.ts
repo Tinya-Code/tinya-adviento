@@ -44,6 +44,16 @@ describe('EffectsLayerComponent (spec `#efectos` rendering)', () => {
     expect(root.textContent).toContain('🎁 ¡Un regalito!');
   });
 
+  it('stacks above the coupon modal (spec `#efectos` is a top-layer popover)', () => {
+    const { root } = setup();
+
+    // The modal backdrop is z-50 (ui-modal-shell); Santa must render in front
+    // of it, mirroring the spec where `#efectos` lives in the popover top layer.
+    const z = /z-\[?(\d+)/.exec(root.className)?.[1];
+    expect(z).toBeDefined();
+    expect(Number(z)).toBeGreaterThan(50);
+  });
+
   it('stays on screen while inner animations run and fades on its own timer', () => {
     const { service, fixture, root } = setup();
 
