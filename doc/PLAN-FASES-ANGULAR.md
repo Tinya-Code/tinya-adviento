@@ -2,7 +2,7 @@
 
 Este documento define cómo partir `doc/calendario-adviento-v2.html` en componentes Angular. El HTML es un **prototipo con herramientas de prueba rápida** que mezclan lo público con lo administrativo: al portarlo se **limpia** lo que es herramienta de prueba y se **separa** en dos áreas con responsabilidades distintas:
 
-- **Público** (componentes propios): lo que ve el cliente final — home, calendario, cupones, billetera, cajero, calculadora. Sin panel de configuración, sin edición en vivo, sin datos de prueba.
+- **Público** (componentes propios): lo que ve el cliente final — home, calendario, cupones, billetera, cajero. Sin panel de configuración, sin edición en vivo, sin datos de prueba.
 - **Admin** (`@tinya-code/gas-admin-ui`): todo lo que hoy es el `#panel` (Ajustes/Días/Objeto), los presets, el batch de fechas y la exportación. Se declara con `ResourceSchema` y el motor dibuja vistas, formularios, listas, shell y rutas.
 
 El HTML de referencia (`doc/calendario-adviento-v2.html`) **no se modifica**: es la especificación. La limpieza ocurre al portar.
@@ -14,7 +14,7 @@ El HTML de referencia (`doc/calendario-adviento-v2.html`) **no se modifica**: es
 | **0 — Cimiento** | `firebase`, Tailwind `@source` + tokens, `provideGasAdmin({driver:'rest'})`, environments, estructura | ✅ **hecho** (`ng build`/`ng test` verdes; review F0 aprobada y quemada) |
 | **1 — Limpieza + núcleo público** | Dominio sin herramientas de prueba, mocks, rutas `/c/:slug`, home y calendario clásico | ✅ **hecho** (commit `8270451`; `ng test` 36) |
 | **2 — Diseños, contenidos, efectos** | 6 estrategias de grid, 5 tipos de día, intro, nieve, capa de efectos | ✅ **hecho** (commit `0b7c300`; `ng test` 83) |
-| **3 — Cupones mock + caja** | Calculadora, billetera, cajero, pipes; canje contra mock | ✅ **hecho** (commit `5b3a984`; `ng test` 181) |
+| **3 — Cupones mock + caja** | Billetera, cajero, pipes; canje contra mock | ✅ **hecho** (commit `5b3a984`; `ng test` 181) |
 | **4 — Cupones reales + guards** | API REST, Anonymous Auth, guards, QR `/v/:code`, App Check, rutas públicas primero | ✅ **hecho** (commit `431e0b5`; `ng test` 208) |
 | **5 — Admin** | Schemas de §7 (campaign/days/coupons/…), login, roles, CSV | ✅ **hecho** (`ng test` 217) |
 | **6 — Super + deploy** | Tenants/admins, reglas Firestore, Hosting, CI | ✅ **hecho** (`ng test` 221) |
@@ -27,7 +27,7 @@ El HTML de referencia (`doc/calendario-adviento-v2.html`) **no se modifica**: es
 
 **Qué se quiere hacer exactamente (scope final):**
 
-1. **Público (cliente final, anónimo):** home + calendario con las 6 estrategias de diseño, intro/efectos/nieve/guirnalda, billetera de cupones con QR, calculadora — todo bajo `/c/:slug`, con `campaignLiveGuard` (landing `/cerrada` si no está `live`), sin panel ni edición en vivo.
+1. **Público (cliente final, anónimo):** home + calendario con las 6 estrategias de diseño, intro/efectos/nieve/guirnalda, billetera de cupones con QR — todo bajo `/c/:slug`, con `campaignLiveGuard` (landing `/cerrada` si no está `live`), sin panel ni edición en vivo.
 2. **Cupones reales:** emisión (`POST /campaigns/:id/days/:n/open`), consulta (`GET /coupons/:code`) y canje (`POST /coupons/:code/redeem`) contra la API NestJS (PLANIFICACION §4/§8); vigencia/decisión de disponibilidad por el servidor; canje concurrente con un solo ganador; sin firma ni PIN en el cliente.
 3. **Admin (dueño y devs):** CRUD declarativo completo vía `@tinya-code/gas-admin-ui` (`ResourceSchema` + `AuthSchema` + `customEndpoints` de §7/§8); Firebase Auth + custom claims (`admin`, `superadmin`); guards (`authGuard`, `rolesGuard`, `campaignLiveGuard`); `/admin/**` + `/super`.
 4. **Despliegue:** Firebase Hosting (rewrites), App Check, budgets y CI; `environment.campaignSlug` para rutas sin `:slug`.
@@ -76,7 +76,7 @@ El HTML permite editar la parte pública en vivo para probar. Todo eso **no se p
 | L15 | Tailwind CDN + `precargarClases()` + `--tw-listo` | Compilador en navegador para prototipo | **Eliminado**: Tailwind se compila en build (ya hecho en Fase 0) |
 | L16 | `MODE` de "prueba" disperso (botones de reset general) | Reinicia todo el prototipo | **Eliminado**; el reset real es una acción del admin |
 
-**Nav pública final:** `🏠 Inicio` · `🎟️ Mis cupones` · `🧮 Calculadora` · `✨ Ver bienvenida` · `🔑 Entrar` (→ `/login`, Fase 4). (Sin Configurar, sin Modo caja.)
+**Nav pública final:** `🏠 Inicio` · `🎟️ Mis cupones` · `✨ Ver bienvenida` · `🔑 Entrar` (→ `/login`, Fase 4). (Sin Configurar, sin Modo caja, sin Calculadora.)
 
 ---
 
@@ -107,7 +107,6 @@ src/app/
 │   │   ├── content/         #   mensaje/imagen/video/enlace/cupon
 │   │   ├── wallet/          #   "Mis cupones"
 │   │   ├── cashier/         #   /v/:code (destino del QR; sin login PIN desde Fase 4)
-│   │   └── calculator/      #   calculadora de descuentos
 │   └── admin/               # composición del motor: NADA de componentes propios
 │       └── schemas/         #   registry, auth, campaign, days, coupons, redemptions, dashboard…
 └── styles/
@@ -146,7 +145,6 @@ Regla de oro: **`features/public/` no importa de `features/admin/` ni del motor;
 | `Vista.calendario` / `#calendario` | `CalendarBoardComponent` | `/c/:slug/calendario` |
 | `verCupones` (`tpl-billetera`) | `WalletComponent` | `/c/:slug/cupones` |
 | `Caja` (`tpl-login`, `tpl-caja-panel`) — sin CSV (L12) | **eliminado en Fase 4** (L9): el login PIN y el panel de cajero no se portan; la validación queda en `/v/:code` y en el admin (Fase 5) | — |
-| `Calculadora` (`tpl-calc`) | `CalculatorComponent` | modal público |
 
 #### Calendario: estrategias de diseño (`features/public/calendar/`)
 
@@ -347,12 +345,12 @@ Auth: `auth.schema.ts` (`providers: ['password']`, *Decisión C* para Google), `
 - [x] `EffectsLayerComponent`/`EffectsService`, guirnalda, chimenea/muñeco/carámbanos.
 - [x] **Aceptación:** cambiar `diseno.tipo` en el seed cambia el grid; `prefers-reduced-motion` anula animaciones; sin `innerHTML` con datos de campaña.
 
-### Fase 3 — Cupones mock, caja y calculadora ✅ (hecha, commit `5b3a984`)
+### Fase 3 — Cupones mock y caja ✅ (hecha, commit `5b3a984`)
 
 - [x] `domain/discount.ts` con tests Vitest de los casos de PLANIFICACION §6 (el compuesto 20 % + 10 % = 28 % quedó fuera en la limpieza: sin consumidores; la regla sigue en §6).
 - [x] `CouponApi` mock idempotente + `MockCouponApi` con errores tipados.
 - [x] `CouponTicketComponent` (QR a `/v/:code`, reloj vivo, sello) **sin firma local** (L7) y **sin PIN en config** (L8): el canje llama a la API.
-- [x] `WalletComponent`, `CashierLoginComponent` + `CashierPanelComponent` (sin CSV local, L12), `CalculatorComponent`.
+- [x] `WalletComponent`, `CashierLoginComponent` + `CashierPanelComponent` (sin CSV local, L12).
 - [x] Los 2 pipes de §5.3 (de los 4 originales: `benefitLabelPipe` y `safeUrlPipe` nunca se enlazaron en ninguna plantilla y se eliminaron; sus funciones se llaman directo).
 - [x] **Aceptación:** los 8 tests de fórmulas en verde; un código canjeado en mock muestra el sello; segundo canje devuelve `already_redeemed`.
 

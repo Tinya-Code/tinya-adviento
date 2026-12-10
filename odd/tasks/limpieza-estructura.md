@@ -116,7 +116,7 @@ development` + `npx tsc --noEmit`.
   hermanos. Verificación: `tsc --noEmit -p tsconfig.app.json` ✅,
   `ng test` 232/232 ✅, grep sin `template:`/`styles:` inline en `.ts` y sin `calendar-shell/`.
 - **L8** (T5 completado + mapa de carpetas) Estructura bajo
-  `src/app/features/public/`: `calculator/`, `calendar/` (board, 6 grids, celdas, cell-shared,
+  `src/app/features/public/`: `calendar/` (board, 6 grids, celdas, cell-shared,
   calendar-actions), `cashier/`, `closed/`, `content/`, `effects/` (shapes/ + decoration-layer +
   santa-fx), `landing/` (landing-header, landing-page, login-modal), `overlays/`
   (modal, loading-overlay, animations, loading-screen.service), `shell/` (header, footer,
@@ -127,3 +127,11 @@ development` + `npx tsc --noEmit`.
   `.ts`, sin `template:`/`styles:` inline en `.ts`, sin `calendar-shell/`, sin export sin
   importador no-spec (T1), `STATE_LABEL`/`cellEtiqueta`/`bindCalendarioDelegados` únicos
   (T2).
+- **L9** (retiro de la calculadora, pedido explícito del usuario) Eliminada la feature
+  `features/public/calculator/` (`calculator.ts`, `calculator.html`, `calculator.spec.ts`),
+  la variante `kind: 'calculadora'` de `ModalView` y su rama en `overlays/modal.html`,
+  el import y el `imports[]` de `ModalComponent`, y el test asociado en
+  `shell/modal.spec.ts`. Con ella quedaron sin uso real las fórmulas de
+  `domain/discount.ts` (solo las referenciaba su propio spec), así que se eliminaron
+  `discount.ts` y `discount.spec.ts`. Docs actualizados: `doc/PLAN-FASES-ANGULAR.md`
+  (alcance público, nav, árbol de carpetas, mapa HTML→componentes, Fase 3).

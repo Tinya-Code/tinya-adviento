@@ -2,11 +2,10 @@ import { Component, computed, inject, signal, Injectable } from '@angular/core';
 import { CalendarStore } from '../../../core/state/calendar.store';
 import { CampaignStore } from '../../../core/state/campaign.store';
 import { ContentRendererComponent } from '../content/content-renderer';
-import { CalculatorComponent } from '../calculator/calculator';
 import { formatDayMonth, dayDate } from '../../../domain/dates';
 import { UiModalShellComponent } from '../../../shared/ui/molecules';
 
-export type ModalView = { kind: 'dia'; dia: number } | { kind: 'calculadora' };
+export type ModalView = { kind: 'dia'; dia: number };
 
 /** Holds the modal's display state only. */
 @Injectable({ providedIn: 'root' })
@@ -25,7 +24,7 @@ export class ModalService {
 /** Single public modal backed by `UiModalShellComponent`. */
 @Component({
   selector: 'app-modal',
-  imports: [UiModalShellComponent, ContentRendererComponent, CalculatorComponent],
+  imports: [UiModalShellComponent, ContentRendererComponent],
   templateUrl: './modal.html',
 })
 export class ModalComponent {
@@ -38,7 +37,7 @@ export class ModalComponent {
   readonly title = computed(() => {
     const v = this.view();
     if (!v) return '';
-    return v.kind === 'dia' ? (this.locked() ? 'Aún no…' : `Día ${v.dia}`) : '';
+    return this.locked() ? 'Aún no…' : `Día ${v.dia}`;
   });
 
   readonly locked = computed(() => {
