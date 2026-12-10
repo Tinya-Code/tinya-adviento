@@ -17,10 +17,11 @@ const publicRoot = `c/${environment.campaignSlug}`;
 
 export const routes: Routes = [
   // Public campaign first: the site opens on the calendar, not on login.
+  // The landing renders from its own local config and never loads the
+  // campaign; the live check runs when the visitor enters the calendar.
   { path: '', pathMatch: 'full', redirectTo: publicRoot },
   {
     path: 'c/:slug',
-    canActivate: [campaignLiveGuard],
     children: [
       {
         path: '',
@@ -32,7 +33,7 @@ export const routes: Routes = [
       },
       {
         path: '',
-        canActivate: [publicAuthGuard],
+        canActivate: [campaignLiveGuard, publicAuthGuard],
         loadComponent: () =>
           import('./features/public/public-layout').then((m) => m.PublicLayoutComponent),
         children: [

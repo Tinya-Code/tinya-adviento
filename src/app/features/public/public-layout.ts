@@ -39,6 +39,9 @@ import { ModalComponent } from './overlays/modal';
 export class PublicLayoutComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly campaignStore = inject(CampaignStore);
+
+  /** Snow config of the loaded campaign, supplied to `app-snow`. */
+  readonly snowConfig = computed(() => this.campaignStore.config()?.nieve ?? null);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly paramMap = toSignal(

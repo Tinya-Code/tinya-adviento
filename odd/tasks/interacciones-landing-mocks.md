@@ -66,7 +66,7 @@ Branch `feat/migracion-angular` (no push) · delivery **stacked to main** · run
       `rect.top - 6` for the aviso and keeps `confeti` at the centre; `.fx-aviso` gets
       `translate(-50%,-100%)` + spec clamp + tail; `santa()` renders at its fixed position
       without click coordinates; regression tests for the three anchors. · Commit pending.
-- [ ] T2 · S2 · inline · Add `LandingConfig` (domain type + local data object), rewire
+- [x] T2 · S2 · inline · Add `LandingConfig` (domain type + local data object), rewire
       `LandingPageComponent` off `CampaignStore.config()` for its content, drop the landing's
       campaign-load-for-content, keep guard/login/header behaviour, update landing specs.
 - [ ] T3 · S3,S4 · inline · Create `src/app/data/mocks/json/` with per-resource REST-shaped
@@ -113,3 +113,20 @@ Branch `feat/migracion-angular` (no push) · delivery **stacked to main** · run
   aviso, clases de anclaje en el render y permanencia del Santa. Verificación: `ng test`
   246/246 ✅, `tsc --noEmit` ✅, `ng build --configuration development` ✅ + grep en
   `dist/.../styles.css` confirmando `after:border-t-14`/`translate-y-full` generados.
+- **L5** (T2 completado — config propia de la landing) RED: `TS2307: Cannot find module
+  '../../../data/landing.config'` (el módulo nuevo no existía). GREEN: creado
+  `src/app/data/landing.config.ts` (`LandingConfig` + `LANDING_CONFIG` con negocio, página,
+  calendario, contacto, `nieve`, colores y diseño); `LandingPageComponent` lee esa config local
+  (ya no inyecta `CampaignStore` ni dispara `resource`), su template perdió el `@if (config())`
+  y pasa `[nieve]="config.nieve"` a la nieve; `applyCampaignTheme` ahora acepta cualquier fuente
+  con `colores`/`diseno` (firma estructural genérica, ya no exige `CampaignConfig`);
+  `SnowComponent` dejó de inyectar el store y recibe todo por el input `nieve` (opcional no
+  servía: `CampaignStore` es `providedIn: 'root'` y su constructor exige `CAMPAIGN_API`, así que
+  `inject(..., { optional: true })` igual explotaba en el test sin proveedores —
+  `NG0201`); `public-layout` le pasa `snowConfig = computed(() => config()?.nieve ?? null)`;
+  el guard `campaignLiveGuard` se movió del nodo `c/:slug` al subtree del calendario/cupones
+  (A1), así la landing no carga la campaña y `/cerrada` sigue funcionando al entrar; el test
+  nuevo "renders from its own local config, without injecting the campaign store" mockea
+  `LoadingScreenService` (pertenece al flujo de login, no al contenido de la portada).
+  Verificación: `ng test` 247/247 ✅ (1 test nuevo), `tsc --noEmit` ✅,
+  `ng build --configuration development` ✅.

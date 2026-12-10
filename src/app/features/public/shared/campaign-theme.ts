@@ -1,9 +1,14 @@
-import type { CampaignConfig } from '../../../domain/campaign.types';
+import type { ThemeColors } from '../../../domain/campaign.types';
 
 /**
- * Applies campaign theme colors, layout tokens and document title to `:root`.
+ * Applies theme colors, layout tokens and document title to `:root`.
+ * Accepts any source carrying the tokens — the campaign config or the
+ * landing's own `LandingConfig`.
  */
-export function applyCampaignTheme(config: CampaignConfig, title: string): void {
+export function applyCampaignTheme(
+  config: { colores: ThemeColors; diseno: { separacion: number; radio: number } },
+  title: string,
+): void {
   const root = document.documentElement.style;
   for (const [key, value] of Object.entries(config.colores)) {
     root.setProperty(`--${key}`, value);

@@ -1,5 +1,5 @@
-import { AfterViewInit, Component, DestroyRef, ElementRef, inject, ViewChild } from '@angular/core';
-import { CampaignStore } from '../../../core/state/campaign.store';
+import { AfterViewInit, Component, DestroyRef, ElementRef, inject, input, ViewChild } from '@angular/core';
+import type { SnowConfig } from '../../../domain/campaign.types';
 
 interface Flake {
   x: number;
@@ -9,15 +9,19 @@ interface Flake {
 }
 
 /**
- * SnowComponent canvas (port of `Nieve`). Reads only `config.nieve` and respects
- * `prefers-reduced-motion`, which also disables it at the CSS level.
+ * SnowComponent canvas (port of `Nieve`). Renders the snow config its host
+ * passes through the `nieve` input (the landing and the public layout both
+ * supply their own), so the component never reads the campaign store.
+ * Respects `prefers-reduced-motion`, which also disables it at the CSS level.
  */
 @Component({
   selector: 'app-snow',
   templateUrl: './snow.html',
 })
 export class SnowComponent implements AfterViewInit {
-  private readonly campaign = inject(CampaignStore);
+  /** Snow config from the host; `null` renders nothing. */
+  readonly nieve = input<SnowConfig | null>(null);
+
   private readonly destroyRef = inject(DestroyRef);
 
   @ViewChild('canvas', { static: true })
@@ -53,7 +57,7 @@ export class SnowComponent implements AfterViewInit {
 
   private tick(canvas: HTMLCanvasElement): void {
     const context = this.context;
-    const snow = this.campaign.config()?.nieve;
+    const snow = this.nieve();
     if (!context || !snow) return;
 
     const total = snow.activa ? snow.cantidad : 0;

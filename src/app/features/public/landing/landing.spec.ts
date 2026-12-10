@@ -7,6 +7,7 @@ import { AuthOrchestratorService } from '../../../core/orchestrators/auth-orches
 import { CampaignStore } from '../../../core/state/campaign.store';
 import { CAMPAIGN_API } from '../../../core/tokens';
 import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
+import { LANDING_CONFIG } from '../../../data/landing.config';
 import { LoadingScreenService } from '../overlays/loading-screen.service';
 import { LandingHeaderComponent } from './landing-header/landing-header';
 import { LandingPageComponent } from './landing-page/landing-page';
@@ -35,6 +36,41 @@ describe('Landing & LoginModal (Fase B)', () => {
     expect(emitted).toHaveBeenCalledTimes(1);
   });
 
+  it('renders from its own local config, without injecting the campaign store', async () => {
+    // No CampaignStore / CAMPAIGN_API provider on purpose: the landing must
+    // not depend on the API config for its content (S2).
+    TestBed.configureTestingModule({
+      imports: [LandingPageComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        { provide: API_URL, useValue: 'http://localhost:3000/api/v1' },
+        // The login modal's intro service belongs to the login flow, not to
+        // the landing content; mocked so no campaign store is ever created.
+        { provide: LoadingScreenService, useValue: { show: vi.fn() } },
+        {
+          provide: AuthOrchestratorService,
+          useValue: {
+            useMocks: signal(true).asReadonly(),
+            role: signal('').asReadonly(),
+            login: vi.fn(),
+            loginWithGoogle: vi.fn(),
+          },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(LandingPageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('h1')?.textContent).toContain(LANDING_CONFIG.pagina.titulo);
+    expect(el.textContent).toContain(LANDING_CONFIG.negocio.logo);
+    expect(el.textContent).toContain(LANDING_CONFIG.negocio.nombre);
+    expect(el.textContent).toContain('Del 1 de diciembre al 24 de diciembre');
+  });
+
   it('LandingPageComponent renders #vista-inicio and opens LoginModal on Ingresar', async () => {
     TestBed.configureTestingModule({
       imports: [LandingPageComponent],
@@ -56,7 +92,8 @@ describe('Landing & LoginModal (Fase B)', () => {
       ],
     });
 
-    await TestBed.inject(CampaignStore).load('aviento');
+    await TestBed.compileComponents();
+
     const fixture = TestBed.createComponent(LandingPageComponent);
     fixture.detectChanges();
 

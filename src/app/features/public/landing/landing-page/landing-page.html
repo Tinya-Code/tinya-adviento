@@ -1,74 +1,47 @@
-<div class="relative min-h-screen bg-[radial-gradient(ellipse_at_50%_0,var(--fondo1),var(--fondo2)_900px)] font-sans text-texto">
-  <app-snow />
+<div
+  class="relative min-h-screen bg-[radial-gradient(ellipse_at_50%_0,var(--fondo1),var(--fondo2)_900px)] font-sans text-texto">
+  <app-snow [nieve]="config.nieve" />
   <app-guirnalda />
   <app-decoration-layer />
   <app-effects-layer />
 
-  @if (config(); as config) {
-  <app-landing-header
-    [logo]="config.negocio.logo"
-    [brandName]="config.negocio.nombre"
-    (loginClick)="loginOpen.set(true)"
-  />
+  <app-landing-header [logo]="config.negocio.logo" [brandName]="config.negocio.nombre"
+    (loginClick)="loginOpen.set(true)" />
 
-  <section
-    id="vista-inicio"
-    class="relative z-6 mx-auto flex min-h-[calc(100vh-76px)] max-w-3xl flex-col items-center justify-center gap-4 px-5 py-10 text-center"
-  >
+  <section id="vista-inicio"
+    class="relative z-6 mx-auto flex min-h-[calc(100vh-76px)] max-w-3xl flex-col items-center justify-center gap-4 px-5 py-10 text-center">
     <div class="text-7xl">{{ config.negocio.logo }}</div>
-    <p class="font-black tracking-widest text-acento uppercase">
-      {{ config.negocio.nombre }}
-    </p>
+
     <h1 class="font-navidad text-[clamp(2.4rem,9vw,5rem)] leading-tight font-bold text-acento">
       {{ config.pagina.titulo }}
     </h1>
     <p class="max-w-[40ch] text-lg">{{ config.pagina.subtitulo }}</p>
 
-    <app-ui-pill>{{ rangoFechas() }}</app-ui-pill>
+    <app-ui-pill>{{ rangoFechas }}</app-ui-pill>
 
     <div class="my-2 flex flex-wrap justify-center gap-3">
-      <button
-        type="button"
-        class="btn animate-latido px-7 py-3.5 text-lg"
-        (click)="loginOpen.set(true)"
-      >
+      <button type="button" class="btn animate-latido px-7 py-3.5 text-lg" (click)="loginOpen.set(true)">
         🎁 Abrir mi calendario
       </button>
     </div>
 
     <ol class="mt-4 grid w-full gap-3 sm:grid-cols-3">
       <li>
-        <app-ui-step-card
-          icon="📅"
-          title="Entra cada día"
-          description="Cada casilla se desbloquea en su fecha."
-        />
+        <app-ui-step-card icon="📅" title="Entra cada día" description="Cada casilla se desbloquea en su fecha." />
       </li>
       <li>
-        <app-ui-step-card
-          icon="🎟️"
-          title="Abre y guarda tu cupón"
-          description="Queda en «Mis cupones» con su código y QR."
-        />
+        <app-ui-step-card icon="🎟️" title="Abre y guarda tu cupón"
+          description="Queda en «Mis cupones» con su código y QR." />
       </li>
       <li>
-        <app-ui-step-card
-          icon="🧾"
-          title="Muéstralo en caja"
-          description="El local lo valida y se sella como usado."
-        />
+        <app-ui-step-card icon="🧾" title="Muéstralo en caja" description="El local lo valida y se sella como usado." />
       </li>
     </ol>
 
-    @if (contacto()) {
-      <p class="mt-4 text-sm opacity-75">{{ contacto() }}</p>
+    @if (contacto) {
+    <p class="mt-4 text-sm opacity-75">{{ contacto }}</p>
     }
   </section>
 
-  <app-login-modal
-    [open]="loginOpen()"
-    [slug]="slug()"
-    (closed)="loginOpen.set(false)"
-  />
-  }
+  <app-login-modal [open]="loginOpen()" [slug]="slug()" (closed)="loginOpen.set(false)" />
 </div>
