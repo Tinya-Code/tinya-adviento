@@ -157,3 +157,11 @@ while the orchestrator keeps only post-login navigation and the loading screen. 
   `core/state` or `features` injects the orchestrator); the fix was (a) the planned guard
   collapse — `roles.guard`/`tenant.guard` no longer construct the orchestrator at all — and
   (b) stubbing `LoadingScreenService` in `orchestrators.spec` so this unit spec stays a unit.
+- **L7** (evidence, verification + review): independent verifier (`gentle-ai-verify`) on `f9b5222`
+  vs baseline `f2a183a` → **APPROVED, no blockers** (11/11 probes; app 268/268 vs baseline
+  265/265, `tsc`, build, S1/S3/S4 structural probes, package 610/610 + build + clean tree).
+  Native RDD review (lineage `review-0d7e22f290c7dbb4`, 4 lenses risk/resilience/readability/
+  reliability, correction budget 200) → **APPROVED, authority burned**; no correction was opened,
+  9 advisory findings only (stale `useMocks` doc comment, stale RED narrative in the spec header,
+  untested bad-credentials/logout-navigation/default-slug paths). Those advisories are separate
+  later work — they do not reopen this candidate.
