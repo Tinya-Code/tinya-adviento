@@ -16,6 +16,7 @@ import { initAppCheck } from './core/auth/app-check';
 import { registerAdminActions } from './features/admin/admin-actions';
 import { RestCampaignApi } from './data/apis/rest-campaign-api';
 import { RestCouponApi } from './data/apis/rest-coupon-api';
+import { mockAdminInterceptor } from './data/mocks/mock-admin-http.interceptor';
 import { MockCampaignApi } from './data/mocks/mock-campaign-api';
 import { MockCouponApi } from './data/mocks/mock-coupon-api';
 import { environment } from '../environments/environment';
@@ -29,7 +30,17 @@ export const appConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([apiErrorInterceptor])),
+    provideHttpClient(
+      withInterceptors([
+        apiErrorInterceptor,
+        // In-app backend for the admin engine (`driver: 'rest'`) while
+        // `environment.useMocks` is on. Registered after apiErrorInterceptor
+        // so error envelopes become ApiError exactly as with the real API;
+        // `environment.prod.ts` keeps useMocks: false, so production never
+        // registers it. See odd/tasks/admin-mock-http.md (S8).
+        ...(environment.useMocks ? [mockAdminInterceptor] : []),
+      ]),
+    ),
     // driver: 'rest' → real verbs + Bearer header against the NestJS API.
     provideGasAdmin({ schemas, auth: authSchema, driver: 'rest' }),
     // Firebase Auth activates as soon as environment.firebase.apiKey is filled in.

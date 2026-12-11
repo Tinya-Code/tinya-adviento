@@ -1,0 +1,74 @@
+[
+  {
+    "code": "AV-01-K3F9",
+    "day": 1,
+    "status": "redeemed",
+    "clientId": "user-cliente-1",
+    "issuedAt": "2026-12-01",
+    "expiresAt": "2026-12-31",
+    "usedAt": "2026-12-03T14:10:00.000Z"
+  },
+  {
+    "code": "AV-04-7QX2",
+    "day": 4,
+    "status": "redeemed",
+    "clientId": "user-cliente-2",
+    "issuedAt": "2026-12-01",
+    "expiresAt": "2026-12-31",
+    "usedAt": "2026-12-05T16:20:00.000Z"
+  },
+  {
+    "code": "AV-07-M4TB",
+    "day": 7,
+    "status": "redeemed",
+    "clientId": "user-cliente-1",
+    "issuedAt": "2026-12-01",
+    "expiresAt": "2026-12-31",
+    "usedAt": "2026-12-08T18:05:00.000Z"
+  },
+  {
+    "code": "AV-09-R8ZP",
+    "day": 9,
+    "status": "redeemed",
+    "clientId": "user-cliente-2",
+    "issuedAt": "2026-12-01",
+    "expiresAt": "2026-12-31",
+    "usedAt": "2026-12-09T12:45:00.000Z"
+  },
+  {
+    "code": "AV-12-W1HD",
+    "day": 12,
+    "status": "redeemed",
+    "clientId": "user-cliente-1",
+    "issuedAt": "2026-12-01",
+    "expiresAt": "2026-12-31",
+    "usedAt": "2026-12-11T15:30:00.000Z"
+  },
+  {
+    "code": "AV-15-L6CN",
+    "day": 15,
+    "status": "redeemed",
+    "clientId": "user-cliente-2",
+    "issuedAt": "2026-12-01",
+    "expiresAt": "2026-12-31",
+    "usedAt": "2026-12-11T17:45:00.000Z"
+  },
+  {
+    "code": "AV-17-P2VY",
+    "day": 17,
+    "status": "issued",
+    "clientId": "user-cliente-1",
+    "issuedAt": "2026-12-01",
+    "expiresAt": "2026-12-31",
+    "usedAt": null
+  },
+  {
+    "code": "AV-20-J9SK",
+    "day": 20,
+    "status": "expired",
+    "clientId": "user-cliente-2",
+    "issuedAt": "2026-12-01",
+    "expiresAt": "2026-12-05",
+    "usedAt": null
+  }
+]

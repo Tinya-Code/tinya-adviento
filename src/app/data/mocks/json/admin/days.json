@@ -1,0 +1,268 @@
+[
+  {
+    "day": 1,
+    "tipo": "cupon",
+    "titulo": "Corte de cabello",
+    "beneficio": "20% OFF",
+    "discount": {
+      "type": "percent",
+      "value": 20
+    },
+    "condiciones": "No acumulable con otras promociones."
+  },
+  {
+    "day": 2,
+    "tipo": "mensaje",
+    "titulo": "¡Felices fiestas!",
+    "icono": "🎅",
+    "texto": "Gracias por dejarnos ser parte de tu año."
+  },
+  {
+    "day": 3,
+    "tipo": "video",
+    "titulo": "Un video para ti",
+    "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+    "texto": "Reemplázalo por el video de tu negocio."
+  },
+  {
+    "day": 4,
+    "tipo": "cupon",
+    "titulo": "Cejas con tu corte",
+    "beneficio": "GRATIS",
+    "discount": {
+      "type": "free"
+    },
+    "condiciones": "Válido al pagar un corte."
+  },
+  {
+    "day": 5,
+    "tipo": "mensaje",
+    "titulo": "Tip de cuidado",
+    "icono": "💇",
+    "texto": "Usa protector térmico antes de planchar tu cabello."
+  },
+  {
+    "day": 6,
+    "tipo": "enlace",
+    "titulo": "Reserva tu cita",
+    "texto": "Diciembre se llena rápido.",
+    "url": "https://wa.me/",
+    "boton": "Escribir por WhatsApp"
+  },
+  {
+    "day": 7,
+    "tipo": "cupon",
+    "titulo": "Tratamiento capilar",
+    "beneficio": "2x1",
+    "discount": {
+      "type": "nxm",
+      "buy": 2,
+      "pay": 1
+    },
+    "condiciones": "Ven acompañado. Previa cita."
+  },
+  {
+    "day": 8,
+    "tipo": "imagen",
+    "url": "https://picsum.photos/seed/navidad/600/400",
+    "texto": "Foto de ejemplo: coloca tus trabajos o productos."
+  },
+  {
+    "day": 9,
+    "tipo": "cupon",
+    "titulo": "Corte de cabello",
+    "beneficio": "20% OFF",
+    "discount": {
+      "type": "percent",
+      "value": 20
+    },
+    "condiciones": "No acumulable con otras promociones."
+  },
+  {
+    "day": 10,
+    "tipo": "mensaje",
+    "titulo": "¡Felices fiestas!",
+    "icono": "🎅",
+    "texto": "Gracias por dejarnos ser parte de tu año."
+  },
+  {
+    "day": 11,
+    "tipo": "video",
+    "titulo": "Un video para ti",
+    "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+    "texto": "Reemplázalo por el video de tu negocio."
+  },
+  {
+    "day": 12,
+    "tipo": "cupon",
+    "titulo": "Cejas con tu corte",
+    "beneficio": "GRATIS",
+    "discount": {
+      "type": "free"
+    },
+    "condiciones": "Válido al pagar un corte."
+  },
+  {
+    "day": 13,
+    "tipo": "mensaje",
+    "titulo": "Tip de cuidado",
+    "icono": "💇",
+    "texto": "Usa protector térmico antes de planchar tu cabello."
+  },
+  {
+    "day": 14,
+    "tipo": "enlace",
+    "titulo": "Reserva tu cita",
+    "texto": "Diciembre se llena rápido.",
+    "url": "https://wa.me/",
+    "boton": "Escribir por WhatsApp"
+  },
+  {
+    "day": 15,
+    "tipo": "cupon",
+    "titulo": "Tratamiento capilar",
+    "beneficio": "2x1",
+    "discount": {
+      "type": "nxm",
+      "buy": 2,
+      "pay": 1
+    },
+    "condiciones": "Ven acompañado. Previa cita."
+  },
+  {
+    "day": 16,
+    "tipo": "imagen",
+    "url": "https://picsum.photos/seed/navidad/600/400",
+    "texto": "Foto de ejemplo: coloca tus trabajos o productos."
+  },
+  {
+    "day": 17,
+    "tipo": "cupon",
+    "titulo": "Corte de cabello",
+    "beneficio": "20% OFF",
+    "discount": {
+      "type": "percent",
+      "value": 20
+    },
+    "condiciones": "No acumulable con otras promociones."
+  },
+  {
+    "day": 18,
+    "tipo": "mensaje",
+    "titulo": "¡Felices fiestas!",
+    "icono": "🎅",
+    "texto": "Gracias por dejarnos ser parte de tu año."
+  },
+  {
+    "day": 19,
+    "tipo": "video",
+    "titulo": "Un video para ti",
+    "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+    "texto": "Reemplázalo por el video de tu negocio."
+  },
+  {
+    "day": 20,
+    "tipo": "cupon",
+    "titulo": "Cejas con tu corte",
+    "beneficio": "GRATIS",
+    "discount": {
+      "type": "free"
+    },
+    "condiciones": "Válido al pagar un corte."
+  },
+  {
+    "day": 21,
+    "tipo": "mensaje",
+    "titulo": "Tip de cuidado",
+    "icono": "💇",
+    "texto": "Usa protector térmico antes de planchar tu cabello."
+  },
+  {
+    "day": 22,
+    "tipo": "enlace",
+    "titulo": "Reserva tu cita",
+    "texto": "Diciembre se llena rápido.",
+    "url": "https://wa.me/",
+    "boton": "Escribir por WhatsApp"
+  },
+  {
+    "day": 23,
+    "tipo": "cupon",
+    "titulo": "Tratamiento capilar",
+    "beneficio": "2x1",
+    "discount": {
+      "type": "nxm",
+      "buy": 2,
+      "pay": 1
+    },
+    "condiciones": "Ven acompañado. Previa cita."
+  },
+  {
+    "day": 24,
+    "tipo": "imagen",
+    "url": "https://picsum.photos/seed/navidad/600/400",
+    "texto": "Foto de ejemplo: coloca tus trabajos o productos."
+  },
+  {
+    "day": 25,
+    "tipo": "cupon",
+    "titulo": "Corte de cabello",
+    "beneficio": "20% OFF",
+    "discount": {
+      "type": "percent",
+      "value": 20
+    },
+    "condiciones": "No acumulable con otras promociones."
+  },
+  {
+    "day": 26,
+    "tipo": "mensaje",
+    "titulo": "¡Felices fiestas!",
+    "icono": "🎅",
+    "texto": "Gracias por dejarnos ser parte de tu año."
+  },
+  {
+    "day": 27,
+    "tipo": "video",
+    "titulo": "Un video para ti",
+    "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+    "texto": "Reemplázalo por el video de tu negocio."
+  },
+  {
+    "day": 28,
+    "tipo": "cupon",
+    "titulo": "Cejas con tu corte",
+    "beneficio": "GRATIS",
+    "discount": {
+      "type": "free"
+    },
+    "condiciones": "Válido al pagar un corte."
+  },
+  {
+    "day": 29,
+    "tipo": "mensaje",
+    "titulo": "Tip de cuidado",
+    "icono": "💇",
+    "texto": "Usa protector térmico antes de planchar tu cabello."
+  },
+  {
+    "day": 30,
+    "tipo": "enlace",
+    "titulo": "Reserva tu cita",
+    "texto": "Diciembre se llena rápido.",
+    "url": "https://wa.me/",
+    "boton": "Escribir por WhatsApp"
+  },
+  {
+    "day": 31,
+    "tipo": "cupon",
+    "titulo": "Tratamiento capilar",
+    "beneficio": "2x1",
+    "discount": {
+      "type": "nxm",
+      "buy": 2,
+      "pay": 1
+    },
+    "condiciones": "Ven acompañado. Previa cita."
+  }
+]

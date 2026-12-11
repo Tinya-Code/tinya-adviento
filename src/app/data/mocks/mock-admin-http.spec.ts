@@ -1,0 +1,599 @@
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { firstValueFrom, of, type Observable } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+
+import {
+  API_URL,
+  ApiError,
+  apiErrorInterceptor,
+  provideGasAdmin,
+} from '@tinya-code/gas-admin-ui';
+
+import { authSchema } from '../../schemas/auth.schema';
+import { schemas } from '../../schemas/registry';
+import { environment } from '../../../environments/environment';
+import { mockAdminInterceptor } from './mock-admin-http.interceptor';
+
+const API = environment.apiUrl;
+const ADMIN_TOKEN = 'mock-jwt-admin-user-admin-1';
+const SUPER_TOKEN = 'mock-jwt-superadmin-user-super-1';
+const CUSTOMER_TOKEN = 'mock-jwt-usuario-user-cliente-1';
+
+/**
+ * Contract tests for the in-app mock HTTP layer of the admin engine
+ * (S1–S7 of odd/tasks/admin-mock-http.md). The pipeline under test is the
+ * production one: `apiErrorInterceptor` first, `mockAdminInterceptor` after it,
+ * exactly as `app.config.ts` registers them when `environment.useMocks`.
+ *
+ * Every `/admin/**` and `/super/**` call carries the session the real guards
+ * require; only the S5 bootstrap tests intentionally omit or falsify it.
+ */
+describe('Mock admin HTTP layer', () => {
+  let http: HttpClient;
+  let testing: HttpTestingController;
+  let router: Router;
+
+  const asAdmin = { headers: { Authorization: `Bearer ${ADMIN_TOKEN}` } };
+  const asSuper = { headers: { Authorization: `Bearer ${SUPER_TOKEN}` } };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([apiErrorInterceptor, mockAdminInterceptor])),
+        // provideGasAdmin() also calls provideHttpClient(); the testing backend
+        // must be registered after it or HttpBackend falls back to FetchBackend.
+        provideGasAdmin({ schemas, auth: authSchema, driver: 'rest' }),
+        provideRouter([]),
+        provideHttpClientTesting(),
+        { provide: API_URL, useValue: API },
+      ],
+    });
+    http = TestBed.inject(HttpClient);
+    testing = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
+  });
+
+  /** Resolves with the thrown error instead of failing the assertion. */
+  async function catchErr(req: Observable<unknown>): Promise<unknown> {
+    return firstValueFrom(req.pipe(catchError((err: unknown) => of(err))));
+  }
+
+  async function expectApiError(req: Observable<unknown>): Promise<ApiError> {
+    const err = await catchErr(req);
+    expect(err).toBeInstanceOf(ApiError);
+    return err as ApiError;
+  }
+
+  function get<T>(path: string, opts: { headers?: Record<string, string> } = {}): Observable<T> {
+    return http.get<T>(`${API}${path}`, opts);
+  }
+
+  // ── S1 · coverage: dashboard, campaign, days, coupons, redemptions ──────
+
+  it('serves the dashboard widget keys with AC-4.1 coherent numbers', async () => {
+    const body = await firstValueFrom(get<Record<string, number>>('/admin/dashboard', asAdmin));
+    for (const key of ['totalOpens', 'totalRedemptions', 'redeemedToday', 'redemptionRate']) {
+      expect(typeof body[key]).toBe('number');
+    }
+    const expected =
+      body['totalOpens'] > 0
+        ? Math.round((body['totalRedemptions'] / body['totalOpens']) * 1000) / 10
+        : 0;
+    expect(body['redemptionRate']).toBe(expected);
+  });
+
+  it('serves the campaign as identity + flat config (no config wrapper)', async () => {
+    const body = await firstValueFrom(
+      get<Record<string, unknown>>('/admin/campaigns/current', asAdmin),
+    );
+    expect(body['id']).toBeTruthy();
+    expect(body['slug']).toBe('aviento');
+    expect(typeof body['intro']).toBe('object');
+    expect(typeof body['calendario']).toBe('object');
+    expect(body['config']).toBeUndefined();
+  });
+
+  it('updates the campaign by shallow merge, keeping identity fields', async () => {
+    const before = await firstValueFrom(
+      get<Record<string, any>>('/admin/campaigns/current', asAdmin),
+    );
+    before['redes'] = { ...(before['redes'] as object), whatsapp: 'https://wa.me/5411' };
+    const updated = await firstValueFrom(
+      http.put<Record<string, unknown>>(`${API}/admin/campaigns/current`, before, asAdmin),
+    );
+    expect(updated['redes']).toEqual(before['redes']);
+
+    const after = await firstValueFrom(
+      get<Record<string, unknown>>('/admin/campaigns/current', asAdmin),
+    );
+    expect(after['redes']).toEqual(before['redes']);
+    expect(after['slug']).toBe('aviento');
+  });
+
+  it('rejects PUT bodies with secrets or the simulated clock (AC-4.3) leaving data unchanged', async () => {
+    const snapshot = JSON.stringify(
+      await firstValueFrom(get<Record<string, unknown>>('/admin/campaigns/current', asAdmin)),
+    );
+
+    const errSecret = await expectApiError(
+      http.put(`${API}/admin/campaigns/current`, { canje: { secreto: '1234' } }, asAdmin),
+    );
+    expect(errSecret.status).toBe(400);
+
+    const errPin = await expectApiError(
+      http.put(`${API}/admin/campaigns/current`, { canje: { pin: '9999' } }, asAdmin),
+    );
+    expect(errPin.status).toBe(400);
+
+    const errSim = await expectApiError(
+      http.put(`${API}/admin/campaigns/current`, { fechaSimulada: '2026-12-24' }, asAdmin),
+    );
+    expect(errSim.status).toBe(400);
+
+    const errModo = await expectApiError(
+      http.put(`${API}/admin/campaigns/current`, { modo: 'simulado' }, asAdmin),
+    );
+    expect(errModo.status).toBe(400);
+
+    const after = JSON.stringify(
+      await firstValueFrom(get<Record<string, unknown>>('/admin/campaigns/current', asAdmin)),
+    );
+    expect(after).toBe(snapshot);
+  });
+
+  it('lists days as { items, total, hasMore }', async () => {
+    const body = await firstValueFrom(
+      get<{ items: any[]; total: number; hasMore: boolean }>(
+        '/admin/campaigns/current/days',
+        asAdmin,
+      ),
+    );
+    expect(Array.isArray(body.items)).toBe(true);
+    expect(body.items.length).toBeGreaterThan(0);
+    expect(body.total).toBe(body.items.length);
+    expect(body.hasMore).toBe(false);
+    expect(typeof body.items[0]['day']).toBe('number');
+    expect(typeof body.items[0]['tipo']).toBe('string');
+  });
+
+  it('gets one day by key and answers a 404 envelope for an unknown day', async () => {
+    const day = await firstValueFrom(get<any>('/admin/campaigns/current/days/1', asAdmin));
+    expect(day.day).toBe(1);
+
+    const err = await expectApiError(get('/admin/campaigns/current/days/999', asAdmin));
+    expect(err.status).toBe(404);
+    expect(err.code).toBe('NOT_FOUND');
+  });
+
+  it('deletes, re-creates and updates a day (day immutable on update)', async () => {
+    // The seed occupies all 31 days, so the roundtrip starts by freeing day 30.
+    const freed = await firstValueFrom(
+      http.delete(`${API}/admin/campaigns/current/days/30`, { ...asAdmin, observe: 'response' }),
+    );
+    expect(freed.status).toBe(204);
+
+    const created = await firstValueFrom(
+      http.post<any>(
+        `${API}/admin/campaigns/current/days`,
+        { day: 30, tipo: 'mensaje', titulo: 'Día de prueba' },
+        { ...asAdmin, observe: 'response' },
+      ),
+    );
+    expect(created.status).toBe(201);
+    expect(created.body.day).toBe(30);
+
+    let list = await firstValueFrom(
+      get<{ items: any[]; total: number }>('/admin/campaigns/current/days', asAdmin),
+    );
+    expect(list.total).toBe(list.items.length);
+    expect(list.items.some((d) => d.day === 30)).toBe(true);
+
+    const updated = await firstValueFrom(
+      http.put<any>(`${API}/admin/campaigns/current/days/30`, {
+        day: 1,
+        titulo: 'Título cambiado',
+      }, asAdmin),
+    );
+    expect(updated.day).toBe(30);
+    expect(updated.titulo).toBe('Título cambiado');
+
+    const deleted = await firstValueFrom(
+      http.delete(`${API}/admin/campaigns/current/days/30`, { ...asAdmin, observe: 'response' }),
+    );
+    expect(deleted.status).toBe(204);
+
+    list = await firstValueFrom(
+      get<{ items: any[]; total: number }>('/admin/campaigns/current/days', asAdmin),
+    );
+    expect(list.items.some((d) => d.day === 30)).toBe(false);
+
+    const err = await expectApiError(get('/admin/campaigns/current/days/30', asAdmin));
+    expect(err.status).toBe(404);
+  });
+
+  it('rejects an out-of-range day with a 422 envelope of { path, message } issues', async () => {
+    const before = await firstValueFrom(
+      get<{ total: number }>('/admin/campaigns/current/days', asAdmin),
+    );
+
+    const err = await expectApiError(
+      http.post(
+        `${API}/admin/campaigns/current/days`,
+        { day: 32, tipo: 'mensaje' },
+        asAdmin,
+      ),
+    );
+    expect(err.status).toBe(422);
+    expect(err.issues.some((issue) => issue.path === 'day')).toBe(true);
+
+    const after = await firstValueFrom(
+      get<{ total: number }>('/admin/campaigns/current/days', asAdmin),
+    );
+    expect(after.total).toBe(before.total);
+  });
+
+  it('rejects creating a duplicate day with a 409 envelope', async () => {
+    const err = await expectApiError(
+      http.post(`${API}/admin/campaigns/current/days`, { day: 1, tipo: 'mensaje' }, asAdmin),
+    );
+    expect(err.status).toBe(409);
+  });
+
+  it('does not let callers mutate stored state through a served payload', async () => {
+    const first = await firstValueFrom(
+      get<{ items: any[] }>('/admin/campaigns/current/days', asAdmin),
+    );
+    first.items[0].titulo = 'CORRUPTED';
+
+    const second = await firstValueFrom(
+      get<{ items: any[] }>('/admin/campaigns/current/days', asAdmin),
+    );
+    expect(second.items[0].titulo).not.toBe('CORRUPTED');
+  });
+
+  it('lists coupons with the admin DTO fields (never validFrom/validUntil)', async () => {
+    const body = await firstValueFrom(
+      get<{ items: any[] }>('/admin/campaigns/current/coupons', asAdmin),
+    );
+    expect(body.items.length).toBeGreaterThan(0);
+    const row = body.items[0];
+    expect(typeof row.issuedAt).toBe('string');
+    expect(typeof row.expiresAt).toBe('string');
+    expect(row).toHaveProperty('usedAt');
+    expect(row).not.toHaveProperty('validFrom');
+    expect(row).not.toHaveProperty('validUntil');
+
+    const one = await firstValueFrom(
+      get<any>(
+        `/admin/campaigns/current/coupons/${encodeURIComponent(row.code)}`,
+        asAdmin,
+      ),
+    );
+    expect(one.code).toBe(row.code);
+  });
+
+  it('lists redemptions shaped { id, couponId, redeemedBy, at }', async () => {
+    const body = await firstValueFrom(
+      get<{ items: any[] }>('/admin/campaigns/current/redemptions', asAdmin),
+    );
+    expect(body.items.length).toBeGreaterThan(0);
+    for (const key of ['id', 'couponId', 'redeemedBy', 'at']) {
+      expect(body.items[0]).toHaveProperty(key);
+    }
+  });
+
+  it('exports redemptions.csv as a CSV string with header + one row per redemption', async () => {
+    const csv = await firstValueFrom(
+      get<string>('/admin/campaigns/current/redemptions.csv', asAdmin),
+    );
+    expect(typeof csv).toBe('string');
+    const lines = csv.trim().split('\n');
+    expect(lines[0]).toBe('id,couponId,redeemedBy,at');
+
+    const list = await firstValueFrom(
+      get<{ items: any[] }>('/admin/campaigns/current/redemptions', asAdmin),
+    );
+    expect(lines.length - 1).toBe(list.items.length);
+  });
+
+  // ── S1/S2 · tenants & super-admins CRUD ────────────────────────────────
+
+  it('runs the tenants CRUD roundtrip and refuses to delete a tenant with admins (AC-7.5)', async () => {
+    const created = await firstValueFrom(
+      http.post<any>(
+        `${API}/super/tenants`,
+        { name: 'Tenant Nuevo', plan: 'free', status: 'active' },
+        { ...asSuper, observe: 'response' },
+      ),
+    );
+    expect(created.status).toBe(201);
+    expect(created.body.id).toBeTruthy();
+
+    const updated = await firstValueFrom(
+      http.put<any>(`${API}/super/tenants/${created.body.id}`, { name: 'Tenant Renombrado' }, asSuper),
+    );
+    expect(updated.name).toBe('Tenant Renombrado');
+
+    const forbidden = await expectApiError(
+      http.delete(`${API}/super/tenants/tenant-estilo-norte`, asSuper),
+    );
+    expect(forbidden.status).toBe(409);
+
+    const deleted = await firstValueFrom(
+      http.delete(`${API}/super/tenants/${created.body.id}`, { ...asSuper, observe: 'response' }),
+    );
+    expect(deleted.status).toBe(204);
+
+    const list = await firstValueFrom(get<{ items: any[] }>('/super/tenants', asSuper));
+    expect(list.items.some((t) => t.id === created.body.id)).toBe(false);
+  });
+
+  it('runs the super-admins CRUD roundtrip and validates tenantId (AC-7.4)', async () => {
+    const bad = await expectApiError(
+      http.post(`${API}/super/admins`, {
+        email: 'nuevo@tinya.test',
+        role: 'admin',
+        tenantId: 'tenant-que-no-existe',
+      }, asSuper),
+    );
+    expect(bad.status).toBe(422);
+    expect(bad.issues.some((issue) => issue.path === 'tenantId')).toBe(true);
+
+    const created = await firstValueFrom(
+      http.post<any>(
+        `${API}/super/admins`,
+        { email: 'nuevo@tinya.test', role: 'admin', tenantId: 'tenant-estilo-norte' },
+        { ...asSuper, observe: 'response' },
+      ),
+    );
+    expect(created.status).toBe(201);
+    expect(created.body.uid).toBeTruthy();
+
+    const deleted = await firstValueFrom(
+      http.delete(`${API}/super/admins/${created.body.uid}`, { ...asSuper, observe: 'response' }),
+    );
+    expect(deleted.status).toBe(204);
+
+    // AC-7.3: the audit row is deactivated, never removed.
+    const list = await firstValueFrom(get<{ items: any[] }>('/super/admins', asSuper));
+    const row = list.items.find((a) => a.uid === created.body.uid);
+    expect(row).toBeTruthy();
+    expect(row.active).toBe(false);
+  });
+
+  it('deactivation keeps the audit row and revokes the target session (AC-7.3)', async () => {
+    // A second superadmin, so the row assertion can be read with a live session.
+    const created = await firstValueFrom(
+      http.post<any>(
+        `${API}/super/admins`,
+        { email: 'super2@tinya.test', role: 'superadmin', tenantId: 'tenant-root' },
+        { ...asSuper, observe: 'response' },
+      ),
+    );
+    expect(created.status).toBe(201);
+
+    const deleted = await firstValueFrom(
+      http.delete(`${API}/super/admins/${created.body.uid}`, { ...asSuper, observe: 'response' }),
+    );
+    expect(deleted.status).toBe(204);
+
+    const list = await firstValueFrom(get<{ items: any[] }>('/super/admins', asSuper));
+    expect(list.items.find((a) => a.uid === created.body.uid)?.active).toBe(false);
+    expect(list.items.find((a) => a.uid === 'user-super-1')?.active).toBe(true);
+
+    // Now deactivate the caller's own uid: the session dies with it.
+    const selfDeleted = await firstValueFrom(
+      http.delete(`${API}/super/admins/user-super-1`, { ...asSuper, observe: 'response' }),
+    );
+    expect(selfDeleted.status).toBe(204);
+
+    const err = await expectApiError(
+      get('/auth/me', { headers: { Authorization: `Bearer ${SUPER_TOKEN}` } }),
+    );
+    expect(err.status).toBe(401);
+    expect(err.code).toBe('AUTH_EXPIRED');
+  });
+
+  // ── S1 · unknown routes & pass-through ─────────────────────────────────
+
+  it('answers a 404 envelope for an unknown path under apiUrl', async () => {
+    const err = await expectApiError(get('/admin/does-not-exist'));
+    expect(err.status).toBe(404);
+    expect(err.code).toBe('NOT_FOUND');
+  });
+
+  it('passes requests outside apiUrl through to the real transport', () => {
+    let received: unknown;
+    http.get('https://external.example/keep-going').subscribe((body) => (received = body));
+
+    const req = testing.expectOne((r) => r.url === 'https://external.example/keep-going');
+    req.flush({ ok: true });
+    expect(received).toEqual({ ok: true });
+  });
+
+  // ── S4 · session contract ──────────────────────────────────────────────
+
+  it('logs in with valid credentials and never exposes the password', async () => {
+    const res = await firstValueFrom(
+      http.post<any>(
+        `${API}/auth/login`,
+        { email: 'admin@tinya.test', password: 'Admin2026!' },
+        { observe: 'response' },
+      ),
+    );
+    expect(res.status).toBe(201);
+    expect(res.body.token).toBe(ADMIN_TOKEN);
+    expect(res.body.user.role).toBe('admin');
+    expect(res.body.user.id).toBe('user-admin-1');
+    expect(JSON.stringify(res.body)).not.toContain('password');
+  });
+
+  it('rejects bad credentials with a 401 AUTH_INVALID envelope', async () => {
+    const err = await expectApiError(
+      http.post(`${API}/auth/login`, { email: 'admin@tinya.test', password: 'mala' }),
+    );
+    expect(err.status).toBe(401);
+    expect(err.code).toBe('AUTH_INVALID');
+  });
+
+  it('restores the session from GET /auth/me with a Bearer token', async () => {
+    const body = await firstValueFrom(
+      get<{ user: any }>('/auth/me', { headers: { Authorization: `Bearer ${ADMIN_TOKEN}` } }),
+    );
+    expect(body.user.id).toBe('user-admin-1');
+    expect(body.user.role).toBe('admin');
+  });
+
+  it('answers AUTH_REQUIRED on /auth/me without a token', async () => {
+    const err = await expectApiError(get('/auth/me'));
+    expect(err.status).toBe(401);
+    expect(err.code).toBe('AUTH_REQUIRED');
+  });
+
+  it('answers AUTH_EXPIRED on /auth/me with a malformed token (AC-1.2)', async () => {
+    const err = await expectApiError(
+      get('/auth/me', { headers: { Authorization: 'Bearer garbage' } }),
+    );
+    expect(err.status).toBe(401);
+    expect(err.code).toBe('AUTH_EXPIRED');
+  });
+
+  it('rejects the token after logout (AC-1.4)', async () => {
+    const out = await firstValueFrom(
+      http.post(`${API}/auth/logout`, {}, {
+        headers: { Authorization: `Bearer ${ADMIN_TOKEN}` },
+        observe: 'response',
+      }),
+    );
+    expect(out.status).toBe(200);
+
+    const err = await expectApiError(
+      get('/auth/me', { headers: { Authorization: `Bearer ${ADMIN_TOKEN}` } }),
+    );
+    expect(err.code).toBe('AUTH_EXPIRED');
+  });
+
+  it('gates /super/** to superadmin (AC-7.1) and /admin/** to admin roles', async () => {
+    const forbidden = await expectApiError(get('/super/tenants', asAdmin));
+    expect(forbidden.status).toBe(403);
+    expect(forbidden.code).toBe('FORBIDDEN');
+
+    const superOk = await firstValueFrom(
+      get<{ items: unknown[] }>('/super/tenants', asSuper),
+    );
+    expect(Array.isArray(superOk.items)).toBe(true);
+
+    const customerBlocked = await expectApiError(get('/admin/dashboard', {
+      headers: { Authorization: `Bearer ${CUSTOMER_TOKEN}` },
+    }));
+    expect(customerBlocked.status).toBe(403);
+    expect(customerBlocked.code).toBe('FORBIDDEN');
+  });
+
+  // ── S5 · bootstrap must not hijack anonymous visitors ──────────────────
+
+  it('fails anonymous bootstrap calls as plain 401 without navigating to /login', async () => {
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    // Exactly what ConfigService's app-initializer fires for every visitor.
+    const dash = await expectApiError(get('/admin/dashboard'));
+    expect(dash.status).toBe(401);
+    expect(dash.code).toBeFalsy();
+
+    const campaign = await expectApiError(get('/admin/campaigns/current'));
+    expect(campaign.status).toBe(401);
+    expect(campaign.code).toBeFalsy();
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('navigates to /login when a presented token is rejected (dead session)', async () => {
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const err = await expectApiError(
+      get('/admin/dashboard', { headers: { Authorization: 'Bearer garbage-token' } }),
+    );
+    expect(err.status).toBe(401);
+    expect(err.code).toBe('AUTH_EXPIRED');
+    expect(navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  // ── S6 · custom actions ────────────────────────────────────────────────
+
+  it('apply-deadline sets vence on coupon days and counts only the changed ones (AC-5.3)', async () => {
+    const before = await firstValueFrom(
+      get<{ items: any[] }>('/admin/campaigns/current/days', asAdmin),
+    );
+    const campaign = await firstValueFrom(
+      get<{ canje: { vence: string } }>('/admin/campaigns/current', asAdmin),
+    );
+    const defaultVence = campaign.canje.vence;
+    const expected = before.items.filter((d) => d.tipo === 'cupon' && d.vence !== defaultVence);
+    expect(expected.length).toBeGreaterThan(0);
+    const nonCouponsBefore = JSON.stringify(before.items.filter((d) => d.tipo !== 'cupon'));
+
+    const result = await firstValueFrom(
+      http.post<{ updated: number }>(
+        `${API}/admin/campaigns/current/apply-deadline`,
+        {},
+        asAdmin,
+      ),
+    );
+    expect(result.updated).toBe(expected.length);
+
+    const after = await firstValueFrom(
+      get<{ items: any[] }>('/admin/campaigns/current/days', asAdmin),
+    );
+    for (const day of after.items.filter((d) => d.tipo === 'cupon')) {
+      expect(day.vence).toBe(defaultVence);
+    }
+    expect(JSON.stringify(after.items.filter((d) => d.tipo !== 'cupon'))).toBe(nonCouponsBefore);
+
+    const again = await firstValueFrom(
+      http.post<{ updated: number }>(
+        `${API}/admin/campaigns/current/apply-deadline`,
+        {},
+        asAdmin,
+      ),
+    );
+    expect(again.updated).toBe(0);
+  });
+
+  // ── S7 · upload flow ───────────────────────────────────────────────────
+
+  it('signs an upload and accepts the FormData POST back at upload_url', async () => {
+    const signature = await firstValueFrom(
+      http.post<any>(`${API}/admin/upload-signature`, { resource: 'campaigns' }, asAdmin),
+    );
+    for (const key of ['api_key', 'timestamp', 'signature', 'folder', 'allowed_formats', 'upload_url']) {
+      expect(signature).toHaveProperty(key);
+    }
+    expect(String(signature.upload_url).startsWith(API)).toBe(true);
+
+    const uploaded = await firstValueFrom(
+      http.post<any>(signature.upload_url, new FormData()),
+    );
+    expect(typeof uploaded.secure_url).toBe('string');
+    expect(uploaded.secure_url.length).toBeGreaterThan(0);
+  });
+
+  it('blocks unsigned upload-signature calls without a session (plain 401)', async () => {
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const err = await expectApiError(
+      http.post(`${API}/admin/upload-signature`, { resource: 'campaigns' }),
+    );
+    expect(err.status).toBe(401);
+    expect(err.code).toBeFalsy();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  // ── S9 · the pipeline itself ───────────────────────────────────────────
+
+  it('never reaches the transport for apiUrl requests (mock short-circuits)', async () => {
+    await firstValueFrom(get('/admin/dashboard', asAdmin));
+    testing.expectNone((req) => req.url.startsWith(API));
+  });
+});

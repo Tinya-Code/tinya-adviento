@@ -1,0 +1,38 @@
+[
+  {
+    "id": "AV-01-K3F9",
+    "couponId": "AV-01-K3F9",
+    "redeemedBy": "user-cliente-1",
+    "at": "2026-12-03T14:10:00.000Z"
+  },
+  {
+    "id": "AV-04-7QX2",
+    "couponId": "AV-04-7QX2",
+    "redeemedBy": "user-cliente-2",
+    "at": "2026-12-05T16:20:00.000Z"
+  },
+  {
+    "id": "AV-07-M4TB",
+    "couponId": "AV-07-M4TB",
+    "redeemedBy": "user-cliente-1",
+    "at": "2026-12-08T18:05:00.000Z"
+  },
+  {
+    "id": "AV-09-R8ZP",
+    "couponId": "AV-09-R8ZP",
+    "redeemedBy": "user-cliente-2",
+    "at": "2026-12-09T12:45:00.000Z"
+  },
+  {
+    "id": "AV-12-W1HD",
+    "couponId": "AV-12-W1HD",
+    "redeemedBy": "user-cliente-1",
+    "at": "2026-12-11T15:30:00.000Z"
+  },
+  {
+    "id": "AV-15-L6CN",
+    "couponId": "AV-15-L6CN",
+    "redeemedBy": "user-cliente-2",
+    "at": "2026-12-11T17:45:00.000Z"
+  }
+]

@@ -1,0 +1,9 @@
+[
+  {
+    "uid": "user-super-1",
+    "email": "super@tinya.test",
+    "role": "superadmin",
+    "tenantId": "tenant-root",
+    "active": true
+  }
+]
