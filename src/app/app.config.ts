@@ -1,4 +1,4 @@
-import { provideBrowserGlobalErrorListeners } from '@angular/core';
+import { inject, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import {
@@ -12,10 +12,12 @@ import { schemas } from './schemas/registry';
 import { authSchema } from './schemas/auth.schema';
 import { AppFirebaseAuthAdapter } from './core/auth/firebase-auth.adapter';
 import { CAMPAIGN_API, COUPON_API } from './core/tokens';
-import { CampaignOrchestratorService } from './core/orchestrators/campaign-orchestrator.service';
-import { CouponOrchestratorService } from './core/orchestrators/coupon-orchestrator.service';
 import { initAppCheck } from './core/auth/app-check';
 import { registerAdminActions } from './features/admin/admin-actions';
+import { RestCampaignApi } from './data/apis/rest-campaign-api';
+import { RestCouponApi } from './data/apis/rest-coupon-api';
+import { MockCampaignApi } from './data/mocks/mock-campaign-api';
+import { MockCouponApi } from './data/mocks/mock-coupon-api';
 import { environment } from '../environments/environment';
 
 // App Check activates at startup only with real credentials (Fase 4);
@@ -33,9 +35,18 @@ export const appConfig = {
     // Firebase Auth activates as soon as environment.firebase.apiKey is filled in.
     ...(environment.firebase.apiKey ? [provideFirebaseAdapter(new AppFirebaseAuthAdapter())] : []),
     { provide: API_URL, useValue: environment.apiUrl },
-    // Components and stores talk exclusively to the Orchestrator services,
-    // which switch between Mock and Real API via `environment.useMocks`.
-    { provide: CAMPAIGN_API, useExisting: CampaignOrchestratorService },
-    { provide: COUPON_API, useExisting: CouponOrchestratorService },
+    // Components and stores talk exclusively to the CAMPAIGN_API/COUPON_API
+    // tokens; the factory below picks Mock vs Real API at boot via
+    // `environment.useMocks` (no runtime switching).
+    {
+      provide: CAMPAIGN_API,
+      useFactory: () =>
+        environment.useMocks ? new MockCampaignApi() : inject(RestCampaignApi),
+    },
+    {
+      provide: COUPON_API,
+      useFactory: () =>
+        environment.useMocks ? new MockCouponApi() : inject(RestCouponApi),
+    },
   ],
 };

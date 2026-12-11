@@ -1,5 +1,5 @@
 import type { FirebaseAuthAdapter } from '@tinya-code/gas-admin-ui';
-import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
+import type { FirebaseApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
@@ -8,7 +8,7 @@ import {
   signOut,
   type Auth,
 } from 'firebase/auth';
-import { environment } from '../../../environments/environment';
+import { ensureFirebaseApp } from './firebase-app';
 
 /**
  * Firebase Auth bridge for `gas-admin-ui` (REST driver).
@@ -17,7 +17,7 @@ import { environment } from '../../../environments/environment';
  * so the app boots without Firebase credentials during Fase 0.
  */
 export class AppFirebaseAuthAdapter implements FirebaseAuthAdapter {
-  private app: FirebaseApp = getApps()[0] ?? initializeApp(environment.firebase);
+  private app: FirebaseApp = ensureFirebaseApp();
   private auth: Auth = getAuth(this.app);
 
   async signInWithGoogle(): Promise<string> {

@@ -1,25 +1,35 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { environment } from '../../../environments/environment';
-import { getIdTokenOrNull, type IdTokenDeps } from './id-token';
+
+vi.mock('firebase/app', () => ({
+  getApps: vi.fn(() => []),
+  initializeApp: vi.fn(() => ({} as never)),
+}));
+vi.mock('firebase/auth', () => ({
+  getAuth: vi.fn(),
+  signInAnonymously: vi.fn(),
+}));
+
+import { getIdTokenOrNull } from './id-token';
+import { getApps, initializeApp } from 'firebase/app';
+import { getAuth, signInAnonymously } from 'firebase/auth';
 
 const apiKeyBackup = environment.firebase.apiKey;
 
 describe('getIdTokenOrNull', () => {
-  let deps: IdTokenDeps;
+  const auth: { currentUser: { getIdToken: () => Promise<string> } | null } = { currentUser: null };
 
   beforeEach(() => {
     environment.firebase.apiKey = 'test-key';
-    const auth: { currentUser: { getIdToken: () => Promise<string> } | null } = { currentUser: null };
-    deps = {
-      getApps: vi.fn(() => []),
-      initializeApp: vi.fn(() => ({}) as never),
-      getAuth: vi.fn(() => auth as never),
-      signInAnonymously: vi.fn(async () => {
-        const user = { getIdToken: () => Promise.resolve('ID-TOKEN') };
-        auth.currentUser = user;
-        return { user } as never;
-      }),
-    };
+    auth.currentUser = null;
+    vi.clearAllMocks();
+    vi.mocked(getApps).mockReturnValue([]);
+    vi.mocked(getAuth).mockReturnValue(auth as never);
+    vi.mocked(signInAnonymously).mockImplementation(async () => {
+      const user = { getIdToken: () => Promise.resolve('ID-TOKEN') };
+      auth.currentUser = user;
+      return { user } as never;
+    });
   });
 
   afterEach(() => {
@@ -28,21 +38,21 @@ describe('getIdTokenOrNull', () => {
 
   it('returns null without apiKey and makes no Firebase calls', async () => {
     environment.firebase.apiKey = '';
-    expect(await getIdTokenOrNull(deps)).toBeNull();
-    expect(deps.getApps).not.toHaveBeenCalled();
-    expect(deps.getAuth).not.toHaveBeenCalled();
+    expect(await getIdTokenOrNull()).toBeNull();
+    expect(getApps).not.toHaveBeenCalled();
+    expect(getAuth).not.toHaveBeenCalled();
   });
 
   it('configures Firebase, signs in anonymously, and returns a fresh token when no user', async () => {
-    expect(await getIdTokenOrNull(deps)).toBe('ID-TOKEN');
-    expect(deps.initializeApp).toHaveBeenCalled();
-    expect(deps.signInAnonymously).toHaveBeenCalled();
+    expect(await getIdTokenOrNull()).toBe('ID-TOKEN');
+    expect(initializeApp).toHaveBeenCalled();
+    expect(signInAnonymously).toHaveBeenCalled();
   });
 
   it('returns null when getIdToken fails (never throws)', async () => {
     const user = { getIdToken: () => Promise.reject(new Error('boom')) };
-    vi.mocked(deps.getAuth).mockReturnValue({ currentUser: user } as never);
+    auth.currentUser = user;
 
-    expect(await getIdTokenOrNull(deps)).toBeNull();
+    expect(await getIdTokenOrNull()).toBeNull();
   });
 });

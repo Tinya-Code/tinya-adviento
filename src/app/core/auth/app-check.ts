@@ -1,5 +1,5 @@
 import { environment } from '../../../environments/environment';
-import { getApps, initializeApp } from 'firebase/app';
+import { ensureFirebaseApp } from './firebase-app';
 import {
   initializeAppCheck,
   ReCaptchaV3Provider,
@@ -19,7 +19,7 @@ export function initAppCheck(): void {
   if (!environment.firebase.apiKey || !environment.appCheckSiteKey) return;
   if (instance) return;
   try {
-    const app = getApps()[0] ?? initializeApp(environment.firebase);
+    const app = ensureFirebaseApp();
     instance = initializeAppCheck(app, {
       provider: new ReCaptchaV3Provider(environment.appCheckSiteKey),
       isTokenAutoRefreshEnabled: true,

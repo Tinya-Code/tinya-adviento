@@ -1,6 +1,6 @@
 import { environment } from '../../../environments/environment';
-import { getApps, initializeApp } from 'firebase/app';
 import { getAuth, signInAnonymously, type User } from 'firebase/auth';
+import { ensureFirebaseApp } from './firebase-app';
 
 /**
  * Firebase ID token for REST drivers.
@@ -10,34 +10,18 @@ import { getAuth, signInAnonymously, type User } from 'firebase/auth';
  * user (one shared in-flight promise for concurrent callers) and returns a
  * fresh ID token. Never throws.
  */
-export interface IdTokenDeps {
-  getApps: typeof getApps;
-  initializeApp: typeof initializeApp;
-  getAuth: typeof getAuth;
-  signInAnonymously: typeof signInAnonymously;
-}
-
-const DEFAULT_DEPS: IdTokenDeps = {
-  getApps,
-  initializeApp,
-  getAuth,
-  signInAnonymously,
-};
-
 let inFlight: Promise<User | null> | null = null;
 
-export async function getIdTokenOrNull(deps: IdTokenDeps = DEFAULT_DEPS): Promise<string | null> {
+export async function getIdTokenOrNull(): Promise<string | null> {
   if (!environment.firebase.apiKey) return null;
 
   try {
-    const app = deps.getApps()[0] ?? deps.initializeApp(environment.firebase);
-    const auth = deps.getAuth(app);
+    const auth = getAuth(ensureFirebaseApp());
 
     let user = auth.currentUser;
     if (!user) {
       if (!inFlight) {
-        inFlight = deps
-          .signInAnonymously(auth)
+        inFlight = signInAnonymously(auth)
           .then(
             (cred) => cred.user,
             () => null,
