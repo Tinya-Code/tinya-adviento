@@ -48,7 +48,8 @@ The API handles **two distinct token types**. Mixing them up is the #1 integrati
 - **Expiry**: recommend 1 h sliding window. On each request, if the token is within 15 min of
   expiry, include a fresh one in the response as `meta.renewedToken` — the engine swaps it in
   automatically (`renewedTokenOf()` reads `body.meta.renewedToken`).
-- `POST /auth/me` → `{ user }`: the engine calls this on reload to restore the session. Returns
+- `GET /auth/me` → `{ user }`: the engine calls this on reload to restore the session (the REST
+  driver special-cases it as a GET — `buildAuthRequest()`). Returns
   401 `{ error: { code: "AUTH_EXPIRED" } }` when the token is invalid/expired, which triggers a
   redirect to `/login`.
 - `POST /auth/logout`: delete the session server-side (the client clears localStorage regardless).
@@ -89,6 +90,53 @@ Rules:
   **mock-only** seed data, not a production store.
 - The public site does not need a user directory at all: identity = Firebase `uid`, nothing else.
 
+### Identity resolution on every authenticated request — `uid` is the key, never the email
+
+Firebase **already validated the token** before your API sees it: `adminAuth.verifyIdToken(idToken)`
+checks signature, expiry, audience and revocation. Your API does **no credential comparison of its
+own** — it resolves *who* the token belongs to and *what* they may do:
+
+```
+Request carries  Authorization: Bearer <Firebase ID token>
+        │
+        ▼
+adminAuth.verifyIdToken(idToken)          ← Firebase owns validation (signature/expiry/revocation)
+        │  returns { uid, email, ... }
+        ▼
+Firestore  users/{uid}                    ← LOOKUP BY uid (the doc ID), not by email
+        │  returns { email, name, role, tenantId, active }
+        ├─ doc missing      → 401/403 (identity exists in Firebase Auth but was never
+        │                      provisioned — only POST /super/admins creates users)
+        ├─ active === false → 403 (also revoked via revokeRefreshTokens at deactivation)
+        └─ ok               → attach { uid, role, tenantId } to the request, proceed
+```
+
+Rules:
+
+- **`uid` is the stable key.** `users/{uid}` is created with the Firebase `uid` as its document ID
+  (`POST /super/admins`), so the lookup is a single deterministic read. The **email is display
+  data only**: users can change or verify a new email in Firebase Auth at any time, so resolving
+  by email would break logins on rename, require case/alias normalization, and could collide.
+  Never match `users` by `email` — if the doc ID is not the `uid`, that is a data bug to fix, not
+  a fallback to implement.
+- **Email comparison is not authentication.** The token's `email` is *Firebase's* assertion and is
+  already trustworthy; comparing it against a Firestore field adds no security, only a way to
+  fail. You may *sync* it (`users/{uid}.email = token.email` on login, for freshness) but never
+  *gate* on it.
+- **Authorization comes from Firestore, not from the token.** Roles and `tenantId` live in
+  `users/{uid}`; the API re-reads them on every request (or on a short cache) so disabling an
+  admin takes effect immediately. Custom claims `{ role, tenantId }` are a convenience mirror for
+  rules/lookups — **Firestore stays authoritative**; a revoked admin must not keep access because a
+  stale claim said otherwise.
+- **Anonymous visitors have no `users/{uid}` doc — that is correct.** The public site's identity is
+  the bare `uid`: it scopes `openedDays` and coupon issuance and is never provisioned into the
+  user directory. A missing doc for an anonymous `uid` must therefore **not** be treated as an
+  error on public endpoints — only admin-scoped endpoints require a provisioned user.
+- **Same endpoint, two consumers.** `POST /auth/firebase` (admin exchange) resolves `uid` exactly
+  as above and additionally issues the app session token; the public site skips the exchange and
+  sends the ID token directly. The `uid` resolution logic must be one shared service — duplicating
+  it in both paths is how the two drift apart.
+
 ## Conventions
 
 | Topic | Contract |
@@ -114,7 +162,7 @@ Used by both the public login modal and the admin engine (`auth.schema.ts`).
 | 1 | POST | `/auth/login` | `{ email, password }` | `{ token, user, meta? }` | Email+password against your user store. `user`: `{ id, email, name, role, tenantId? }`, roles `usuario` \| `admin` \| `superadmin`. Never returns passwords (mock file `auth/users.json` is mock-only) |
 | 2 | POST | `/auth/firebase` | `{ idToken }` | `{ token, user, meta? }` | Exchanges a Firebase ID token (Google or password via Firebase Auth) for the app session token. Declared as `exchangeEndpoint` in `auth.schema.ts` |
 | 3 | POST | `/auth/logout` | — | 2xx | Invalidates the session server-side (client clears storage regardless) |
-| 4 | POST | `/auth/me` | Bearer session token | `{ user }` | Session restore on reload; 401 with `code: AUTH_EXPIRED` when invalid |
+| 4 | GET | `/auth/me` | Bearer session token | `{ user }` | Session restore on reload; 401 with `code: AUTH_EXPIRED` when invalid. The engine always issues this as **GET** (`buildAuthRequest()`), never POST |
 
 ### Request / response examples
 
@@ -138,7 +186,7 @@ Used by both the public login modal and the admin engine (`auth.schema.ts`).
 // POST /auth/firebase  →  201  (same response shape)
 { "idToken": "<Firebase ID token from getIdToken()>" }
 
-// POST /auth/me  →  200  (engine calls on reload)
+// GET /auth/me  →  200  (engine calls on reload)
 // Request: Authorization: Bearer <session token>
 { "user": { "id": "u_abc123", "email": "admin@aviento.com", "name": "Ana Admin", "role": "admin", "tenantId": "t_aviento" } }
 
@@ -151,11 +199,11 @@ Used by both the public login modal and the admin engine (`auth.schema.ts`).
 - [ ] **AC-1.1** Given valid credentials, `POST /auth/login` returns 201 with `token` + `user`
       containing `role` and (for admins) `tenantId`; the response body never contains a password
       field.
-- [ ] **AC-1.2** Given an expired/invalid session token, `POST /auth/me` returns 401 with
+- [ ] **AC-1.2** Given an expired/invalid session token, `GET /auth/me` returns 401 with
       `error.code = "AUTH_EXPIRED"`.
 - [ ] **AC-1.3** Given a valid Firebase ID token, `POST /auth/firebase` returns the same shape as
-      `/auth/login` and the returned session token is accepted by `POST /auth/me`.
-- [ ] **AC-1.4** After `POST /auth/logout`, the previous token is rejected by `POST /auth/me`
+      `/auth/login` and the returned session token is accepted by `GET /auth/me`.
+- [ ] **AC-1.4** After `POST /auth/logout`, the previous token is rejected by `GET /auth/me`
       with `AUTH_EXPIRED`.
 - [ ] **AC-1.5** A session token within 15 min of expiry gets `meta.renewedToken` on any admin
       response, and the renewed token works while the old one is rejected after expiry.
@@ -333,6 +381,15 @@ Redemption rules (endpoint 9), evaluated **in order** inside one transaction:
 Declared in `src/app/schemas/{dashboard,campaign}.schema.ts`. `/admin/**` requires role `admin`
 or `superadmin`; `current` = the campaign of the caller's tenant.
 
+> **Bootstrap contract (no session).** `ConfigService`'s app-initializer fires
+> `GET /admin/dashboard` and `GET /admin/campaigns/current` for **every visitor on every route**,
+> before any login. When such a request carries **no `Authorization` header**, it must fail as a
+> **plain HTTP 401 with no `{ error }` envelope**. The engine's `apiErrorInterceptor` only calls
+> `applyAuthCode()` for envelope bodies, so an envelope 401 would send every anonymous visitor to
+> `/login`. When a token *is* presented and rejected, the envelope **is** required
+> (`code: AUTH_EXPIRED`) so a genuinely dead session does navigate. Same rule for
+> `POST /admin/upload-signature`.
+
 | # | Method | Path | Response | Notes |
 | --- | --- | --- | --- | --- |
 | 10 | GET | `/admin/dashboard` | `{ totalOpens, totalRedemptions, redeemedToday, redemptionRate }` | `redemptionRate` = redeemed/issued in % |
@@ -390,7 +447,7 @@ only by endpoint 6 and redeemed only by endpoint 9.
 | 20 | GET | `/admin/campaigns/current/coupons/:key` | `Coupon` | Key = `code` |
 | 21 | GET | `/admin/campaigns/current/redemptions` | `Redemption[]` = `{ id, couponId, redeemedBy, at }` | Derived from redeemed coupons (no dual-write) |
 | 22 | GET | `/admin/campaigns/current/redemptions/:key` | `Redemption` | |
-| 23 | GET | `/admin/campaigns/current/redemptions.csv` | `text/csv` | Export; header row + one row per redemption |
+| 23 | GET | `/admin/campaigns/current/redemptions.csv` | JSON-encoded CSV string | Export; header row + one row per redemption. **Wire format**: the body is a JSON string (`"id,couponId,…"`), not a raw `text/csv` body — the engine requests `responseType: 'json'`, so a raw CSV body fails `JSON.parse`. The engine wraps it in a `text/csv` Blob for download (`admin-actions.ts`) |
 
 ### Acceptance criteria
 
@@ -398,7 +455,9 @@ only by endpoint 6 and redeemed only by endpoint 9.
       writable from the admin.
 - [ ] **AC-6.2** Admin coupon list never returns another tenant's coupons.
 - [ ] **AC-6.3** `redemptions.csv` has a header row and one row per redeemed coupon; `at` is ISO
-      8601; the file downloads as `text/csv` (not JSON).
+      8601; the **downloaded file** is `text/csv`. On the wire the response body is a
+      JSON-encoded string (the engine sets `responseType: 'json'`, so a raw `text/csv` body
+      fails `JSON.parse`); `admin-actions.ts` wraps that string in a `text/csv` Blob.
 - [ ] **AC-6.4** A coupon redeemed between two list refreshes shows up in `redemptions` on the
       next read (derived query, no cache lag).
 
