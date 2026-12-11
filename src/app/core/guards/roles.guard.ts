@@ -2,10 +2,13 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '@tinya-code/gas-admin-ui';
 import { environment } from '../../../environments/environment';
-import { AuthOrchestratorService } from '../orchestrators/auth-orchestrator.service';
 
 /**
  * Role-based route guard (PLAN-FASES §5.2).
+ *
+ * Reads the single auth implementation (`AuthService`) directly: the
+ * orchestrator delegates to it, so there is exactly one source of truth
+ * (S3 of `odd/tasks/unify-auth.md`).
  *
  * Accepts an explicit list of allowed roles or falls back to
  * `route.data['roles']` (matchAny semantics). Redirects unauthorized
@@ -13,16 +16,13 @@ import { AuthOrchestratorService } from '../orchestrators/auth-orchestrator.serv
  */
 export function rolesGuard(allowedRoles?: readonly string[]): CanActivateFn {
   return (route) => {
-    const orchestrator = inject(AuthOrchestratorService, { optional: true });
-    const gasAuth = inject(AuthService, { optional: true });
+    const auth = inject(AuthService);
     const router = inject(Router);
 
     const required = allowedRoles ?? (route.data?.['roles'] as readonly string[] | undefined) ?? [];
     if (required.length === 0) return true;
 
-    const isAuthenticated = orchestrator?.isAuthenticated() || gasAuth?.isAuthenticated() || false;
-    const currentRole = orchestrator?.role() || gasAuth?.role() || '';
-    if (isAuthenticated && required.includes(currentRole)) {
+    if (auth.isAuthenticated() && required.includes(auth.role())) {
       return true;
     }
 

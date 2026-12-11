@@ -127,10 +127,10 @@ describe('Landing & LoginModal (Fase B)', () => {
     expect(fixture.componentInstance.loginOpen()).toBe(true);
   });
 
-  describe('LoginModalComponent role bifurcation', () => {
+  describe('LoginModalComponent post-login delegation', () => {
     function setupLogin(loginReturn: { role: string }, useMocks = true) {
       const loginSpy = vi.fn().mockResolvedValue(loginReturn);
-      const introOpenSpy = vi.fn();
+      const navigateAfterLoginSpy = vi.fn().mockResolvedValue(true);
       const navigateSpy = vi.fn().mockResolvedValue(true);
       const useMocksSignal = signal(useMocks);
 
@@ -145,11 +145,8 @@ describe('Landing & LoginModal (Fase B)', () => {
               role: signal(loginReturn.role).asReadonly(),
               login: loginSpy,
               loginWithGoogle: loginSpy,
+              navigateAfterLogin: navigateAfterLoginSpy,
             },
-          },
-          {
-            provide: LoadingScreenService,
-            useValue: { show: introOpenSpy },
           },
         ],
       });
@@ -162,11 +159,13 @@ describe('Landing & LoginModal (Fase B)', () => {
       fixture.componentRef.setInput('slug', 'aviento');
       fixture.detectChanges();
 
-      return { fixture, loginSpy, introOpenSpy, navigateSpy, useMocksSignal };
+      return { fixture, loginSpy, navigateAfterLoginSpy, navigateSpy, useMocksSignal };
     }
 
-    it('routes usuario to loading screen + /c/:slug/calendario', async () => {
-      const { fixture, introOpenSpy, navigateSpy } = setupLogin({ role: 'usuario' });
+    it('delegates usuario post-login to the orchestrator with the route slug', async () => {
+      const { fixture, loginSpy, navigateAfterLoginSpy, navigateSpy } = setupLogin({
+        role: 'usuario',
+      });
       const closedSpy = vi.fn();
       fixture.componentInstance.closed.subscribe(closedSpy);
 
@@ -175,12 +174,14 @@ describe('Landing & LoginModal (Fase B)', () => {
       await fixture.componentInstance.onSubmit(new Event('submit'));
 
       expect(closedSpy).toHaveBeenCalledTimes(1);
-      expect(introOpenSpy).toHaveBeenCalledTimes(1);
-      expect(navigateSpy).toHaveBeenCalledWith(['/c', 'aviento', 'calendario']);
+      expect(loginSpy).toHaveBeenCalledWith('client@example.com', 'secret');
+      // S4 (odd/tasks/unify-auth.md): the role split lives in the orchestrator.
+      expect(navigateAfterLoginSpy).toHaveBeenCalledWith({ role: 'usuario' }, 'aviento');
+      expect(navigateSpy).not.toHaveBeenCalled();
     });
 
-    it('routes admin directly to /admin/dashboard without loading screen', async () => {
-      const { fixture, introOpenSpy, navigateSpy } = setupLogin({ role: 'admin' });
+    it('delegates admin post-login to the orchestrator without navigating itself', async () => {
+      const { fixture, navigateAfterLoginSpy, navigateSpy } = setupLogin({ role: 'admin' });
       const closedSpy = vi.fn();
       fixture.componentInstance.closed.subscribe(closedSpy);
 
@@ -189,19 +190,19 @@ describe('Landing & LoginModal (Fase B)', () => {
       await fixture.componentInstance.onSubmit(new Event('submit'));
 
       expect(closedSpy).toHaveBeenCalledTimes(1);
-      expect(introOpenSpy).not.toHaveBeenCalled();
-      expect(navigateSpy).toHaveBeenCalledWith(['/admin/dashboard']);
+      expect(navigateAfterLoginSpy).toHaveBeenCalledWith({ role: 'admin' }, 'aviento');
+      expect(navigateSpy).not.toHaveBeenCalled();
     });
 
-    it('routes superadmin directly to /super/tenants', async () => {
-      const { fixture, introOpenSpy, navigateSpy } = setupLogin({ role: 'superadmin' });
+    it('delegates superadmin post-login to the orchestrator', async () => {
+      const { fixture, navigateAfterLoginSpy, navigateSpy } = setupLogin({ role: 'superadmin' });
 
       fixture.componentInstance.email.set('super@example.com');
       fixture.componentInstance.password.set('secret');
       await fixture.componentInstance.onSubmit(new Event('submit'));
 
-      expect(introOpenSpy).not.toHaveBeenCalled();
-      expect(navigateSpy).toHaveBeenCalledWith(['/super/tenants']);
+      expect(navigateAfterLoginSpy).toHaveBeenCalledWith({ role: 'superadmin' }, 'aviento');
+      expect(navigateSpy).not.toHaveBeenCalled();
     });
 
     it('shows validation error when email or password is empty', async () => {
@@ -215,7 +216,10 @@ describe('Landing & LoginModal (Fase B)', () => {
     });
 
     it('renders all mock users for quick login only when useMocks is true', async () => {
-      const { fixture, loginSpy, navigateSpy } = setupLogin({ role: 'admin' }, true);
+      const { fixture, loginSpy, navigateAfterLoginSpy, navigateSpy } = setupLogin(
+        { role: 'admin' },
+        true,
+      );
       const el = fixture.nativeElement as HTMLElement;
       expect(el.textContent).toContain('cliente@tinya.test');
       expect(el.textContent).toContain('admin@tinya.test');
@@ -228,7 +232,8 @@ describe('Landing & LoginModal (Fase B)', () => {
       await fixture.whenStable();
 
       expect(loginSpy).toHaveBeenCalledWith('admin@tinya.test', 'Admin2026!');
-      expect(navigateSpy).toHaveBeenCalledWith(['/admin/dashboard']);
+      expect(navigateAfterLoginSpy).toHaveBeenCalledWith({ role: 'admin' }, 'aviento');
+      expect(navigateSpy).not.toHaveBeenCalled();
     });
 
     it('hides quick-login mock users when useMocks is false', () => {

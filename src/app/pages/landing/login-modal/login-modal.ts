@@ -1,19 +1,18 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
-import { Router } from '@angular/router';
 import { AuthOrchestratorService } from '../../../core/orchestrators/auth-orchestrator.service';
 import { MOCK_AUTH_USERS, type MockUserRecord } from '../../../data/mocks/mock-auth.seed';
 import { UiBadgeComponent, UiButtonComponent } from '../../../features/public/shared/ui/atoms';
 import { UiModalShellComponent } from '../../../features/public/shared/ui/molecules';
-import { LoadingScreenService } from '../../../features/public/services/loading-screen.service';
 import { environment } from '../../../../environments/environment';
 
 /**
  * Login Modal opened from the landing header's "Ingresar" button.
  *
- * Routes by authenticated role:
- * - `admin` → `/admin/dashboard`
- * - `superadmin` → `/super/tenants`
- * - `usuario` (customer) → triggers the loading/intro screen and navigates to `/c/:slug/calendario`
+ * Authenticates through `AuthOrchestratorService` (a delegate over the
+ * package's single `AuthService`) and delegates post-login routing to
+ * `navigateAfterLogin()`, which routes by authenticated role:
+ * `superadmin` → `/super/tenants`, `admin` → `/admin/dashboard`,
+ * `usuario` → loading/intro screen then `/c/:slug/calendario`.
  */
 @Component({
   selector: 'app-login-modal',
@@ -23,8 +22,6 @@ import { environment } from '../../../../environments/environment';
 })
 export class LoginModalComponent {
   readonly auth = inject(AuthOrchestratorService);
-  private readonly router = inject(Router);
-  private readonly loadingScreen = inject(LoadingScreenService);
 
   readonly open = input(false);
   readonly slug = input(environment.campaignSlug);
@@ -66,22 +63,8 @@ export class LoginModalComponent {
 
     try {
       const user = await action();
-      const role = user?.role || this.auth.role();
       this.closed.emit();
-
-      if (role === 'superadmin') {
-        await this.router.navigate(['/super/tenants']);
-        return;
-      }
-
-      if (role === 'admin') {
-        await this.router.navigate(['/admin/dashboard']);
-        return;
-      }
-
-      // Customer (`usuario`): show the loading/intro screen and enter the calendar.
-      this.loadingScreen.show();
-      await this.router.navigate(['/c', this.slug(), 'calendario']);
+      await this.auth.navigateAfterLogin(user, this.slug());
     } catch (err) {
       const message =
         err instanceof Error && err.message
