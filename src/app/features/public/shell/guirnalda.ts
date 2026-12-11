@@ -1,5 +1,5 @@
 import { Component, effect, inject, signal } from '@angular/core';
-import { EffectsService } from './effects.service';
+import { EffectsService } from '../services/effects.service';
 
 /**
  * GuirnaldaComponent: the colored lights strand (port of `#guirnalda`).
@@ -29,6 +29,12 @@ export class GuirnaldaComponent {
   }
 
   luzClass(i: number): string {
-    return `guirnalda-luz luz-${i % 4}`;
+    const base = 'guirnalda-luz mt-0.5 h-4 w-2.5 rounded-full';
+    const color =
+      i % 4 === 0 ? 'bg-[#ff4d4d] shadow-[0_0_12px_3px_#ff4d4d]'
+      : i % 4 === 1 ? 'bg-[#ffd23f] shadow-[0_0_12px_3px_#ffd23f]'
+      : i % 4 === 2 ? 'bg-[#4dd2ff] shadow-[0_0_12px_3px_#4dd2ff]'
+      : 'bg-[#5dff8f] shadow-[0_0_12px_3px_#5dff8f]';
+    return `${base} ${color}`;
   }
 }

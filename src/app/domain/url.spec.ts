@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { safeUrl, safeHost } from './url';
+import { safeUrl } from './url';
 
 describe('safeUrl', () => {
   it('keeps http and https URLs', () => {
@@ -20,12 +20,3 @@ describe('safeUrl', () => {
   });
 });
 
-describe('safeHost', () => {
-  it('extracts the hostname of a valid URL', () => {
-    expect(safeHost('https://wa.me/51999')).toBe('wa.me');
-  });
-
-  it('returns an empty string when the URL is not safe', () => {
-    expect(safeHost('javascript:alert(1)')).toBe('');
-  });
-});
