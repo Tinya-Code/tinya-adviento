@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { EffectsService } from '../shell/effects.service';
-import { CandyCaneShapeComponent } from './shapes/candy-cane-shape';
-import { GarlandShapeComponent } from './shapes/garland-shape';
-import { GiftLeftShapeComponent } from './shapes/gift-left-shape';
-import { GiftRightShapeComponent } from './shapes/gift-right-shape';
-import { MistletoeShapeComponent } from './shapes/mistletoe-shape';
-import { OrnamentLeftShapeComponent } from './shapes/ornament-left-shape';
-import { OrnamentRightShapeComponent } from './shapes/ornament-right-shape';
-import { PineShapeComponent } from './shapes/pine-shape';
-import { StockingShapeComponent } from './shapes/stocking-shape';
-import { SHAPE_REACTIONS, reaccionar, type ShapeId } from './shapes/shape-reaction';
+import { EffectsService } from '../services/effects.service';
+import { CandyCaneShapeComponent } from '../shared/svgs/shapes/candy-cane-shape';
+import { GarlandShapeComponent } from '../shared/svgs/shapes/garland-shape';
+import { GiftLeftShapeComponent } from '../shared/svgs/shapes/gift-left-shape';
+import { GiftRightShapeComponent } from '../shared/svgs/shapes/gift-right-shape';
+import { MistletoeShapeComponent } from '../shared/svgs/shapes/mistletoe-shape';
+import { OrnamentLeftShapeComponent } from '../shared/svgs/shapes/ornament-left-shape';
+import { OrnamentRightShapeComponent } from '../shared/svgs/shapes/ornament-right-shape';
+import { PineShapeComponent } from '../shared/svgs/shapes/pine-shape';
+import { StockingShapeComponent } from '../shared/svgs/shapes/stocking-shape';
+import { SHAPE_REACTIONS, reaccionar, type ShapeId } from '../shared/svgs/shapes/shape-reaction';
 
 const BULB_COLORS = ['#f2c14e', '#ff7a7a', '#8be8ad', '#8fd3ff'] as const;
 
@@ -56,7 +56,7 @@ const GARLAND = buildGarlandPath();
  * interactions own the keyboard path.
  *
  * The inline SVGs were split into standalone shape components under
- * `features/public/effects/shapes/`.
+ * `features/public/shared/svgs/shapes/`.
  */
 @Component({
   selector: 'app-decoration-layer',

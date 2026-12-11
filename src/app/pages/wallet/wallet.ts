@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { COUPON_API } from '../../core/tokens';
 import { CampaignStore } from '../../core/state/campaign.store';
 import { ModalService } from '../../features/public/overlays/modal';
-import { CouponStatusPipe } from '../../shared/pipes/coupon-status.pipe';
+import { CouponStatusPipe } from '../../features/public/shared/pipes/coupon-status.pipe';
 import type { Coupon } from '../../domain/contracts';
 
 /**

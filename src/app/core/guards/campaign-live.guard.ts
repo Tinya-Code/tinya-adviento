@@ -9,8 +9,7 @@ import { CampaignStore } from '../../core/state/campaign.store';
  * (the store swallows load failures). Then:
  * - campaign not found / failed to load → `true`; the public layout renders
  *   "Campaña no encontrada" for that case;
- * - loaded and `status !== 'live'` → redirect to `/cerrada` (a page outside
- *   this subtree, so there is no redirect loop);
+ * - loaded and `status !== 'live'` → redirect to `/` (landing);
  * - loaded and `status === 'live'` → `true`.
  *
  * `CampaignStore.campaign` is a public readonly signal, so `status` is read
@@ -29,5 +28,5 @@ export const campaignLiveGuard: CanActivateFn = async () => {
 
   return campaign.status === 'live'
     ? true
-    : router.createUrlTree(['/cerrada']);
+    : router.createUrlTree(['/']);
 };

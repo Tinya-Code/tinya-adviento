@@ -11,7 +11,6 @@ import { CampaignStore } from '../../../core/state/campaign.store';
 @Component({
   selector: 'app-house-footer',
   templateUrl: './house-footer.html',
-  styleUrl: './house-footer.css',
 })
 export class HouseFooterComponent {
   readonly campaign = inject(CampaignStore);

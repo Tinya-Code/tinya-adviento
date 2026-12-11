@@ -3,10 +3,10 @@ import { CampaignStore } from '../../../core/state/campaign.store';
 import { CAMPAIGN_API } from '../../../core/tokens';
 import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
 import { ANIMACIONES } from '../../../domain/campaign.constants';
-import { DecorationLayerComponent } from '../effects/decoration-layer';
-import { EffectsService } from '../shell/effects.service';
-import { LoadingOverlayComponent } from './loading-overlay/loading-overlay';
-import { LoadingScreenService } from './loading-screen.service';
+import { DecorationLayerComponent } from '../shell/decoration-layer';
+import { EffectsService } from '../services/effects.service';
+import { LoadingOverlayComponent } from './loading-overlay';
+import { LoadingScreenService } from '../services/loading-screen.service';
 
 const STORAGE_KEY = 'adv:intro';
 const hoy = () => new Date().toDateString();

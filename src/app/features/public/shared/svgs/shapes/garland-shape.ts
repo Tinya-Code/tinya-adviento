@@ -1,5 +1,5 @@
 import { Component, inject, input } from '@angular/core';
-import { EffectsService } from '../../shell/effects.service';
+import { EffectsService } from '../../../services/effects.service';
 
 interface BulbPoint {
   x: number;

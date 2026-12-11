@@ -57,12 +57,6 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/cashier/coupon-view').then((m) => m.CouponViewComponent),
   },
-  // Closed-campaign landing (target of `campaignLiveGuard`).
-  {
-    path: 'cerrada',
-    loadComponent: () =>
-      import('./pages/closed/campaign-closed').then((m) => m.CampaignClosedComponent),
-  },
   {
     path: 'login',
     loadComponent: () => import('@tinya-code/gas-admin-ui').then((m) => m.Login),

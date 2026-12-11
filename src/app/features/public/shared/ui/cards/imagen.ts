@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
-import { safeUrl } from '../../../domain/url';
-import type { DayContent } from '../../../domain/campaign.types';
+import { safeUrl } from '../../../../../domain/url';
+import type { DayContent } from '../../../../../domain/campaign.types';
 
 /** Imagen del día: `` con URL segura + pie de foto (port of `tpl-imagen`). */
 @Component({

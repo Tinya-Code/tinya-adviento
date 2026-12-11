@@ -1,0 +1,12 @@
+/* Coupon ticket styles (port of `tpl-cupon`). Kept out of `src/styles/*`. */
+
+@keyframes animate-correr {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+

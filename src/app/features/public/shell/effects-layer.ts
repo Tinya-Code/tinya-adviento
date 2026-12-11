@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject } from '@angular/core';
-import { EffectsService } from './effects.service';
-import { SantaAnimationComponent } from '../overlays/animations/santa-animation';
+import { EffectsService } from '../services/effects.service';
+import { SantaAnimationComponent } from '../shared/svgs/animations/santa-animation';
 
 /**
  * Effects overlay (port of `#efectos`): `fixed inset-0 pointer-events-none`,

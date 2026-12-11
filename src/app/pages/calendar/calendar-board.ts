@@ -1,9 +1,8 @@
 import { Component, computed, inject } from '@angular/core';
 import { CalendarStore } from '../../core/state/calendar.store';
 import { CampaignStore } from '../../core/state/campaign.store';
-import { ModalService } from '../../features/public/overlays/modal';
-import { EffectsService } from '../../features/public/shell/effects.service';
-import { contentOf, isAvailable, cellColor, openOrder } from '../../domain/campaign-rules';
+import { CalendarOrchestratorService } from '../../core/orchestrators/calendar-orchestrator.service';
+import { cellColor, openOrder } from '../../domain/campaign-rules';
 import { ClassicGridComponent } from './classic-grid';
 import { MosaicGridComponent } from './grids/mosaic-grid';
 import { TreeGridComponent } from './grids/tree-grid';
@@ -14,13 +13,9 @@ import { bindCalendarioDelegados } from './cell-shared';
 
 /**
  * Calendar board. Picks the grid strategy from `config.diseno.tipo` with
- * `@switch`, falling back to `clasico` for unknown values
- * (`DISENOS[tipo] || DISENOS.clasico`). `openOrder(config)` supplies the day
- * order to every strategy.
- *
- * Click orchestration lives here; cells stay presentational. On any cell
- * click it opens the day in the store, fires the day effect once (Contract
- * B) and opens the modal (Contract A).
+ * `@switch`, falling back to `clasico` for unknown values.
+ * Click orchestration delegates to `CalendarOrchestratorService`;
+ * cells stay presentational.
  */
 @Component({
   selector: 'app-calendar-board',
@@ -37,8 +32,7 @@ import { bindCalendarioDelegados } from './cell-shared';
 export class CalendarBoardComponent {
   private readonly campaign = inject(CampaignStore);
   private readonly calendar = inject(CalendarStore);
-  private readonly modal = inject(ModalService);
-  private readonly effects = inject(EffectsService);
+  private readonly orchestrator = inject(CalendarOrchestratorService);
 
   readonly config = computed(() => this.campaign.config());
 
@@ -58,17 +52,6 @@ export class CalendarBoardComponent {
   readonly glifo = this.calDelegados.glifo;
 
   async abrir(dia: number): Promise<void> {
-    const config = this.config();
-    if (!config) return;
-    const nueva =
-      isAvailable(config.calendario, dia, this.campaign.today()) &&
-      !this.calendar.abiertos().includes(dia);
-
-    await this.calendar.abrir(dia);
-
-    if (nueva) {
-      this.effects.dia(contentOf(config, dia).tipo);
-    }
-    this.modal.open({ kind: 'dia', dia });
+    await this.orchestrator.abrir(dia);
   }
 }

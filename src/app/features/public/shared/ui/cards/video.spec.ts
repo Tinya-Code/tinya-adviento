@@ -20,8 +20,6 @@ describe('VideoDayComponent', () => {
     const iframe = (fixture.nativeElement as HTMLElement).querySelector('iframe');
     expect(iframe).not.toBeNull();
     const v = fixture.componentInstance;
-    // eslint-disable-next-line no-console
-    console.log('iframeEl type:', typeof v.iframeEl(), 'isElement:', v.iframeEl() instanceof HTMLElement, 'el:', v.iframeEl());
     const dom = (fixture.nativeElement as HTMLElement).querySelector('iframe');
     expect(dom?.getAttribute('src')).toBe('https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ');
   });

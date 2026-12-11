@@ -3,8 +3,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { COUPON_API } from '../../core/tokens';
 import { CampaignStore } from '../../core/state/campaign.store';
-import { CouponStatusPipe } from '../../shared/pipes/coupon-status.pipe';
-import { DaysLeftPipe } from '../../shared/pipes/days-left.pipe';
+import { CouponStatusPipe } from '../../features/public/shared/pipes/coupon-status.pipe';
+import { DaysLeftPipe } from '../../features/public/shared/pipes/days-left.pipe';
 import {
   AlreadyRedeemedError,
   CouponExpiredError,

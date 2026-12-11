@@ -1,6 +1,6 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import type { CouponStatus } from '../../domain/contracts';
-import { parseIsoDate, todayInLima } from '../../domain/dates';
+import type { CouponStatus } from '../../../../domain/contracts';
+import { parseIsoDate, todayInLima } from '../../../../domain/dates';
 
 export interface CouponStatusView {
   status: CouponStatus;

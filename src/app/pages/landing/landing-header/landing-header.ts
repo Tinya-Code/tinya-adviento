@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { UiButtonComponent } from '../../../shared/ui/atoms';
+import { UiButtonComponent } from '../../../features/public/shared/ui/atoms';
 
 /**
  * Simple landing header: business logo on the left and "Ingresar" button on the right.

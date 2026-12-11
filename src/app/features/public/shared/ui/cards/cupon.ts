@@ -1,10 +1,10 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
-import { COUPON_API } from '../../../core/tokens';
-import { CampaignStore } from '../../../core/state/campaign.store';
-import { formatDayMonth, parseIsoDate } from '../../../domain/dates';
-import type { DayContent } from '../../../domain/campaign.types';
-import type { Coupon } from '../../../domain/contracts';
-import { CouponTicketComponent } from '../../../pages/wallet/coupon-ticket';
+import { COUPON_API } from '../../../../../core/tokens';
+import { CampaignStore } from '../../../../../core/state/campaign.store';
+import { formatDayMonth, parseIsoDate } from '../../../../../domain/dates';
+import type { DayContent } from '../../../../../domain/campaign.types';
+import type { Coupon } from '../../../../../domain/contracts';
+import { CouponTicketComponent } from './coupon-ticket';
 
 /**
  * Cupón del día (Fase 3): emite el cupón contra `COUPON_API` y, una vez

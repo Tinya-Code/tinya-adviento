@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, output } from '@a
 import { CalendarStore } from '../../../core/state/calendar.store';
 import { CampaignStore } from '../../../core/state/campaign.store';
 import { cellColor, openOrder } from '../../../domain/campaign-rules';
-import { elementWidth } from '../../../shared/ui/utils/element-width';
+import { elementWidth } from '../../../features/public/shared/ui/utils/element-width';
 import { DayCellComponent } from '../day-cell';
 import { bindCalendarioDelegados } from '../cell-shared';
 

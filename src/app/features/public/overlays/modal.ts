@@ -1,9 +1,9 @@
 import { Component, computed, inject, signal, Injectable } from '@angular/core';
 import { CalendarStore } from '../../../core/state/calendar.store';
 import { CampaignStore } from '../../../core/state/campaign.store';
-import { ContentRendererComponent } from '../content/content-renderer';
+import { ContentRendererComponent } from '../shared/ui/content-renderer';
 import { formatDayMonth, dayDate } from '../../../domain/dates';
-import { UiModalShellComponent } from '../../../shared/ui/molecules';
+import { UiModalShellComponent } from '../shared/ui/molecules';
 
 export type ModalView = { kind: 'dia'; dia: number };
 

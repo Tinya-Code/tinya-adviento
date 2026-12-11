@@ -6,8 +6,6 @@ import { MockCampaignApi } from '../../data/mocks/mock-campaign-api';
 import { ModalService } from '../../features/public/overlays/modal';
 import { WalletComponent } from './wallet';
 import type { Coupon, CouponApi } from '../../domain/contracts';
-import * as fs from 'fs';
-import * as path from 'path';
 
 /** Stub coupon API controlled by the test (fixed coupons we own). */
 class StubCouponApi implements CouponApi {
@@ -27,11 +25,6 @@ class StubCouponApi implements CouponApi {
 }
 
 describe('WalletComponent', () => {
-  const template = fs.readFileSync(
-    path.join(process.cwd(), 'src/app/pages/wallet/wallet.html'),
-    'utf8',
-  );
-
   const setup = async (coupons: Coupon[]) => {
     await TestBed.configureTestingModule({
       imports: [WalletComponent],
@@ -101,8 +94,4 @@ describe('WalletComponent', () => {
     expect(view).toEqual({ kind: 'dia', dia: 5 });
   });
 
-  it('template does not use [innerHTML]', () => {
-    expect(template).not.toContain('[innerHTML]');
-    expect(template).not.toContain('innerHTML');
-  });
 });

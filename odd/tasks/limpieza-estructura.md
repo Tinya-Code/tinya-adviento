@@ -135,3 +135,24 @@ development` + `npx tsc --noEmit`.
   `domain/discount.ts` (solo las referenciaba su propio spec), así que se eliminaron
   `discount.ts` y `discount.spec.ts`. Docs actualizados: `doc/PLAN-FASES-ANGULAR.md`
   (alcance público, nav, árbol de carpetas, mapa HTML→componentes, Fase 3).
+- **L10** (paridad SVG + interacciones de la spec, alcance elegido por el usuario)
+  RED: compile error (`Could not resolve "./shape-reaction"`, `no exported member
+  'pineNeedles'`) y 12 aserciones fallando en 4 specs. GREEN: `shape-reaction.ts`
+  (tabla `SHAPE_REACTIONS` con los mensajes/emojis verbatim de `Deco.tocar`,
+  `wobble()`, `reaccionar()`) + listener delegado `(click)` en `decoration-layer`
+  (`data-shape` en 8 formas, `data-bulbo` en los bulbos; capa sigue `aria-hidden`
+  sin `tabindex`, así que los shape components siguen presentacionales);
+  `pineNeedles()` con las 18 agujas paramétricas de `rama()`; muñeco y chimenea
+  como `role="button"` + `tabindex="0"` + Enter/Espacio con frases y confeti de la
+  spec; `social-wall` oscila el link y tira confeti sin `preventDefault`;
+  `prefersReducedMotion()` y `centroDe()` exportados desde `effects.service.ts`;
+  paridad SVG: viewBox `0 0 200 210` y `[stroke-dasharray:700]` en `arbol-animation`,
+  sin clase `nombre` ni `role="img"`/`aria-hidden` en las 4 animaciones de intro,
+  `.escena` con `aria-hidden="true"`. Test obsoleto `'ornaments and garland bulbs
+  are inert'` eliminado de `loading-screens.spec.ts` (fijaba lo contrario); su
+  cobertura pasó a `shape-reaction.spec.ts`. Correcciones post-RED: `?? null` en
+  `closest()` (TS2345), aserciones de `confeti()` ajustadas a una partícula por
+  emoji, y pares de agujas `i`/`i+1` en el spec del pino. Verificación: `npx ng
+  test --watch=false` 240/240 ✅, `npx tsc --noEmit -p tsconfig.app.json` ✅,
+  `npx ng build --configuration development` ✅. Commit `77739d7` (sin el seed
+  `mock-campaign.seed.ts` ni las borraciones de `doc/`).

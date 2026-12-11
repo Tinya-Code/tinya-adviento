@@ -1,12 +1,12 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { CampaignStore } from '../../../core/state/campaign.store';
-import { contentOf } from '../../../domain/campaign-rules';
-import type { DayContent } from '../../../domain/campaign.types';
-import { CouponDayComponent } from './cupon';
-import { ImageDayComponent } from './imagen';
-import { LinkDayComponent } from './enlace';
-import { MessageDayComponent } from './mensaje';
-import { VideoDayComponent } from './video';
+import { CampaignStore } from '../../../../core/state/campaign.store';
+import { contentOf } from '../../../../domain/campaign-rules';
+import type { DayContent } from '../../../../domain/campaign.types';
+import { CouponDayComponent } from './cards/cupon';
+import { ImageDayComponent } from './cards/imagen';
+import { LinkDayComponent } from './cards/enlace';
+import { MessageDayComponent } from './cards/mensaje';
+import { VideoDayComponent } from './cards/video';
 
 /** Resolves `contentOf(config, dia)` and renders the matching day-content type.
  * Never uses `innerHTML` with campaign data. */

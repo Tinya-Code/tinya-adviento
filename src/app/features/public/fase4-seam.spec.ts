@@ -98,11 +98,11 @@ describe('Fase 4 seam', () => {
     expect(TestBed.inject(Router).url).toBe('/c/aviento');
   });
 
-  it('redirects a non-live campaign to the /cerrada page', async () => {
+  it('redirects a non-live campaign to the landing page', async () => {
     configure(new DraftCampaignApi());
     const harness = await RouterTestingHarness.create('/c/aviento/calendario');
-    expect(await settle(harness, 'app-campaign-closed')).not.toBeNull();
-    expect(TestBed.inject(Router).url).toBe('/cerrada');
+    expect(await settle(harness, 'app-landing-page')).not.toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/c/aviento');
   });
 
   it('falls back to the public campaign for unknown URLs, never login', async () => {

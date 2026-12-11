@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { EffectsLayerComponent } from './effects-layer';
-import { EffectsService } from './effects.service';
+import { EffectsService } from '../services/effects.service';
 
 describe('EffectsLayerComponent (spec `#efectos` rendering)', () => {
   const setup = () => {

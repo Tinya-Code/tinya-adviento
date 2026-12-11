@@ -46,7 +46,7 @@ describe('campaignLiveGuard', () => {
           useValue: {
             createUrlTree: (commands: unknown[]) => {
               captured = commands;
-              return { url: '/cerrada' } as unknown as UrlTree;
+              return { url: '/' } as unknown as UrlTree;
             },
           },
         },
@@ -67,20 +67,20 @@ describe('campaignLiveGuard', () => {
     expect(captured).toBeNull();
   });
 
-  it('redirects a draft campaign to /cerrada', async () => {
+  it('redirects a draft campaign to /', async () => {
     setup();
     store.campaign.set(campaign('draft'));
     const result = await activate();
-    expect(captured).toEqual(['/cerrada']);
-    expect((result as unknown as { url: string }).url).toBe('/cerrada');
+    expect(captured).toEqual(['/']);
+    expect((result as unknown as { url: string }).url).toBe('/');
   });
 
-  it('redirects a paused campaign to /cerrada', async () => {
+  it('redirects a paused campaign to /', async () => {
     setup();
     store.campaign.set(campaign('paused'));
     const result = await activate();
-    expect(captured).toEqual(['/cerrada']);
-    expect((result as unknown as { url: string }).url).toBe('/cerrada');
+    expect(captured).toEqual(['/']);
+    expect((result as unknown as { url: string }).url).toBe('/');
   });
 
   it('lets through when ensureLoaded rejects (best-effort load)', async () => {

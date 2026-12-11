@@ -12,8 +12,8 @@ import { MockCampaignApi } from '../../data/mocks/mock-campaign-api';
 import { MockCouponApi } from '../../data/mocks/mock-coupon-api';
 import { AlreadyRedeemedError } from '../../domain/contracts';
 import { ModalService } from './overlays/modal';
-import { CouponTicketComponent } from '../../pages/wallet/coupon-ticket';
-import { ContentRendererComponent } from './content/content-renderer';
+import { CouponTicketComponent } from './shared/ui/cards/coupon-ticket';
+import { ContentRendererComponent } from './shared/ui/content-renderer';
 
 /**
  * Fase 3 seam: the parent-owned wiring the parallel writers could not test

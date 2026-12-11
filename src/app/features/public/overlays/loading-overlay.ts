@@ -6,16 +6,16 @@ import {
   effect,
   inject,
 } from '@angular/core';
-import { CampaignStore } from '../../../../core/state/campaign.store';
-import { LoadingScreenService } from '../loading-screen.service';
-import { DecorationLayerComponent } from '../../effects/decoration-layer';
+import { CampaignStore } from '../../../core/state/campaign.store';
+import { LoadingScreenService } from '../services/loading-screen.service';
+import { DecorationLayerComponent } from '../shell/decoration-layer';
 import {
   ArbolAnimationComponent,
   AvionAnimationComponent,
   GalletaAnimationComponent,
   RegaloAnimationComponent,
   SantaAnimationComponent,
-} from '../animations';
+} from '../shared/svgs/animations';
 
 /**
  * Full-screen loading / welcome overlay that composes the 5 isolated

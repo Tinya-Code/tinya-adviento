@@ -1,6 +1,6 @@
 import { Component, computed, effect, ElementRef, inject, input, Renderer2, viewChild } from '@angular/core';
-import { safeUrl } from '../../../domain/url';
-import type { DayContent } from '../../../domain/campaign.types';
+import { safeUrl } from '../../../../../domain/url';
+import type { DayContent } from '../../../../../domain/campaign.types';
 
 /** Video del día: YouTube/Vimeo → embed sin cookies, archivo → `<video>`, más
  * un enlace de fallback (port of `tpl-video`). El `src` del medio se asigna

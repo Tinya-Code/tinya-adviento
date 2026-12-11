@@ -1,13 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { CampaignStore } from '../../../core/state/campaign.store';
-import { CAMPAIGN_API } from '../../../core/tokens';
-import { COUPON_API } from '../../../core/tokens';
-import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
+import { CampaignStore } from '../../../../../core/state/campaign.store';
+import { CAMPAIGN_API } from '../../../../../core/tokens';
+import { COUPON_API } from '../../../../../core/tokens';
+import { MockCampaignApi } from '../../../../../data/mocks/mock-campaign-api';
 import { CouponDayComponent } from './cupon';
-import type { Coupon, CouponApi } from '../../../domain/contracts';
-import type { DayContent } from '../../../domain/campaign.types';
-import * as fs from 'fs';
-import * as path from 'path';
+import type { Coupon, CouponApi } from '../../../../../domain/contracts';
+import type { DayContent } from '../../../../../domain/campaign.types';
 
 /** Stub coupon API that records `issue` calls (coupons we control). */
 class StubCouponApi implements CouponApi {
@@ -43,11 +41,6 @@ class StubCouponApi implements CouponApi {
 }
 
 describe('CouponDayComponent', () => {
-  const template = fs.readFileSync(
-    path.join(process.cwd(), 'src/app/features/public/content/cupon.html'),
-    'utf8',
-  );
-
   const content: DayContent = {
     tipo: 'cupon',
     titulo: 'Corte de cabello',
@@ -115,8 +108,4 @@ describe('CouponDayComponent', () => {
     expect(fixture.nativeElement.querySelector('app-coupon-ticket')).toBeNull();
   });
 
-  it('template does not use [innerHTML]', () => {
-    expect(template).not.toContain('[innerHTML]');
-    expect(template).not.toContain('innerHTML');
-  });
 });

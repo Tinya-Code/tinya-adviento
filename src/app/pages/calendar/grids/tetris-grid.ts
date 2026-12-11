@@ -4,7 +4,7 @@ import { CampaignStore } from '../../../core/state/campaign.store';
 import { openOrder } from '../../../domain/campaign-rules';
 import { toGridPieceLayout } from '../../../domain/grid-pieces';
 import { generarTetris } from '../../../domain/random';
-import { elementWidth } from '../../../shared/ui/utils/element-width';
+import { elementWidth } from '../../../features/public/shared/ui/utils/element-width';
 import { ShapeCellComponent } from '../shape-cell';
 import { bindCalendarioDelegados } from '../cell-shared';
 

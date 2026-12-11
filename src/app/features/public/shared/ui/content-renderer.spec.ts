@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { CampaignStore } from '../../../core/state/campaign.store';
-import { CAMPAIGN_API } from '../../../core/tokens';
-import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
+import { CampaignStore } from '../../../../core/state/campaign.store';
+import { CAMPAIGN_API } from '../../../../core/tokens';
+import { MockCampaignApi } from '../../../../data/mocks/mock-campaign-api';
 import { ContentRendererComponent } from './content-renderer';
 
 describe('ContentRendererComponent', () => {

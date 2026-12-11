@@ -9,9 +9,9 @@ import { HouseFooterComponent } from '../features/public/shell/house-footer';
 import { CalendarActionsComponent } from './calendar/calendar-actions';
 import { SnowComponent } from '../features/public/shell/snow';
 import { GuirnaldaComponent } from '../features/public/shell/guirnalda';
-import { DecorationLayerComponent } from '../features/public/effects/decoration-layer';
+import { DecorationLayerComponent } from '../features/public/shell/decoration-layer';
 import { EffectsLayerComponent } from '../features/public/shell/effects-layer';
-import { LoadingOverlayComponent } from '../features/public/overlays/loading-overlay/loading-overlay';
+import { LoadingOverlayComponent } from '../features/public/overlays/loading-overlay';
 import { ModalComponent } from '../features/public/overlays/modal';
 
 /**

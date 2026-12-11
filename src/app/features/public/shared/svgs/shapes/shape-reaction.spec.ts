@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { EffectsService } from '../../shell/effects.service';
-import { DecorationLayerComponent } from '../decoration-layer';
+import { EffectsService } from '../../../services/effects.service';
+import { DecorationLayerComponent } from '../../../shell/decoration-layer';
 import { SHAPE_REACTIONS, reaccionar, wobble } from './shape-reaction';
 
 const setup = () => {
@@ -152,6 +152,3 @@ describe('shape reactions (port of `Deco.tocar`)', () => {
     expect(effects.fiestaMode()).toBe(false);
   });
 });
-
-/** No-op placeholder so the layer test reads like the others. */
-function fixtureDetectNoop(): void {}

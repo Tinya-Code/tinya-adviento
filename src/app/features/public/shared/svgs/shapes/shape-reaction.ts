@@ -1,4 +1,4 @@
-import { prefersReducedMotion, type EffectsService } from '../../shell/effects.service';
+import { prefersReducedMotion, type EffectsService } from '../../../services/effects.service';
 
 /** Ids of the tappable decorations, matching `FORMAS` in the prototype. */
 export type ShapeId = 'rama' | 'regalo' | 'regalo2' | 'baston' | 'muerdago' | 'bola' | 'bola2' | 'media';

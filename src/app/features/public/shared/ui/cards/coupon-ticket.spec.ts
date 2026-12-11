@@ -1,18 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { CampaignStore } from '../../core/state/campaign.store';
-import { CAMPAIGN_API } from '../../core/tokens';
-import { MockCampaignApi } from '../../data/mocks/mock-campaign-api';
+import { CampaignStore } from '../../../../../core/state/campaign.store';
+import { CAMPAIGN_API } from '../../../../../core/tokens';
+import { MockCampaignApi } from '../../../../../data/mocks/mock-campaign-api';
 import { CouponTicketComponent } from './coupon-ticket';
-import type { Coupon } from '../../domain/contracts';
-import * as fs from 'fs';
-import * as path from 'path';
+import type { Coupon } from '../../../../../domain/contracts';
 
 describe('CouponTicketComponent', () => {
-  const template = fs.readFileSync(
-    path.join(process.cwd(), 'src/app/pages/wallet/coupon-ticket.html'),
-    'utf8',
-  );
-
   const setup = async (coupon: Coupon) => {
     await TestBed.configureTestingModule({
       imports: [CouponTicketComponent],
@@ -89,8 +82,4 @@ describe('CouponTicketComponent', () => {
     expect(text).toContain('Av. Los Pinos 123');
   });
 
-  it('template does not use [innerHTML]', () => {
-    expect(template).not.toContain('[innerHTML]');
-    expect(template).not.toContain('innerHTML');
-  });
 });

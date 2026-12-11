@@ -2,7 +2,7 @@
 <section
   class="ticket relative overflow-hidden rounded-2xl bg-white text-tinta shadow-xl text-center"
 >
-  <div class="bg-linear-135 from-primario to-secundario p-3.5 text-white">
+  <div class="bg-[linear-gradient(135deg,var(--primario),var(--secundario))] from-primario to-secundario p-3.5 text-white">
     <div>{{ negocio()?.logo }} {{ negocio()?.nombre }}</div>
     <div class="text-5xl leading-tight font-black">{{ coupon().beneficio }}</div>
     <strong>{{ coupon().titulo }}</strong>
@@ -25,6 +25,7 @@
     <div class="qr my-1.5 flex min-h-5 justify-center" aria-hidden="true">
       @if (qrModules().size > 0) {
         <svg
+          class="block mx-auto"
           [attr.viewBox]="'0 0 ' + qrModules().size + ' ' + qrModules().size"
           width="130"
           height="130"
@@ -45,7 +46,7 @@
     </div>
   </div>
   <div
-    class="sello absolute top-[38%] left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-16 rounded-xl border-6 border-double border-red-700 bg-white/90 px-5 py-1.5 text-3xl font-black whitespace-nowrap text-red-700"
+    class="sello shadow-[0_4px_12px_rgba(0,0,0,0.15)] absolute top-[38%] left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-16 rounded-xl border-6 border-double border-red-700 bg-white/90 px-5 py-1.5 text-3xl font-black whitespace-nowrap text-red-700"
     [hidden]="!showSello()"
   >
     {{ selloText() }}
