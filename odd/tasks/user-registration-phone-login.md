@@ -23,7 +23,7 @@ S2 — Login del cliente solo por teléfono (decisión del usuario):
 
 S3 — Form de login propio para el usuario/cliente:
 - `ClientLoginComponent` en `tinya-adviento/src/app/pages/client-login/` (distinto del login del admin).
-- **NUEVO:** `ClientLoginModalComponent` en `src/app/pages/landing/login-modal/` (modal dedicado al cliente, solo teléfono), conectado a los dos botones del landing: header "🔑 Ingresar" y hero "🎁 Abrir mi calendario". Ambos ponen `loginOpen.set(true)` y abren el modal de cliente por teléfono (no el modal de admin).
+- **NUEVO:** `ClientLoginModalComponent` en `src/app/pages/landing/login-modal/` (modal dedicado al cliente, solo teléfono), conectado al botón "🎁 Abrir mi calendario" del hero del landing (abre el modal de cliente por teléfono). El header "🔑 Ingresar" sigue abriendo el login de admin (correo+contraseña, `LoginModalComponent`).
 - Ruta `/cliente/login`, pide solo teléfono, llama a `POST /auth/login/phone`, guarda token en `sessionStorage` y redirige al calendario.
 - El login del admin (`/login`, email+password, `LoginModalComponent`) se mantiene intacto.
 
@@ -35,7 +35,7 @@ S4 — Alcance y protección:
 
 T1 — API registro de usuarios: **GREEN** (3 specs + commit `4d72ee8`).
 T2 — API login por teléfono: **GREEN** (misma rama, commit `4d72ee8`).
-T3 — App / paquete: **GREEN** (`ClientLoginComponent` + ruta `/cliente/login`, commit `d79ce87`; `ClientLoginModalComponent` + conexión en landing, app 270/270 + build OK).
+T3 — App / paquete: **GREEN** (`ClientLoginComponent` + ruta `/cliente/login`, commit `d79ce87`; `ClientLoginModalComponent` + conexión en landing, commits `6da2553`, `209ddc8`; app 270/270 + build OK).
 T4 — Cierre inline: suites API 39/39 + build OK; app 270/270 + build OK; E2E pendiente (no hay infra dedicada en la app); commits hechos (stacked-to-main); Risk lines abajo.
 
 ## Log
@@ -48,13 +48,13 @@ L3 — T1/T2 verificado por el padre: se agregó `phone?: string` a `UserDocumen
 
 L4 — T3 verificado por el padre: `ClientLoginComponent` independiente del `Login` del paquete (que usa email+password y no se tocó); ruta `/cliente/login` añadida a `app.routes.ts`; app 270/270 + `npx ng build` OK.
 
-L5 — Modal de cliente en el landing (esta sesión): `ClientLoginModalComponent` conectado a los botones "🔑 Ingresar" (header) y "🎁 Abrir mi calendario" (hero) del landing; ambos abren el modal de teléfono (no el modal de admin). Tests de landing y fase3-seam actualizados para buscar `app-client-login-modal`. App 270/270 + build OK.
+L5 — Modal de cliente en el landing (esta sesión): `ClientLoginModalComponent` conectado al botón "🎁 Abrir mi calendario" (hero) del landing; abre el modal de cliente por teléfono (solo teléfono). El header "🔑 Ingresar" sigue abriendo el login de admin (correo+contraseña). Tests de landing y fase3-seam actualizados. App 270/270 + build OK.
 
 ## Cierre de cambios — Risk lines
 
 - **adviento-api `4d72ee8` feat(auth)**: `POST /auth/register` (admin/superadmin) + `POST /auth/login/phone` (público); `UserDocument` con `phone`. **Risk: item 1** (datos/persistidos que no se pueden reconstruir fácilmente: crea usuarios en Firestore; `email` vacío en registros de admin) y **item 3** (contrato: dos nuevos endpoints públicos/protegidos).
 - **tinya-adviento `d79ce87` feat(client)**: `ClientLoginComponent` solo lectura/envío de teléfono; no toca el login del admin ni el paquete. **Risk: none**.
-- **tinya-adviento (modal de cliente, sin commitear aún)**: `ClientLoginModalComponent` solo lectura/envío de teléfono; no toca el login del admin ni el paquete. **Risk: none**.
+- **tinya-adviento `6da2553`, `209ddc8` (modal de cliente)**: `ClientLoginModalComponent` solo lectura/envío de teléfono; conectado al botón "🎁 Abrir mi calendario" del hero; el login del admin (header "Ingresar") queda intacto. **Risk: none**.
 
 Entregables pendientes de decisión del usuario:
 - Push y PR creation en cada repo (stacked-to-main) quedan al usuario bajo ordinary repository policy.

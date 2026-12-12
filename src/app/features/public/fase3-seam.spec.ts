@@ -76,7 +76,7 @@ describe('Fase 3 seam', () => {
     expect(text).not.toContain('Modo caja');
   });
 
-  it('landing exposes "Abrir mi calendario" button that opens login modal', async () => {
+  it('landing exposes "Abrir mi calendario" button that opens client phone modal', async () => {
     configure();
     const harness = await RouterTestingHarness.create('/c/aviento');
     const landing = await settle(harness, 'app-landing-page');
@@ -88,7 +88,7 @@ describe('Fase 3 seam', () => {
     expect(cta).toBeDefined();
     cta!.click();
     harness.detectChanges();
-    expect(landing!.querySelector('app-login-modal dialog[open]')).not.toBeNull();
+    expect(landing!.querySelector('app-client-login-modal dialog[open]')).not.toBeNull();
 
     const loginBtn = [...landing!.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Ingresar'),

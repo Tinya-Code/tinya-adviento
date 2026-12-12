@@ -115,7 +115,7 @@ describe('Landing & LoginModal (Fase B)', () => {
     expect(backdrop).not.toBeNull();
     expect(el.querySelector('app-login-modal dialog[open]')).not.toBeNull();
 
-    // Closing and clicking "🎁 Abrir mi calendario" also opens the Login Modal.
+    // Closing and clicking "🎁 Abrir mi calendario" opens the client phone modal.
     fixture.componentInstance.loginOpen.set(false);
     fixture.detectChanges();
     const ctaBtn = [...el.querySelectorAll('button')].find((b) =>
@@ -124,7 +124,8 @@ describe('Landing & LoginModal (Fase B)', () => {
     expect(ctaBtn).toBeDefined();
     ctaBtn.click();
     fixture.detectChanges();
-    expect(fixture.componentInstance.loginOpen()).toBe(true);
+    expect(fixture.componentInstance.clientLoginOpen()).toBe(true);
+    expect(el.querySelector('app-client-login-modal dialog[open]')).not.toBeNull();
   });
 
   describe('LoginModalComponent post-login delegation', () => {

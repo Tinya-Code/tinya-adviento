@@ -7,8 +7,8 @@ import { UiModalShellComponent } from '../../../features/public/shared/ui/molecu
 
 /**
  * Modal de login dedicado del CLIENTE: solo teléfono, sin email ni
- * contraseña. Se abre desde el header ("Ingresar") y desde el botón
- * "Abrir mi calendario" del landing.
+ * contraseña. Se abre desde el botón "🎁 Abrir mi calendario" del
+ * hero del landing.
  *
  * Llama a POST /auth/login/phone y, si el usuario existe, guarda el token
  * de sesión y redirige al calendario de la campaña.

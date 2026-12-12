@@ -13,6 +13,7 @@ import { UiPillComponent } from '../../../features/public/shared/ui/atoms';
 import { UiStepCardComponent } from '../../../features/public/shared/ui/molecules';
 import { LandingHeaderComponent } from '../landing-header/landing-header';
 import { LoginModalComponent } from '../login-modal/login-modal';
+import { ClientLoginModalComponent } from '../login-modal/client-login-modal';
 import { environment } from '../../../../environments/environment';
 
 /**
@@ -36,6 +37,7 @@ import { environment } from '../../../../environments/environment';
     UiStepCardComponent,
     LandingHeaderComponent,
     LoginModalComponent,
+    ClientLoginModalComponent,
   ],
   templateUrl: './landing-page.html',
 })
@@ -48,6 +50,7 @@ export class LandingPageComponent {
 
   readonly slug = computed(() => this.paramMap()?.get('slug') ?? environment.campaignSlug);
   readonly loginOpen = signal(false);
+  readonly clientLoginOpen = signal(false);
 
   /** The landing's own config — not the campaign config served by the API. */
   readonly config = LANDING_CONFIG;

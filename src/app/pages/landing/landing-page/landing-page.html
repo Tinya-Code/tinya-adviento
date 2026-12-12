@@ -20,7 +20,7 @@
     <app-ui-pill>{{ rangoFechas }}</app-ui-pill>
 
     <div class="my-2 flex flex-wrap justify-center gap-3">
-      <button type="button" class="btn animate-latido px-7 py-3.5 text-lg" (click)="loginOpen.set(true)">
+      <button type="button" class="btn animate-latido px-7 py-3.5 text-lg" (click)="clientLoginOpen.set(true)">
         🎁 Abrir mi calendario
       </button>
     </div>
@@ -44,4 +44,5 @@
   </section>
 
   <app-login-modal [open]="loginOpen()" [slug]="slug()" (closed)="loginOpen.set(false)" />
+  <app-client-login-modal [open]="clientLoginOpen()" [slug]="slug()" (closed)="clientLoginOpen.set(false)" />
 </div>
