@@ -88,7 +88,7 @@ describe('Fase 3 seam', () => {
     expect(cta).toBeDefined();
     cta!.click();
     harness.detectChanges();
-    expect(landing!.querySelector('app-login-modal dialog[open]')).not.toBeNull();
+    expect(landing!.querySelector('app-client-login-modal dialog[open]')).not.toBeNull();
 
     const loginBtn = [...landing!.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Ingresar'),

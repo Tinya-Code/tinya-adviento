@@ -106,14 +106,14 @@ describe('Landing & LoginModal (Fase B)', () => {
     expect(el.querySelector('app-house-footer')).toBeNull();
 
     expect(fixture.componentInstance.loginOpen()).toBe(false);
-    expect(el.querySelector('app-login-modal dialog')).toBeNull();
+    expect(el.querySelector('app-client-login-modal dialog')).toBeNull();
     const loginBtn = el.querySelector('app-landing-header button') as HTMLButtonElement;
     loginBtn.click();
     fixture.detectChanges();
     expect(fixture.componentInstance.loginOpen()).toBe(true);
-    const backdrop = el.querySelector('app-login-modal .fixed.inset-0');
+    const backdrop = el.querySelector('app-client-login-modal .fixed.inset-0');
     expect(backdrop).not.toBeNull();
-    expect(el.querySelector('app-login-modal dialog[open]')).not.toBeNull();
+    expect(el.querySelector('app-client-login-modal dialog[open]')).not.toBeNull();
 
     // Closing and clicking "🎁 Abrir mi calendario" also opens the Login Modal.
     fixture.componentInstance.loginOpen.set(false);
