@@ -61,6 +61,14 @@ export const routes: Routes = [
     path: 'login',
     loadComponent: () => import('@tinya-code/gas-admin-ui').then((m) => m.Login),
   },
+  // Login dedicado del cliente: solo teléfono.
+  {
+    path: 'cliente/login',
+    loadComponent: () =>
+      import('./pages/client-login/client-login').then(
+        (m) => m.ClientLoginComponent,
+      ),
+  },
   // Admin shell (dueño/superadmin): outside the public layout on purpose.
   {
     path: 'admin',
