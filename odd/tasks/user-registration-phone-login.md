@@ -35,7 +35,7 @@ S4 — Alcance y protección:
 
 T1 — API registro de usuarios: **GREEN** (3 specs + commit `4d72ee8`).
 T2 — API login por teléfono: **GREEN** (misma rama, commit `4d72ee8`).
-T3 — App / paquete: **GREEN** (`ClientLoginComponent` + ruta `/cliente/login`, commit `d79ce87`; `ClientLoginModalComponent` + conexión en landing, commits `6da2553`, `209ddc8`; app 270/270 + build OK).
+T3 — App / paquete: **GREEN** (`ClientLoginComponent` + ruta `/cliente/login`, commit `d79ce87`; `ClientLoginModalComponent` + conexión en landing, commits `6da2553`, `209ddc8`, `1f6af05`; app 270/270 + build OK).
 T4 — Cierre inline: suites API 39/39 + build OK; app 270/270 + build OK; E2E pendiente (no hay infra dedicada en la app); commits hechos (stacked-to-main); Risk lines abajo.
 
 ## Log
@@ -48,13 +48,13 @@ L3 — T1/T2 verificado por el padre: se agregó `phone?: string` a `UserDocumen
 
 L4 — T3 verificado por el padre: `ClientLoginComponent` independiente del `Login` del paquete (que usa email+password y no se tocó); ruta `/cliente/login` añadida a `app.routes.ts`; app 270/270 + `npx ng build` OK.
 
-L5 — Modal de cliente en el landing (esta sesión): `ClientLoginModalComponent` conectado al botón "🎁 Abrir mi calendario" (hero) del landing; abre el modal de cliente por teléfono (solo teléfono). El header "🔑 Ingresar" sigue abriendo el login de admin (correo+contraseña). Tests de landing y fase3-seam actualizados. App 270/270 + build OK.
+L5 — Modal de cliente en el landing (esta sesión): `ClientLoginModalComponent` conectado al botón "🎁 Abrir mi calendario" (hero) del landing; abre el modal de cliente por teléfono (solo teléfono). El header "🔑 Ingresar" sigue abriendo el login de admin (correo+contraseña). Tests de landing y fase3-seam actualizados. App 270/270 + build OK. Commit final `1f6af05` (hero button → client phone modal).
 
 ## Cierre de cambios — Risk lines
 
 - **adviento-api `4d72ee8` feat(auth)**: `POST /auth/register` (admin/superadmin) + `POST /auth/login/phone` (público); `UserDocument` con `phone`. **Risk: item 1** (datos/persistidos que no se pueden reconstruir fácilmente: crea usuarios en Firestore; `email` vacío en registros de admin) y **item 3** (contrato: dos nuevos endpoints públicos/protegidos).
 - **tinya-adviento `d79ce87` feat(client)**: `ClientLoginComponent` solo lectura/envío de teléfono; no toca el login del admin ni el paquete. **Risk: none**.
-- **tinya-adviento `6da2553`, `209ddc8` (modal de cliente)**: `ClientLoginModalComponent` solo lectura/envío de teléfono; conectado al botón "🎁 Abrir mi calendario" del hero; el login del admin (header "Ingresar") queda intacto. **Risk: none**.
+- **tinya-adviento `6da2553`, `209ddc8`, `1f6af05` (modal de cliente)**: `ClientLoginModalComponent` solo lectura/envío de teléfono; conectado al botón "🎁 Abrir mi calendario" del hero; el login del admin (header "Ingresar") queda intacto. **Risk: none**.
 
 Entregables pendientes de decisión del usuario:
 - Push y PR creation en cada repo (stacked-to-main) quedan al usuario bajo ordinary repository policy.
