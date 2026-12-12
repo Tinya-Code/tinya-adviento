@@ -2,12 +2,15 @@
 export const environment = {
   production: true,
   useMocks: false,
-  apiUrl: 'https://api.tudominio.com/api/v1',
+  apiUrl: 'http://localhost:3000/api/v1',
   firebase: {
-    apiKey: '',
-    authDomain: '',
-    projectId: '',
-    appId: '',
+    apiKey: 'AIzaSyAia_YOVSYoo7eJF5UF78ixaVkrqxDwPCQ',
+    authDomain: 'tinya-adviento.firebaseapp.com',
+    projectId: 'tinya-adviento',
+    storageBucket: 'tinya-adviento.firebasestorage.app',
+    messagingSenderId: '925389441316',
+    appId: '1:925389441316:web:fbab96dd42f45fac878bb1',
+    measurementId: 'G-3K5PXRG4B0',
   },
   /**
    * ReCAPTCHA v3 site key for Firebase App Check (Fase 4). Empty = App Check
