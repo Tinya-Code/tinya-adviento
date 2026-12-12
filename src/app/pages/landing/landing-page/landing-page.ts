@@ -12,7 +12,7 @@ import { SnowComponent } from '../../../features/public/shell/snow';
 import { UiPillComponent } from '../../../features/public/shared/ui/atoms';
 import { UiStepCardComponent } from '../../../features/public/shared/ui/molecules';
 import { LandingHeaderComponent } from '../landing-header/landing-header';
-import { ClientLoginModalComponent } from '../login-modal/client-login-modal';
+import { LoginModalComponent } from '../login-modal/login-modal';
 import { environment } from '../../../../environments/environment';
 
 /**
@@ -35,7 +35,7 @@ import { environment } from '../../../../environments/environment';
     UiPillComponent,
     UiStepCardComponent,
     LandingHeaderComponent,
-    ClientLoginModalComponent,
+    LoginModalComponent,
   ],
   templateUrl: './landing-page.html',
 })
