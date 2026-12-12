@@ -23,6 +23,7 @@ export const campaignSchema: ResourceSchema = {
   endpoint: {
     get: '/admin/campaigns/current',
     update: '/admin/campaigns/current',
+    responseUnwrap: { dataKey: 'config' },
   },
   keyField: 'id',
   titleField: 'slug',
@@ -70,7 +71,6 @@ export const campaignSchema: ResourceSchema = {
           label: 'Duration (s)',
           min: 3,
           max: 12,
-          validators: { min: 3, max: 12 },
           width: 4,
         },
         {
@@ -148,7 +148,6 @@ export const campaignSchema: ResourceSchema = {
           required: true,
           min: 1,
           max: 31,
-          validators: { min: 1, max: 31 },
           width: 4,
         },
         { key: 'fechaInicio', type: 'date', label: 'Start Date', required: true, width: 4 },
@@ -193,7 +192,6 @@ export const campaignSchema: ResourceSchema = {
           label: 'Columns',
           min: 2,
           max: 8,
-          validators: { min: 2, max: 8 },
           width: 4,
         },
         {
@@ -202,7 +200,6 @@ export const campaignSchema: ResourceSchema = {
           label: 'Tetris Columns',
           min: 4,
           max: 12,
-          validators: { min: 4, max: 12 },
           width: 4,
           visibleWhen: { field: 'tipo', operator: 'eq', value: 'tetris' },
         },
@@ -212,7 +209,6 @@ export const campaignSchema: ResourceSchema = {
           label: 'Gap (px)',
           min: 0,
           max: 32,
-          validators: { min: 0, max: 32 },
           width: 4,
         },
         {
@@ -221,7 +217,6 @@ export const campaignSchema: ResourceSchema = {
           label: 'Border Radius (px)',
           min: 0,
           max: 32,
-          validators: { min: 0, max: 32 },
           width: 4,
         },
         { key: 'mezclar', type: 'boolean', label: 'Shuffle Cells', width: 4 },
@@ -311,7 +306,6 @@ export const campaignSchema: ResourceSchema = {
           label: 'Particle Count',
           min: 0,
           max: 500,
-          validators: { min: 0, max: 500 },
           width: 4,
         },
         { key: 'velocidad', type: 'number', label: 'Speed', min: 0.1, max: 5, width: 4 },

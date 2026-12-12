@@ -71,7 +71,6 @@ export const daysSchema: ResourceSchema = {
       required: true,
       min: 1,
       max: 31,
-      validators: { min: 1, max: 31 },
       readonlyOn: 'update',
       width: 4,
     },

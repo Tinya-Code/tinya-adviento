@@ -28,6 +28,17 @@ function collectFieldKeys(fields: FieldSchema[]): string[] {
   return keys;
 }
 
+function collectFields(fields: FieldSchema[]): FieldSchema[] {
+  const out: FieldSchema[] = [];
+  for (const field of fields) {
+    out.push(field);
+    if (field.type === 'group') {
+      out.push(...collectFields(field.fields));
+    }
+  }
+  return out;
+}
+
 describe('Admin schemas (Fase 5 & 6)', () => {
   it('validates composition for every schema in the registry', () => {
     expect(schemas.map((s) => s.id)).toEqual([
@@ -148,5 +159,16 @@ describe('Admin schemas (Fase 5 & 6)', () => {
       method: 'POST',
       endpoint: '/admin/campaigns/current/coupons/{code}/redeem',
     });
+  });
+
+  it('number fields declare bounds via min/max on the type, not duplicated in validators', () => {
+    const numberFields = schemas
+      .flatMap((schema) => collectFields(schema.fields))
+      .filter((f) => f.type === 'number');
+    expect(numberFields.length).toBeGreaterThan(0);
+    for (const f of numberFields) {
+      expect(f.validators?.min).toBeUndefined();
+      expect(f.validators?.max).toBeUndefined();
+    }
   });
 });
