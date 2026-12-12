@@ -136,19 +136,28 @@ export class MockAdminStore {
     return clone(this.dashboard);
   }
 
-  /** Flat admin view: identity at top level + the campaign config (assumption A4). */
+  /**
+   * Campaign document: identity at top level + nested `config`. Mirrors the
+   * real API's `CampaignDocument` (`GET/PUT /admin/campaigns/current`), which
+   * `campaignSchema.endpoint.responseUnwrap: { dataKey: 'config' }` expects.
+   */
   getCampaign(): Record<string, unknown> {
     const { id, slug, status, config } = this.campaign;
-    return { id, slug, status, ...clone(config) };
+    return { id, slug, status, config: clone(config) };
   }
 
   updateCampaign(
     patch: Record<string, unknown>,
   ): StoreOk<Record<string, unknown>> | StoreErr<'forbidden_fields'> {
-    if (this.hasForbiddenFields(patch)) {
+    // Same contract as the real API: `{ config, status? }` wrapper or a
+    // direct config body (`body.config ?? body`).
+    const candidate = (
+      isPlainObject(patch['config']) ? patch['config'] : patch
+    ) as Record<string, unknown>;
+    if (this.hasForbiddenFields(candidate)) {
       return { ok: false, error: 'forbidden_fields' };
     }
-    for (const [key, value] of Object.entries(patch)) {
+    for (const [key, value] of Object.entries(candidate)) {
       if (IDENTITY_KEYS.includes(key)) continue;
       this.campaign.config[key] = clone(value);
     }

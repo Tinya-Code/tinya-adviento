@@ -85,31 +85,51 @@ describe('Mock admin HTTP layer', () => {
     expect(body['redemptionRate']).toBe(expected);
   });
 
-  it('serves the campaign as identity + flat config (no config wrapper)', async () => {
+  it('serves the campaign as identity + nested config (API CampaignDocument)', async () => {
     const body = await firstValueFrom(
       get<Record<string, unknown>>('/admin/campaigns/current', asAdmin),
     );
     expect(body['id']).toBeTruthy();
     expect(body['slug']).toBe('aviento');
-    expect(typeof body['intro']).toBe('object');
-    expect(typeof body['calendario']).toBe('object');
-    expect(body['config']).toBeUndefined();
+    expect(typeof body['status']).toBe('string');
+    const config = body['config'] as Record<string, unknown>;
+    expect(typeof config).toBe('object');
+    expect(config).not.toBeNull();
+    expect(typeof config['calendario']).toBe('object');
+    // No flat leakage: config keys live only under `config`.
+    expect(body['calendario']).toBeUndefined();
   });
 
   it('updates the campaign by shallow merge, keeping identity fields', async () => {
     const before = await firstValueFrom(
       get<Record<string, any>>('/admin/campaigns/current', asAdmin),
     );
-    before['redes'] = { ...(before['redes'] as object), whatsapp: 'https://wa.me/5411' };
+    const config = before['config'] as Record<string, any>;
+    config['redes'] = { ...(config['redes'] as object), whatsapp: 'https://wa.me/5411' };
+
+    // Contract branch 1: `{ config }` wrapper (as the real API accepts).
     const updated = await firstValueFrom(
-      http.put<Record<string, unknown>>(`${API}/admin/campaigns/current`, before, asAdmin),
+      http.put<Record<string, any>>(`${API}/admin/campaigns/current`, before, asAdmin),
     );
-    expect(updated['redes']).toEqual(before['redes']);
+    expect(updated['config']['redes']).toEqual(config['redes']);
+    expect(updated['slug']).toBe('aviento');
+
+    // Contract branch 2: direct config body (what the engine's form sends).
+    const direct = await firstValueFrom(
+      http.put<Record<string, any>>(
+        `${API}/admin/campaigns/current`,
+        { ...config, pagina: { ...(config['pagina'] as object), titulo: 'Titulo Actualizado' } },
+        asAdmin,
+      ),
+    );
+    expect(direct['config']['pagina']['titulo']).toBe('Titulo Actualizado');
 
     const after = await firstValueFrom(
       get<Record<string, unknown>>('/admin/campaigns/current', asAdmin),
     );
-    expect(after['redes']).toEqual(before['redes']);
+    const afterConfig = after['config'] as Record<string, any>;
+    expect(afterConfig['redes']).toEqual(config['redes']);
+    expect(afterConfig['pagina']['titulo']).toBe('Titulo Actualizado');
     expect(after['slug']).toBe('aviento');
   });
 
@@ -528,9 +548,9 @@ describe('Mock admin HTTP layer', () => {
       get<{ items: any[] }>('/admin/campaigns/current/days', asAdmin),
     );
     const campaign = await firstValueFrom(
-      get<{ canje: { vence: string } }>('/admin/campaigns/current', asAdmin),
+      get<{ config: { canje: { vence: string } } }>('/admin/campaigns/current', asAdmin),
     );
-    const defaultVence = campaign.canje.vence;
+    const defaultVence = campaign.config.canje.vence;
     const expected = before.items.filter((d) => d.tipo === 'cupon' && d.vence !== defaultVence);
     expect(expected.length).toBeGreaterThan(0);
     const nonCouponsBefore = JSON.stringify(before.items.filter((d) => d.tipo !== 'cupon'));
