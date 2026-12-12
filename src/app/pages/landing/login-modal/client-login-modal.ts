@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, inject, input, output, signal } fro
 import { API_URL } from '@tinya-code/gas-admin-ui';
 import { Router } from '@angular/router';
 import { environment } from '../../../../environments/environment';
-import { UiButtonComponent } from '../../../features/public/shared/ui/atoms';
 import { UiModalShellComponent } from '../../../features/public/shared/ui/molecules';
 
 /**
@@ -16,7 +15,7 @@ import { UiModalShellComponent } from '../../../features/public/shared/ui/molecu
 @Component({
   selector: 'app-client-login-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UiModalShellComponent, UiButtonComponent],
+  imports: [UiModalShellComponent],
   templateUrl: './client-login-modal.html',
 })
 export class ClientLoginModalComponent {
