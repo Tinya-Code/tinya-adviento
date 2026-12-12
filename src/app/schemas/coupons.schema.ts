@@ -19,13 +19,6 @@ export const couponsSchema: ResourceSchema = {
     list: '/admin/campaigns/current/coupons',
     get: '/admin/campaigns/current/coupons/{key}',
   },
-  customEndpoints: {
-    redeem: {
-      name: 'redeem',
-      method: 'POST',
-      path: '/admin/campaigns/current/coupons/{key}/redeem',
-    },
-  },
   keyField: 'code',
   titleField: 'code',
   search: ['code'],

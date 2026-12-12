@@ -5,6 +5,7 @@ import {
   setSchemaCatalog,
   validateComposition,
   type FieldSchema,
+  type QrScanWidget,
   type ResourceAction,
 } from '@tinya-code/gas-admin-ui';
 import { schemas } from './registry';
@@ -66,6 +67,11 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     expect(allKeys).not.toContain('secreto');
     expect(allKeys).not.toContain('secret');
     expect(allKeys).not.toContain('fechaSimulada');
+    expect(campaignSchema.endpoint.responseUnwrap).toEqual({ dataKey: 'config' });
+
+    const allFieldTypes = schemas.flatMap((s) => s.fields.map((f) => f.type));
+    expect(allFieldTypes).not.toContain('image');
+    expect(allFieldTypes).not.toContain('file');
   });
 
   it('configures conditional fields and applyDeadline customEndpoint on daysSchema', () => {
@@ -128,5 +134,19 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     );
     expect(success).toHaveBeenCalledWith('Deadline applied to 10 coupon days.');
     expect(result).toEqual({ ok: true, reload: true });
+  });
+
+  it('declares the qr-scan redeem request only once (widget request; no coupons customEndpoint)', () => {
+    expect(couponsSchema.customEndpoints?.['redeem']).toBeUndefined();
+    expect(couponsSchema.customEndpoints).toBeUndefined();
+
+    const dashboard = schemas.find((s) => s.id === 'dashboard');
+    expect(dashboard).toBeDefined();
+    const qr = dashboard?.widgets?.find((w) => w.type === 'qr-scan') as QrScanWidget | undefined;
+    expect(qr).toBeDefined();
+    expect(qr?.request).toEqual({
+      method: 'POST',
+      endpoint: '/admin/campaigns/current/coupons/{code}/redeem',
+    });
   });
 });

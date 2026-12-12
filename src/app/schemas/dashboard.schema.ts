@@ -62,7 +62,6 @@ export const dashboardSchema: ResourceSchema = {
       request: {
         method: 'POST',
         endpoint: '/admin/campaigns/current/coupons/{code}/redeem',
-        body: {},
       },
     },
   ],
