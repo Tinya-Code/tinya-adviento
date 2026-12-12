@@ -6,8 +6,8 @@ import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
  */
 export const dashboardSchema: ResourceSchema = {
   id: 'dashboard',
-  label: 'Dashboard',
-  labelPlural: 'Dashboard',
+  label: 'Panel',
+  labelPlural: 'Panel',
   kind: 'dashboard',
   uiViews: {
     overview: { type: 'dashboard' },
@@ -23,7 +23,7 @@ export const dashboardSchema: ResourceSchema = {
     {
       type: 'metric-card',
       key: 'totalOpens',
-      label: 'Day Opens',
+      label: 'Días abiertos',
       hint: 'Total calendar days opened',
       width: 3,
       mobileWidth: 6,
@@ -31,7 +31,7 @@ export const dashboardSchema: ResourceSchema = {
     {
       type: 'metric-card',
       key: 'totalRedemptions',
-      label: 'Total Redemptions',
+      label: 'Redenciones totales',
       hint: 'Coupons redeemed all time',
       width: 3,
       mobileWidth: 6,
@@ -39,7 +39,7 @@ export const dashboardSchema: ResourceSchema = {
     {
       type: 'metric-card',
       key: 'redeemedToday',
-      label: 'Redeemed Today',
+      label: 'Redimidos hoy',
       hint: 'Coupons validated today',
       width: 3,
       mobileWidth: 6,
@@ -47,7 +47,7 @@ export const dashboardSchema: ResourceSchema = {
     {
       type: 'metric-card',
       key: 'redemptionRate',
-      label: 'Redemption Rate',
+      label: 'Tasa de redención',
       hint: 'Redeemed / issued (%)',
       width: 3,
       mobileWidth: 6,

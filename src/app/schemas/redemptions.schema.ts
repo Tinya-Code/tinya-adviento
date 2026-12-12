@@ -8,8 +8,8 @@ import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
  */
 export const redemptionsSchema: ResourceSchema = {
   id: 'redemptions',
-  label: 'Redemption',
-  labelPlural: 'Redemptions',
+  label: 'Redención',
+  labelPlural: 'Redenciones',
   kind: 'collection',
   uiViews: {
     list: { type: 'list' },
@@ -30,9 +30,9 @@ export const redemptionsSchema: ResourceSchema = {
   titleField: 'couponId',
   search: ['couponId', 'redeemedBy'],
   listColumns: [
-    { key: 'couponId', label: 'Coupon Code' },
-    { key: 'redeemedBy', label: 'Validated By' },
-    { key: 'at', label: 'Redeemed At', format: 'date' },
+    { key: 'couponId', label: 'Código de cupón' },
+    { key: 'redeemedBy', label: 'Validado por' },
+    { key: 'at', label: 'Fecha de redención', format: 'date' },
   ],
   detail: {
     enabled: true,
@@ -42,14 +42,14 @@ export const redemptionsSchema: ResourceSchema = {
     {
       id: 'exportCsv',
       type: 'export-csv' as 'trigger',
-      label: 'Export CSV',
+      label: 'Exportar CSV',
       variant: 'outline',
     },
   ],
   fields: [
     { key: 'id', type: 'readonly-text', label: 'ID', readonly: true, width: 6 },
-    { key: 'couponId', type: 'readonly-text', label: 'Coupon Code', readonly: true, copyable: true, width: 6 },
-    { key: 'redeemedBy', type: 'readonly-text', label: 'Validated By', readonly: true, width: 6 },
-    { key: 'at', type: 'date', label: 'Redeemed At', readonly: true, width: 6 },
+    { key: 'couponId', type: 'readonly-text', label: 'Código de cupón', readonly: true, copyable: true, width: 6 },
+    { key: 'redeemedBy', type: 'readonly-text', label: 'Validado por', readonly: true, width: 6 },
+    { key: 'at', type: 'date', label: 'Fecha de redención', readonly: true, width: 6 },
   ],
 };

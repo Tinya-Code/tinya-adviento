@@ -136,7 +136,7 @@ describe('Admin schemas (Fase 5 & 6)', () => {
         toast: { success, error: vi.fn() } as never,
         user: null,
       },
-      { id: 'applyDeadline', type: 'apply-deadline', label: 'Apply' } as unknown as ResourceAction,
+      { id: 'applyDeadline', type: 'apply-deadline', label: 'Aplicar' } as unknown as ResourceAction,
     );
 
     expect(invokeCustomEndpoint).toHaveBeenCalledWith(

@@ -5,8 +5,8 @@ import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
  */
 export const tenantsSchema: ResourceSchema = {
   id: 'tenants',
-  label: 'Tenant',
-  labelPlural: 'Tenants',
+  label: 'Arrendatario',
+  labelPlural: 'Arrendatarios',
   kind: 'collection',
   access: { roles: ['superadmin'] },
   uiViews: {
@@ -27,25 +27,25 @@ export const tenantsSchema: ResourceSchema = {
   filters: [
     {
       key: 'status',
-      label: 'Status',
+      label: 'Estado',
       type: 'select',
       options: [
-        { value: 'active', label: 'Active' },
-        { value: 'suspended', label: 'Suspended' },
+        { value: 'active', label: 'Activo' },
+        { value: 'suspended', label: 'Suspendido' },
       ],
     },
   ],
   listColumns: [
-    { key: 'name', label: 'Business Name' },
+    { key: 'name', label: 'Nombre del negocio' },
     { key: 'plan', label: 'Plan', format: 'badge' },
-    { key: 'status', label: 'Status', format: 'badge' },
-    { key: 'createdAt', label: 'Created', format: 'date' },
+    { key: 'status', label: 'Estado', format: 'badge' },
+    { key: 'createdAt', label: 'Creado', format: 'date' },
   ],
   fields: [
     {
       key: 'id',
       type: 'readonly-text',
-      label: 'Tenant ID',
+      label: 'ID del arrendatario',
       readonly: true,
       hiddenOn: 'create',
       width: 6,
@@ -53,7 +53,7 @@ export const tenantsSchema: ResourceSchema = {
     {
       key: 'name',
       type: 'text',
-      label: 'Business Name',
+      label: 'Nombre del negocio',
       required: true,
       validators: { minLength: 2, maxLength: 120 },
       width: 6,
@@ -66,27 +66,27 @@ export const tenantsSchema: ResourceSchema = {
       default: 'pro',
       width: 6,
       options: [
-        { value: 'free', label: 'Free' },
+        { value: 'free', label: 'Gratis' },
         { value: 'pro', label: 'Pro' },
-        { value: 'enterprise', label: 'Enterprise' },
+        { value: 'enterprise', label: 'Empresa' },
       ],
     },
     {
       key: 'status',
       type: 'select',
-      label: 'Status',
+      label: 'Estado',
       required: true,
       default: 'active',
       width: 6,
       options: [
-        { value: 'active', label: 'Active' },
-        { value: 'suspended', label: 'Suspended' },
+        { value: 'active', label: 'Activo' },
+        { value: 'suspended', label: 'Suspendido' },
       ],
     },
     {
       key: 'createdAt',
       type: 'date',
-      label: 'Created At',
+      label: 'Fecha de creación',
       readonly: true,
       hiddenOn: 'create',
       width: 6,

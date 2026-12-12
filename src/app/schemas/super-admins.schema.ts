@@ -5,8 +5,8 @@ import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
  */
 export const superAdminsSchema: ResourceSchema = {
   id: 'super-admins',
-  label: 'Admin Account',
-  labelPlural: 'Admin Accounts',
+  label: 'Cuenta de Admin',
+  labelPlural: 'Cuentas de Admin',
   kind: 'collection',
   access: { roles: ['superadmin'] },
   uiViews: {
@@ -25,19 +25,19 @@ export const superAdminsSchema: ResourceSchema = {
   titleField: 'email',
   search: ['email'],
   filters: [
-    { key: 'active', label: 'Active', type: 'boolean' },
+    { key: 'active', label: 'Activo', type: 'boolean' },
   ],
   listColumns: [
-    { key: 'email', label: 'Email' },
-    { key: 'role', label: 'Role', format: 'badge' },
-    { key: 'tenantId', label: 'Tenant ID' },
-    { key: 'active', label: 'Active', format: 'boolean' },
+    { key: 'email', label: 'Correo electrónico' },
+    { key: 'role', label: 'Rol', format: 'badge' },
+    { key: 'tenantId', label: 'ID del arrendatario' },
+    { key: 'active', label: 'Activo', format: 'boolean' },
   ],
   fields: [
     {
       key: 'uid',
       type: 'readonly-text',
-      label: 'User UID',
+      label: 'UID de usuario',
       readonly: true,
       hiddenOn: 'create',
       width: 6,
@@ -45,7 +45,7 @@ export const superAdminsSchema: ResourceSchema = {
     {
       key: 'email',
       type: 'email',
-      label: 'Email',
+      label: 'Correo electrónico',
       required: true,
       readonlyOn: 'update',
       width: 6,
@@ -53,19 +53,19 @@ export const superAdminsSchema: ResourceSchema = {
     {
       key: 'role',
       type: 'select',
-      label: 'Role',
+      label: 'Rol',
       required: true,
       default: 'admin',
       width: 4,
       options: [
-        { value: 'admin', label: 'Admin (Owner)' },
+        { value: 'admin', label: 'Admin (Dueño)' },
         { value: 'superadmin', label: 'Superadmin' },
       ],
     },
     {
       key: 'tenantId',
       type: 'relation',
-      label: 'Tenant',
+      label: 'Arrendatario',
       required: true,
       source: { resource: 'tenants', labelField: 'name', valueField: 'id' },
       width: 4,
@@ -73,7 +73,7 @@ export const superAdminsSchema: ResourceSchema = {
     {
       key: 'active',
       type: 'boolean',
-      label: 'Active',
+      label: 'Activo',
       default: true,
       width: 4,
     },

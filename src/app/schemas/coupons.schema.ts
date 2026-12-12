@@ -8,8 +8,8 @@ import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
  */
 export const couponsSchema: ResourceSchema = {
   id: 'coupons',
-  label: 'Coupon',
-  labelPlural: 'Coupons',
+  label: 'Cupón',
+  labelPlural: 'Cupones',
   kind: 'collection',
   uiViews: {
     list: { type: 'list' },
@@ -25,22 +25,22 @@ export const couponsSchema: ResourceSchema = {
   filters: [
     {
       key: 'status',
-      label: 'Status',
+      label: 'Estado',
       type: 'select',
       options: [
-        { value: 'issued', label: 'Issued' },
-        { value: 'redeemed', label: 'Redeemed' },
-        { value: 'expired', label: 'Expired' },
+        { value: 'issued', label: 'Emitido' },
+        { value: 'redeemed', label: 'Redimido' },
+        { value: 'expired', label: 'Vencido' },
       ],
     },
   ],
   listColumns: [
-    { key: 'code', label: 'Code' },
-    { key: 'day', label: 'Day', format: 'number' },
-    { key: 'status', label: 'Status', format: 'badge' },
-    { key: 'issuedAt', label: 'Issued', format: 'date' },
-    { key: 'expiresAt', label: 'Expires', format: 'date' },
-    { key: 'usedAt', label: 'Redeemed', format: 'date' },
+    { key: 'code', label: 'Código' },
+    { key: 'day', label: 'Día', format: 'number' },
+    { key: 'status', label: 'Estado', format: 'badge' },
+    { key: 'issuedAt', label: 'Emitido', format: 'date' },
+    { key: 'expiresAt', label: 'Vence', format: 'date' },
+    { key: 'usedAt', label: 'Redimido', format: 'date' },
   ],
   detail: {
     enabled: true,
@@ -50,18 +50,18 @@ export const couponsSchema: ResourceSchema = {
     {
       id: 'openValidation',
       type: 'navigate',
-      label: 'Open QR View',
+      label: 'Abrir vista QR',
       urlTemplate: '/v/{code}',
       variant: 'outline',
     },
   ],
   fields: [
-    { key: 'code', type: 'readonly-text', label: 'Code', readonly: true, copyable: true, width: 6 },
-    { key: 'day', type: 'number', label: 'Day', readonly: true, width: 3 },
-    { key: 'status', type: 'text', label: 'Status', readonly: true, width: 3 },
-    { key: 'clientId', type: 'readonly-text', label: 'Client ID', readonly: true, width: 6 },
-    { key: 'issuedAt', type: 'date', label: 'Issued At', readonly: true, width: 6 },
-    { key: 'expiresAt', type: 'date', label: 'Expires At', readonly: true, width: 6 },
-    { key: 'usedAt', type: 'date', label: 'Redeemed At', readonly: true, width: 6 },
+    { key: 'code', type: 'readonly-text', label: 'Código', readonly: true, copyable: true, width: 6 },
+    { key: 'day', type: 'number', label: 'Día', readonly: true, width: 3 },
+    { key: 'status', type: 'text', label: 'Estado', readonly: true, width: 3 },
+    { key: 'clientId', type: 'readonly-text', label: 'ID del cliente', readonly: true, width: 6 },
+    { key: 'issuedAt', type: 'date', label: 'Fecha de emisión', readonly: true, width: 6 },
+    { key: 'expiresAt', type: 'date', label: 'Fecha de expiración', readonly: true, width: 6 },
+    { key: 'usedAt', type: 'date', label: 'Fecha de redención', readonly: true, width: 6 },
   ],
 };
