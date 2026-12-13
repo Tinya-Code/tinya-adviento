@@ -1,4 +1,4 @@
-import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
+import type { TenantScopedSchema } from './tenant-scoped';
 
 /**
  * Calendar days collection (PLAN-FASES §7.2).
@@ -9,11 +9,12 @@ import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
  * in S4 as an embedded player (`provider` + `videoUrl`). Includes
  * `applyDeadline` custom endpoint (L11).
  */
-export const daysSchema: ResourceSchema = {
+export const daysSchema: TenantScopedSchema = {
   id: 'days',
   label: 'Día',
   labelPlural: 'Días del calendario',
   kind: 'collection',
+  access: { requiresTenant: true },
   uiViews: {
     list: { type: 'list' },
     create: { type: 'form', path: 'new' },

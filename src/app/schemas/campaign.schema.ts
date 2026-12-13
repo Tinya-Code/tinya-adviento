@@ -1,4 +1,4 @@
-import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
+import type { TenantScopedSchema } from './tenant-scoped';
 import { DISENOS, TEMAS } from '../domain/campaign.constants';
 
 /**
@@ -13,11 +13,12 @@ import { DISENOS, TEMAS } from '../domain/campaign.constants';
  * - No `fechaSimulada` or `modo: 'simulada'` (L5) — only `unlockMode: 'fecha' | 'todo'` (L6).
  * - No `pin` or `secreto` in `canje` (L8) — secrets live exclusively on the API.
  */
-export const campaignSchema: ResourceSchema = {
+export const campaignSchema: TenantScopedSchema = {
   id: 'campaign',
   label: 'Campaña',
   labelPlural: 'Ajustes de Campaña',
   kind: 'singleton',
+  access: { requiresTenant: true },
   uiViews: {
     settings: { type: 'form' },
   },

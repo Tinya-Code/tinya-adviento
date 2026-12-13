@@ -1,0 +1,10 @@
+<div *ngIf="auth.role() === 'superadmin'" class="business-selector">
+  <label>Negocio</label>
+  <select [ngModel]="selected" (ngModelChange)="onChange($event)">
+    <option value="">«Sin negocio»</option>
+    <option *ngFor="let t of tenants()" [value]="t.id">{{ t.name }}</option>
+  </select>
+  @if (loading()) {
+    <span class="loading">Cargando…</span>
+  }
+</div>

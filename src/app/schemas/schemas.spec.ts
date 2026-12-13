@@ -71,6 +71,17 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     expect(superAdminsSchema.access).toEqual({ roles: ['superadmin'] });
   });
 
+  it('declares requiresTenant on exactly campaign, days, coupons, redemptions (S2)', () => {
+    const scoped = schemas
+      .filter((s) => Boolean((s as { access?: { requiresTenant?: boolean } }).access?.requiresTenant))
+      .map((s) => s.id)
+      .sort();
+    expect(scoped).toEqual(['campaign', 'coupons', 'days', 'redemptions']);
+    // The superadmin's own views never declare it.
+    expect((tenantsSchema as { access?: { requiresTenant?: boolean } }).access?.requiresTenant).toBeUndefined();
+    expect((superAdminsSchema as { access?: { requiresTenant?: boolean } }).access?.requiresTenant).toBeUndefined();
+  });
+
   it('declares a create-only password field on super-admins backed by a registered renderer', () => {
     const pwd = superAdminsSchema.fields.find((f) => f.key === 'password');
     expect(pwd).toBeDefined();

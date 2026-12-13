@@ -1,4 +1,4 @@
-import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
+import type { TenantScopedSchema } from './tenant-scoped';
 
 /**
  * Redemption audit log (PLAN-FASES §7.4).
@@ -6,11 +6,12 @@ import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
  * Read-only collection with `exportCsv` custom endpoint (`redemptions.csv`, L12)
  * replacing the prototype's local cashier CSV export.
  */
-export const redemptionsSchema: ResourceSchema = {
+export const redemptionsSchema: TenantScopedSchema = {
   id: 'redemptions',
   label: 'Canje',
   labelPlural: 'Canjes',
   kind: 'collection',
+  access: { requiresTenant: true },
   uiViews: {
     list: { type: 'list' },
     detail: { type: 'detail', path: ':key' },
