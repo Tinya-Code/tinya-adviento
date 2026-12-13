@@ -64,7 +64,7 @@ S4 — Verification.
 | T1 | S2 | inline | **GREEN** | `adviento-api` `67efe13` — 6 specs nuevos, suite 71/71 + `npx nest build` OK |
 | T2 | S1 | inline | **GREEN** | `tinya-adviento` `2cf1e07` — schema + registry + `schemas.spec` |
 | T3 | S3 | inline | **GREEN** | `tinya-adviento` `2cf1e07` — store + interceptor + 3 specs nuevos |
-| T4 | S1-S4 | inline | pending review | 310/310 + `npx ng build` OK; assess RDD `high` / `review_due` sobre `2cf1e07` |
+| T4 | S1-S4 | inline | **GREEN** | 310/310 + `npx ng build` OK; review nativo `review-00fa35c7ad995d3c` **approved** y quemado (`gentle-ai.review-acknowledged/v1`), lenses `risk,reliability` |
 
 ## Log
 
@@ -96,8 +96,24 @@ T2 front RED (TS7006 por el import faltante) → GREEN: `users.schema.ts` + regi
 L5 — Commits: `adviento-api` `0e7d93b chore(repo): import existing project skeleton` (56 archivos
 que estaban sin trackear, elegido por el usuario: "Skeleton + feature en 2 commits") +
 `67efe13 feat(users)`. `tinya-adviento` `2cf1e07 feat(users): admin resource for client accounts`.
-Assess RDD sobre `2cf1e07` → `risk: high`, `review_due: true` (`high_risk`), preflight STATUS con
-lenses `risk,reliability` (lineage `review-554d7bb9405cea7c`), esperando consentimiento.
+Assess RDD sobre `2cf1e07` → `risk: high`, `review_due: true` (`high_risk`).
+
+L6 — Review nativo (esta sesión): el consentimiento v3 (`risk_level: high`, 8 archivos, 355
+líneas, evidencia `authentication in src/app/data/mocks/mock-auth.seed.ts`) fue concedido por el
+usuario ("Revisar este cambio"). START sobre el candidate `3e3f764` → lineage
+`review-00fa35c7ad995d3c`, lenses `review-risk` + `review-reliability` (grupo concurrente).
+Resultado: **approved** en el evento final admitido; `review-risk` sin findings,
+`review-reliability` con 4 advisories informativos (ninguno bloquea). Acknowledge exacto →
+`gentle-ai.review-acknowledged/v1`, `authority: "burned"`.
+
+Advisories del review (trabajo posterior, no bloquean):
+- `R3-REGISTER-NO-VALIDATION` (WARNING): el mock `registerUser` no valida `name`/`phone` vacíos.
+- `R3-PHONE-FIELD-TYPE-MISMATCH` (WARNING): el spec del doc dice `phone (text, required)` pero el
+  código y el test usan `type: 'phone'`.
+- `R3-LOCALE-SORT-NONDETERMINISM` (SUGGESTION): `localeCompare` sin locale explícito en
+  `listUsers` del mock.
+- `R3-USERS-ROUTE-AUTH-UNTESTED` (SUGGESTION): `GET /admin/users` no tiene aserción directa de
+  auth anónima/customer (su protección es el gate raíz `admin` preexistente).
 
 ## Risk lines
 
