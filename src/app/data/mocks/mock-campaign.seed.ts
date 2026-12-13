@@ -28,7 +28,7 @@ export const CAMPAIGN_SEED: CampaignConfig = {
   tema: 'clasico',
   calendario: { totalDias: 12, fechaInicio: '2026-12-13', unlockMode: 'fecha' },
   diseno: {
-    tipo: 'clasico',
+    tipo: 'mosaico',
     icono: '🎁',
     columnas: 6,
     separacion: 12,
