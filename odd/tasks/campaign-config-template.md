@@ -33,6 +33,13 @@ fixed default below.
 - `campaignSchema` no longer declares any `calendario` field: the group and its
   `calendar` section are removed from the admin form.
 - `config.calendario` stays in the config payload (public screens and the API still read it).
+- **Frontend mock mirrors the same window** (added 2026-12-12 after the user reported the
+  mock still carried the old data): `mock-campaign.seed.ts`, `json/campaigns/aviento.json`
+  and `json/campaigns/estacion-cafe.json` all store
+  `calendario: { totalDias: 12, fechaInicio: '2026-12-13', unlockMode: 'fecha' }`, and their
+  `dias` maps hold exactly the 12 days (`aviento.json` had 31, the seed generated 31).
+  `landing.config.ts` (`LANDING_CONFIG`, a static landing-page constant, not campaign
+  config) still reads `24 / 2026-12-01` and was deliberately left out of this scope.
 
 ### S2 — only `diseno.tipo` is editable; the rest of `diseno` is fixed
 
@@ -342,3 +349,62 @@ says "24 días" and mentions coffee). Switching to those is one object in
   is claimed, and the refuter's severe findings remain uncorrected.
 - Risk: API `item 1` (`sanitizeCampaignConfig` strips `redes`/`contacto`/`colores` from
   persisted documents on every save). Front: `Risk: none`.
+
+### L5 — user report: the frontend mock still carried the old data (2026-12-12)
+
+> `dime si eso se realizo por que veo que el mock aun tiene eso dato o maneja los datos
+> antiguios o nose`
+
+**Verified before answering.** What was already done held: the API template writes
+`totalDias: 12 / 2026-12-13 / fecha`; `redes`, `contacto`, `canje`, `colores` are gone from
+types, schema, seed and fixtures (fixture root keys are `calendario, dias, diseno, intro,
+negocio, nieve, pagina, tema`); zero occurrences of `video`/`imagen` in `src/`.
+
+**Gap found — mine, an under-specification:** S1/S7 scoped "12 days" to the *API template*
+and never told the frontend mock to follow it, so the mock still shipped the old window:
+
+| File | Was |
+| --- | --- |
+| `mock-campaign.seed.ts` | `totalDias: 24, fechaInicio: '2026-12-01', unlockMode: 'todo'` + `length: 31` days |
+| `json/campaigns/aviento.json` | `24 / 2026-12-01 / fecha` + **31** days of content |
+| `json/campaigns/estacion-cafe.json` | `24 / 2026-12-01` but only 12 days; `pagina` copy "24 días de café y sorpresas para ti" / "…hasta el 31 de diciembre" |
+| `mock-campaign-api.spec.ts` | pinned `totalDias === 24` |
+
+Note `aviento.json` already declared 24 days while holding 31, and `estacion-cafe.json`
+declared 24 while holding 12 — the window was inconsistent before this change too.
+
+**User decision:** *"Mock completo"* — align the whole mock, not just `calendario`
+(`landing.config.ts` excluded).
+
+**Changes** (commit `6f0e3cc`, 9 files, +33/−175):
+
+- `calendario` → `{ totalDias: 12, fechaInicio: '2026-12-13', unlockMode: 'fecha' }` in the
+  seed and both fixtures; `dias` trimmed to 12 in `aviento.json` and in the seed
+  (`Array.from({ length: 12 })`); `estacion-cafe.json` `pagina` now carries the canonical
+  S9 copy.
+- 13 tests rebased to the new window (test-first: the assertion `toBe(12)` was observed
+  RED against `24` before touching the data):
+  - `calendar.store.spec.ts` (10): `setToday` shifted +12 days (Dec 3→15, Dec 8→20,
+    Dec 10→22), `24`→`12` in `dias()`/`disponibles()`/`estado`/`glifo`, and the start-date
+    message is now `Empieza el 13 de diciembre`.
+  - `campaign.store.spec.ts` (1): countdown test moved to Dec 20 so the campaign is running.
+  - `modal.spec.ts` (1): `setToday(Dec 15)` so day 1 is available; the stale
+    `todo mode → available` comment now reflects `fecha` mode.
+  - `calendar-board.spec.ts` (1): grid length `24` → `12`.
+  - `mock-coupon-api.spec.ts` (2): `validFrom` literals `2026-12-01`→`2026-12-13` (day 1)
+    and `2026-12-07`→`2026-12-19` (day 7).
+
+**Verification:** `npm test` → **43 files / 275 tests green** (baseline 275);
+`npm run build` → green, only the pre-existing budget/jsqr warnings. The WIP
+`diseno.tipo: 'mosaico'` line in `mock-campaign.seed.ts` was kept out of the commit by
+staging the file with its HEAD value and restoring the worktree afterwards.
+
+**Assess (RDD on, clone `tinya-adviento`):** `f4d48e7..HEAD` → `medium` / `under_budget`
+(41 paths, 1545 lines); the new commit alone → `medium` / `under_budget`. No review due.
+
+**Left out deliberately:** `landing.config.ts` still reads `24 / 2026-12-01`, and
+`json/coupons.json` still carries `validFrom: '2026-12-01'` / `validUntil: '2026-12-31'`
+persisted demo coupons — neither was part of the chosen scope.
+
+- Risk: `none` (mock fixtures and their test expectations; no shared parser, option or
+  published contract changes, and the suite pins the new window).
