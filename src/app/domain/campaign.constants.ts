@@ -22,6 +22,7 @@ export const TIPOS: Record<DayType, { icono: string; campos: string[] }> = {
   mensaje: { icono: '💌', campos: ['titulo', 'icono', 'texto'] },
   cupon: { icono: '🎟️', campos: ['titulo', 'beneficio', 'condiciones', 'vence'] },
   enlace: { icono: '🔗', campos: ['titulo', 'texto', 'url', 'boton'] },
+  video: { icono: '🎬', campos: ['titulo', 'texto', 'provider', 'videoUrl'] },
 };
 
 /** Available grid strategies. */

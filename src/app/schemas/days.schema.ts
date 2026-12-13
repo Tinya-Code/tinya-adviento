@@ -4,9 +4,10 @@ import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
  * Calendar days collection (PLAN-FASES §7.2).
  *
  * Uses native `visibleWhen` conditions (Decisión B) to show type-specific
- * fields per `DayType` (`mensaje`, `cupon`, `enlace`). The `video` and
- * `imagen` types were removed (S7): day 6 and day 10 are now `enlace`.
- * Includes `applyDeadline` custom endpoint (L11).
+ * fields per `DayType` (`mensaje`, `cupon`, `enlace`, `video`). The `imagen`
+ * type stays removed (S7): day 6 and day 10 are `enlace`. `video` came back
+ * in S4 as an embedded player (`provider` + `videoUrl`). Includes
+ * `applyDeadline` custom endpoint (L11).
  */
 export const daysSchema: ResourceSchema = {
   id: 'days',
@@ -45,6 +46,7 @@ export const daysSchema: ResourceSchema = {
         { value: 'mensaje', label: 'Mensaje' },
         { value: 'cupon', label: 'Cupón' },
         { value: 'enlace', label: 'Enlace' },
+        { value: 'video', label: 'Video' },
       ],
     },
   ],
@@ -84,6 +86,7 @@ export const daysSchema: ResourceSchema = {
         { value: 'mensaje', label: 'Mensaje' },
         { value: 'cupon', label: 'Cupón' },
         { value: 'enlace', label: 'Enlace' },
+        { value: 'video', label: 'Video' },
       ],
     },
     {
@@ -120,6 +123,29 @@ export const daysSchema: ResourceSchema = {
       label: 'Etiqueta del botón',
       width: 4,
       visibleWhen: { field: 'tipo', operator: 'eq', value: 'enlace' },
+    },
+    {
+      key: 'provider',
+      type: 'select',
+      label: 'Plataforma',
+      required: true,
+      default: 'youtube',
+      width: 4,
+      visibleWhen: { field: 'tipo', operator: 'eq', value: 'video' },
+      options: [
+        { value: 'youtube', label: 'YouTube' },
+        { value: 'tiktok', label: 'TikTok' },
+        { value: 'facebook', label: 'Facebook' },
+      ],
+    },
+    {
+      key: 'videoUrl',
+      type: 'text',
+      label: 'URL o ID del video',
+      placeholder: 'https://... o el ID del video',
+      required: true,
+      width: 8,
+      visibleWhen: { field: 'tipo', operator: 'eq', value: 'video' },
     },
     {
       key: 'discount',

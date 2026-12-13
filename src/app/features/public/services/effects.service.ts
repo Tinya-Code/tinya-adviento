@@ -113,6 +113,10 @@ export class EffectsService {
         this.confeti(x, y, ['🔗', '⭐'], 20);
         this.aviso('🔗 ¡Hay algo más para ti!', x, Math.max(y - 70, 90));
         break;
+      case 'video':
+        this.confeti(x, y, ['🎬', '🍿', '⭐'], 18);
+        this.aviso('🎬 ¡Un video para ti!', x, Math.max(y - 70, 90));
+        break;
     }
   }
 

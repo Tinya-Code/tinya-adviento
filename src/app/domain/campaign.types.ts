@@ -7,12 +7,16 @@
  * - no `colores`, `redes`, `contacto` or `canje` groups — `tema` selects a
  *   `TEMAS` preset palette and redemption is QR-only (`canje.vence` is now the
  *   campaign's last day via `campaignEndISO`)
- * - no `video` / `imagen` day types — day 6 and day 10 are `enlace`
+ * - no `imagen` day type — day 6 and day 10 are `enlace`. `video` came back
+ *   (S4) as an embedded player driven by `provider` + `videoUrl`.
  */
 
 export type UnlockMode = 'fecha' | 'todo';
 
-export type DayType = 'mensaje' | 'cupon' | 'enlace';
+export type DayType = 'mensaje' | 'cupon' | 'enlace' | 'video';
+
+/** Embed provider for a `tipo: 'video'` day (S4). */
+export type VideoProvider = 'youtube' | 'tiktok' | 'facebook';
 
 export type ThemeKind = 'clasico' | 'polar' | 'dorado' | 'dulce';
 
@@ -131,6 +135,10 @@ export interface DayContent {
   vence?: string;
   url?: string;
   boton?: string;
+  /** `tipo: 'video'` (S4): which player to embed. */
+  provider?: VideoProvider;
+  /** Video URL or id for `tipo: 'video'` (S4). */
+  videoUrl?: string;
 }
 
 export interface CampaignConfig {

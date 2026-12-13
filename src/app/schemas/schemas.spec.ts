@@ -184,6 +184,24 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     });
   });
 
+  it('offers the video day type with its provider and video URL (S4)', () => {
+    const tipoField = daysSchema.fields.find((f) => f.key === 'tipo');
+    const options = (tipoField as Extract<FieldSchema, { type: 'select' }>).options ?? [];
+    expect(options.map((o) => o.value)).toContain('video');
+
+    const tipoFilter = daysSchema.filters?.find((f) => f.key === 'tipo');
+    expect(tipoFilter?.options?.map((o) => o.value)).toContain('video');
+
+    const provider = daysSchema.fields.find((f) => f.key === 'provider');
+    expect(provider?.visibleWhen).toEqual({ field: 'tipo', operator: 'eq', value: 'video' });
+    expect(provider?.required).toBe(true);
+    expect(provider?.default).toBe('youtube');
+
+    const videoUrl = daysSchema.fields.find((f) => f.key === 'videoUrl');
+    expect(videoUrl?.visibleWhen).toEqual({ field: 'tipo', operator: 'eq', value: 'video' });
+    expect(videoUrl?.required).toBe(true);
+  });
+
   it('keeps coupons and redemptions read-only and exposes redemptions CSV endpoint', () => {
     expect(couponsSchema.endpoint.create).toBeUndefined();
     expect(couponsSchema.endpoint.update).toBeUndefined();

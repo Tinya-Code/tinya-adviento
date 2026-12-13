@@ -1,0 +1,20 @@
+<div class="text-center">
+  <div class="text-6xl">🎬</div>
+  @if (content().titulo) {
+    <h3 class="my-3 text-xl font-black">{{ content().titulo }}</h3>
+  }
+  <p class="mb-3">{{ content().texto }}</p>
+  @if (trustedSrc(); as frame) {
+    <div class="mx-auto my-3 aspect-video w-full max-w-2xl overflow-hidden rounded-xl">
+      <iframe
+        class="h-full w-full"
+        [src]="frame"
+        [title]="content().titulo || 'Video del día'"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen
+      ></iframe>
+    </div>
+  } @else if (fallback(); as href) {
+    <a class="btn" target="_blank" rel="noopener" [href]="href">Ver video</a>
+  }
+</div>

@@ -5,12 +5,13 @@ import type { DayContent } from '../../../../domain/campaign.types';
 import { CouponDayComponent } from './cards/cupon';
 import { LinkDayComponent } from './cards/enlace';
 import { MessageDayComponent } from './cards/mensaje';
+import { VideoDayComponent } from './cards/video';
 
 /** Resolves `contentOf(config, dia)` and renders the matching day-content type.
  * Never uses `innerHTML` with campaign data. */
 @Component({
   selector: 'app-content-renderer',
-  imports: [CouponDayComponent, LinkDayComponent, MessageDayComponent],
+  imports: [CouponDayComponent, LinkDayComponent, MessageDayComponent, VideoDayComponent],
   templateUrl: './content-renderer.html',
 })
 export class ContentRendererComponent {

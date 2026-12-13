@@ -61,12 +61,18 @@ describe('EffectsService', () => {
     const service = TestBed.inject(EffectsService);
     const fixture = TestBed.createComponent(EffectsLayerComponent);
     fixture.detectChanges();
-    const types: DayType[] = ['cupon', 'mensaje', 'enlace'];
-    for (const tipo of types) service.dia(tipo);
-    fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelectorAll('[class^="fx-"]').length).toBeGreaterThan(0);
+    const types: DayType[] = ['cupon', 'mensaje', 'enlace', 'video'];
+    for (const tipo of types) {
+      const before = el.querySelectorAll('[class^="fx-"]').length;
+      service.dia(tipo);
+      fixture.detectChanges();
+      expect(
+        el.querySelectorAll('[class^="fx-"]').length,
+        `effect for ${tipo}`,
+      ).toBeGreaterThan(before);
+    }
   });
 
   it('clamps the aviso bubble inside the viewport like the spec', () => {

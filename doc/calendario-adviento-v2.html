@@ -489,7 +489,7 @@ const CONFIG_INICIAL = {
 const TIPOS = {
   mensaje:{icono:"💌",campos:["titulo","icono","texto"]},
   cupon:  {icono:"🎟️",campos:["titulo","beneficio","condiciones","vence"]},
-  video:  {icono:"🎬",campos:["titulo","url","texto"]},
+  video:  {icono:"🎬",campos:["titulo","provider","videoUrl","texto"]},
   imagen: {icono:"🖼️",campos:["url","texto"]},
   enlace: {icono:"🔗",campos:["titulo","texto","url","boton"]}
 };
@@ -814,12 +814,17 @@ const CONTENIDOS = {
   mensaje:c=>llenar(clonar("tpl-mensaje"),c),
   imagen(c){ const el=llenar(clonar("tpl-imagen"),c); $("img",el).src=urlSegura(c.url); $("img",el).alt=c.texto||"Imagen del día"; return el; },
   video(c){
-    const el=llenar(clonar("tpl-video"),c), url=urlSegura(c.url);
-    const yt=url.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/), vm=url.match(/vimeo\.com\/(\d+)/);
-    let m;
-    if(yt||vm){ m=document.createElement("iframe"); m.src=yt?`https://www.youtube-nocookie.com/embed/${yt[1]}`:`https://player.vimeo.com/video/${vm[1]}`; m.allowFullscreen=true; m.referrerPolicy="strict-origin-when-cross-origin"; m.title=c.titulo||"Video"; }
-    else { m=document.createElement("video"); m.controls=true; m.playsInline=true; m.src=url; }
-    $(".marco",el).append(m); $("a",el).href=url||"#"; return el;
+    const el=llenar(clonar("tpl-video"),c), url=urlSegura(c.videoUrl||c.url), a=$("a",el);
+    a.href=url||"#";
+    const yt=(url.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/)||[])[1];
+    const tt=(url.match(/tiktok\.com\/@[\w.-]+\/video\/(\d{15,25})/)||[])[1];
+    let src="";
+    if(c.provider==="tiktok") src=tt?`https://www.tiktok.com/embed/v2/${tt}`:"";
+    else if(c.provider==="facebook") src=/facebook\.com|fb\.watch/.test(url)?`https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}`:"";
+    else src=yt?`https://www.youtube-nocookie.com/embed/${yt}`:"";
+    if(src){ const f=document.createElement("iframe"); f.src=src; f.allowFullscreen=true; f.referrerPolicy="strict-origin-when-cross-origin"; f.title=c.titulo||"Video"; $(".marco",el).append(f); }
+    else { a.textContent="Ver video"; }
+    return el;
   },
   enlace(c){ const el=llenar(clonar("tpl-enlace"),c), a=$("a",el); a.href=urlSegura(c.url)||"#"; a.textContent=c.boton||"Abrir"; return el; },
   cupon(c,dia){
@@ -1027,7 +1032,7 @@ const Intro = {
 /* =====================================================================
    9. PANEL DE CONFIGURACIÓN  (se genera a partir de CONTROLES y TIPOS)
    ===================================================================== */
-const ETQ={titulo:"Título",icono:"Ícono (emoji)",texto:"Texto",beneficio:"Beneficio (ej. 20% OFF)",condiciones:"Condiciones",vence:"Válido hasta (fecha límite)",url:"Enlace",boton:"Texto del botón"};
+const ETQ={titulo:"Título",icono:"Ícono (emoji)",texto:"Texto",beneficio:"Beneficio (ej. 20% OFF)",condiciones:"Condiciones",vence:"Válido hasta (fecha límite)",url:"Enlace",boton:"Texto del botón",provider:"Plataforma",videoUrl:"URL o ID del video"};
 const Panel = {
   tab:"ajustes", dia:1,
   guardar(){ Almacen.set("config",config); Vista.todo(); },
@@ -1074,7 +1079,7 @@ const Panel = {
       cuerpo.append(
         this.campo({etiqueta:"Día a editar",tipo:"select",opciones:Object.fromEntries(Vista.dias().map(d=>[d,`Día ${d} · ${Calendario.contenido(d).tipo}`]))},this.dia,v=>{ this.dia=Number(v); this.pintar(); }),
         this.campo({etiqueta:"Tipo de contenido",tipo:"select",opciones:Object.fromEntries(Object.entries(TIPOS).map(([k,t])=>[k,`${t.icono} ${k}`]))},c.tipo,v=>{ set("tipo",v); this.pintar(); }),
-        ...(TIPOS[c.tipo]||TIPOS.mensaje).campos.map(k=>this.campo({etiqueta:ETQ[k]||k,tipo:k==="vence"?"date":["texto","condiciones"].includes(k)?"textarea":"text"},c[k],v=>set(k,v)))
+        ...(TIPOS[c.tipo]||TIPOS.mensaje).campos.map(k=>this.campo({etiqueta:ETQ[k]||k,tipo:k==="vence"?"date":k==="provider"?"select":["texto","condiciones"].includes(k)?"textarea":"text",...(k==="provider"?{opciones:{youtube:"YouTube",tiktok:"TikTok",facebook:"Facebook"}}:{})},c[k]??(k==="provider"?"youtube":""),v=>set(k,v)))
       );
       const probar=document.createElement("button"); probar.className=CLASES.vistaPrevia; probar.textContent="Vista previa del día";
       probar.onclick=()=>Modal.abrir(`Vista previa · Día ${this.dia}`,(CONTENIDOS[Calendario.contenido(this.dia).tipo]||CONTENIDOS.mensaje)(Calendario.contenido(this.dia),this.dia));

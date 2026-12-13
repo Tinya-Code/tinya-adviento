@@ -83,6 +83,30 @@ describe('ContentRendererComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('iframe')).toBeNull();
   });
 
+  it('renders un día video como reproductor embebido, nunca como vínculo (S4)', async () => {
+    await setup({
+      dias: {
+        6: {
+          tipo: 'video',
+          titulo: 'Nuestro reel',
+          provider: 'youtube',
+          videoUrl: 'https://youtu.be/aqz-KE-bpKQ',
+          texto: 'Míralo hasta el final.',
+        },
+      } as any,
+    });
+    const fixture = TestBed.createComponent(ContentRendererComponent);
+    fixture.componentRef.setInput('dia', 6);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const frame = el.querySelector('iframe');
+    expect(frame?.getAttribute('src')).toBe('https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ');
+    expect(el.querySelector('a.btn')).toBeNull();
+    expect(el.textContent).toContain('Nuestro reel');
+    expect(el.textContent).toContain('Míralo hasta el final.');
+  });
+
   it('renders un enlace sin título sin <h3>', async () => {
     // `MockCampaignApi` deep-merges overrides over the seed, so a day with no
     // title must come from the seed itself: EJEMPLOS[7] is an enlace day
