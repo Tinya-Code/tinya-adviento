@@ -1,0 +1,267 @@
+# Campaign config template — fixed defaults, seeded days, slim admin form
+
+**Objective:** shrink the admin campaign form to only what the business owner edits
+(`diseno.tipo`, `tema`, `negocio.nombre`, `negocio.logo`, `dias`), turn every other
+config group into fixed product defaults that the API writes when a business owner
+is created, and drop `redes`, `contacto`, `canje`, `colores` and the `video`/`imagen`
+day types.
+
+**Repos / branches:** `tinya-adviento` → `feat/migracion-angular`;
+`adviento-api` → `feat/user-registration-phone-login`.
+
+**Delivery:** single feature branch, work-unit commits (no push/PR — user-owned).
+Forecast: ≈750 authored changed lines across both repos.
+
+**Test runner:** `tinya-adviento` → `npm test` + `npm run build`;
+`adviento-api` → `npm test` (vitest) + `npm run build`.
+
+**Spec source:** `doc/calendario-adviento-v2.html` is the product specification and is
+never modified. Its `CONFIG_INICIAL` (L458–486) is the canonical source for every
+fixed default below.
+
+---
+
+## Specs
+
+### S1 — `calendario` is fixed at 12 days until Christmas
+
+> `"calendario": { "totalDias": 24, "fechaInicio": "2026-12-01", "unlockMode": "fecha" },`
+> — `esos datos ya no viene de la api seria setearlo en 12 dias hasta navidad`
+
+- API template writes `calendario: { totalDias: 12, fechaInicio: '2026-12-13', unlockMode: 'fecha' }`
+  (the spec's own `"12":{nombre:"12 días de Navidad (13–24)",totalDias:12,fechaInicio:"2026-12-13"}`).
+- `campaignSchema` no longer declares any `calendario` field: the group and its
+  `calendar` section are removed from the admin form.
+- `config.calendario` stays in the config payload (public screens and the API still read it).
+
+### S2 — only `diseno.tipo` is editable; the rest of `diseno` is fixed
+
+> `"diseno": { "tipo": "arbol", ... }` — `solo yo tendria que definir "tipo": "arbol",
+> cual de los pitos existentes enceisto. esto tambien debri de estar seteado`
+
+- `campaignSchema` keeps a `diseno` group with exactly one field: `tipo`
+  (`select`, options = `DISENOS`, `default: 'arbol'`, `required: true`).
+- All other `diseno` keys are written by the API template only and are never editable:
+  `icono`, `columnas`, `separacion`, `radio`, `mezclar`, `semilla`, `mosaico`,
+  `tetrisColumnas`, `mapa` — canonical spec values, `tipo: 'arbol'` override.
+- **Invariant:** saving the admin form must not wipe those fixed keys (see S14).
+
+### S3 — `intro` is fixed
+
+> `"intro": { "activa": true, ... }` — `esto tambien debri de estar seteado`
+
+- `intro` group and its `intro` section are removed from `campaignSchema`.
+- API template writes the canonical spec `intro` object (spec L470–480), unchanged.
+- `config.intro` stays in the payload (`loading-screen.service` and `campaign-rules` read it).
+
+### S4 — `redes` and `contacto` are deleted
+
+> `"redes": { ... }` — `esto eliminarlo`
+> `"contacto": { ... }` — `elimnarlo no es necesario`
+
+- Removed from `campaignSchema` (the whole `social` section), from `CampaignConfig`
+  in both repos, from the API template, and from every mock seed.
+- No public screen reads them (the landing page uses its own `LANDING_CONFIG`).
+
+### S5 — `nieve` is fixed
+
+> `"nieve": { "activa": true, ... }` — `esto debe de estar seteado`
+
+- `nieve` group and its `snow` section are removed from `campaignSchema`.
+- API template writes the canonical spec `nieve` (spec L483).
+- `config.nieve` stays in the payload (`public-layout` reads it).
+
+### S6 — `canje` is deleted (redemption is QR-only)
+
+> `"canje": { "metodo": "pin", "vence": "2026-12-31" },` — `esto con los neuvos cambios
+> no es necesario creo ya que todo es por QR`
+
+- Removed from `campaignSchema` (the `redeem` section), from the frontend
+  `CampaignConfig`, from the API template and from every mock seed.
+- The API keeps `canje` in its `CampaignConfig` type **only** as a legacy read-path
+  guard: `sanitizeCampaignConfig` must keep stripping `canje.pin` / `canje.secreto`
+  from documents created before this change, and `mergeCampaignUpdate` must keep
+  re-applying them on save. It is no longer written nor editable.
+- **Replacement for `canje.vence` (assumption, one change point):** the default coupon
+  expiry becomes the campaign's last day, `addDaysToIsoDate(fechaInicio, totalDias - 1)`
+  → `2026-12-24`. Used by API `openDay` (`validUntil`), API `applyDeadline`
+  (`defaultDeadline`), the public coupon card (`venceText`), `mock-coupon-api` and
+  `mock-admin.store.applyDeadline`. Helper: `campaignEndISO()` in
+  `src/app/domain/campaign-rules.ts` (frontend) and in
+  `adviento-api/src/common/utils/date.util.ts` (API).
+
+### S7 — the 12 days are seeded at account creation; `video`/`imagen` types are gone
+
+> `"dias": { "1": {...}, ... "12": {...} }` — `esos tambien deberia de estar creados al
+> crear un cuenta y ya solo seria solo editarlos`
+> `aqui seria eliminar el tipo de foto y de video , el de video seria link nomas`
+
+- `buildDefaultCampaign` always seeds exactly the 12 days below (the
+  `includeSampleDays` option is removed; `seed.service` stops passing it), so
+  `POST /super/tenants`, `POST /super/admins` and the seed all produce them.
+- Day `6` (was `video`) and day `10` (was `imagen`) become `tipo: 'enlace'`, keeping
+  their `url`/`texto`. Both cards render `titulo` conditionally, so day 10 needs none.
+- `DayType`, `TIPOS`, `daysSchema` filter/options, the `visibleWhen … ne 'imagen'` on
+  `titulo`, the `video`/`imagen` cards, their dispatch cases and their specs are all
+  removed. Remaining types: `mensaje`, `cupon`, `enlace`.
+
+Template (verbatim from the request, `day`/`discount` filled per `DayContent`):
+
+| # | tipo | titulo | detalle |
+| --- | --- | --- | --- |
+| 1 | cupon | Café de olla | `beneficio: '2x1'`, `discount:{type:'nxm',buy:2,pay:1}`, `condiciones:'Solo para llevar.'` |
+| 2 | mensaje | Tip de barista | `icono:'☕'`, `texto:'Remoja el molino 30 segundos antes de servir.'` |
+| 3 | cupon | Brownie de la casa | `beneficio:'20% OFF'`, `discount:{type:'percent',value:20}`, `condiciones:'No acumulable con otras promociones.'` |
+| 4 | mensaje | ¡Felices fiestas! | `icono:'🎄'`, `texto:'Gracias por dejarnos ser parte de tu año.'` |
+| 5 | cupon | Baguette gratis | `beneficio:'GRATIS'`, `discount:{type:'free'}`, `condiciones:'Complementa cualquier café caliente.'` |
+| 6 | enlace | Nuestra tostión | `url:'https://www.youtube.com/watch?v=aqz-KE-bpKQ'`, `texto:'Reemplázalo por el video de tu negocio.'` |
+| 7 | mensaje | Tueste de la semana | `icono:'🫘'`, `texto:'Pregunta por el tueste claro de Etiopía.'` |
+| 8 | cupon | Segundo café a mitad de precio | `beneficio:'50% OFF'`, `discount:{type:'percent',value:50}`, `condiciones:'Válido con la compra de otro café caliente.'` |
+| 9 | enlace | Pide por WhatsApp | `texto:'Diciembre se llena rápido.'`, `url:'https://wa.me/'`, `boton:'Escribir por WhatsApp'` |
+| 10 | enlace | *(none)* | `url:'https://picsum.photos/seed/cafe/600/400'`, `texto:'Foto de ejemplo: coloca tus trabajos o productos.'` |
+| 11 | cupon | Galleta de jengibre | `beneficio:'GRATIS'`, `discount:{type:'free'}`, `condiciones:'Por compra de cualquier bebida caliente.'` |
+| 12 | mensaje | Mitad de camino | `icono:'📅'`, `texto:'¡Llevas 12 días de sorpresas. ¡Seguimos!'` |
+
+### S8 — `colores` becomes a single palette choice
+
+> `"colores": { ... }` — `esto solo se debri ed escoger que tipo de coler o paleta se quiere`
+
+- Config stores one preset key: `tema: 'clasico'` (the spec's `colores:{...TEMAS.clasico}`).
+  The 7-hex `colores` object is removed from config, types, mocks and JSON fixtures.
+- `campaignSchema` declares one field in the `theme` section:
+  `{ key: 'tema', type: 'rich-select', cardWidth: 3, default: 'clasico', options: Object.entries(TEMAS).map(…) }`
+  whose `preview` renders the 7 palette colors as swatches (README §"Selección" —
+  `rich-select` = visual cards with preview HTML).
+- The public app resolves colors: `TEMAS[config.tema]` in
+  `campaign-theme.ts` and `campaign.store.colores` (fallback `TEMAS['clasico']`).
+
+### S9 — `pagina` is fixed copy
+
+> `"pagina": { ... }` — `esto tambien debri de ser fijo y no venir de la api excepto el nombre del negocio`
+
+- `pagina` group removed from `campaignSchema` (the `business` section keeps only `negocio`).
+- API template writes the canonical spec copy (spec L460):
+  `titulo: 'Calendario de Adviento'`, `subtitulo: 'Cada día una sorpresa para ti'`,
+  `pie: 'Promociones sujetas a las condiciones de cada cupón.'`.
+- `config.pagina` stays in the payload (landing page, campaign header and the
+  document title read it).
+
+### S10 — `negocio` keeps only `nombre` and `logo`
+
+> `"negocio": { ... }` — `aqui solo seria el nombre y el logo`
+
+- `campaignSchema`'s `negocio` group declares exactly `nombre` (required) and `logo`.
+  `direccion` and `prefijo` are removed from the form.
+- `negocio.direccion` is removed from `CampaignConfig` and from every mock seed.
+- `negocio.prefijo` **stays in config** (auto-derived by `buildDefaultCampaign`, still
+  read by coupon-code generation) — it is simply not editable any more.
+
+### S11 — the API seeds the full template when a business owner is created
+
+> `en la api al crear un dueño de negocio tendria que creartambien esos datos ya seteados como un plantilla`
+
+- `buildDefaultCampaign` becomes the single source of the whole template
+  (S1–S10). All three creation paths already funnel through it
+  (`super-tenants.service.createTenant`, `super-admins.service.createAdmin`,
+  `seed.service.runSeed`), so no call-site logic changes beyond dropping
+  `includeSampleDays`.
+
+### S12 — remaining selects declare `default`
+
+> `los src/app/schemas no tiene valores por defecto las demas opcines en el select`
+
+Every `select`/`rich-select` left in `src/app/schemas` declares `default`:
+`campaign.diseno.tipo = 'arbol'`, `campaign.tema = 'clasico'`,
+`days.tipo = 'cupon'`, `days.discount.type = 'percent'`.
+
+### S13 — field types come from the published `gas-admin-ui@0.2.0-alpha.42` README
+
+> `"@tinya-code/gas-admin-ui": "^0.2.0-alpha.42", revisa el readme del pauete pra ssber
+> que tipos correcto de lso schemas usar`
+
+- Palette choice → `rich-select` + `preview` (visual cards), not a plain `select`.
+- `diseno.tipo` keeps `select` (README: 5+ options render as a dropdown).
+- `number` bounds stay on the type (`min`/`max`), never duplicated in `validators`
+  (repo convention, `schemas.spec.ts` enforces it).
+- No `image`/`file` field types anywhere in the campaign schema
+  (`schemas.spec.ts` enforces it); `negocio.logo` stays a `text`.
+
+### S14 — saving the form must not wipe the fixed groups (consequence of S2/S10)
+
+`mergeCampaignUpdate` is a shallow merge today, so a body carrying only
+`{ diseno: { tipo }, negocio: { nombre, logo } }` would erase `diseno`'s fixed keys and
+`negocio.prefijo`. It must deep-merge plain objects (body wins per leaf, omitted keys
+survive, arrays replaced wholesale) while keeping the existing
+`sanitizeCampaignConfig` + `canje.pin/secreto` re-apply. The frontend mock
+(`mock-admin.store.updateCampaign`) mirrors the same behaviour.
+
+---
+
+## Tasks
+
+| ID | Specs | Route | Status | Commit |
+| --- | --- | --- | --- | --- |
+| T1 | S1, S2, S3, S5, S6(API), S7(API), S9, S10, S11, S14(API) | delegated (`gentle-ai-worker`, parallel unit — `adviento-api` repo) | pending | — |
+| T2 | S1(schema), S2(schema), S3(schema), S4, S5(schema), S6(front), S7(front), S8, S9(schema), S10(schema), S12, S13, S14(mock) | delegated (`gentle-ai-worker`, parallel unit — `tinya-adviento` repo) | pending | — |
+| T3 | all | inline seam check: both suites + both builds, parent spot check, work-unit commits | pending | — |
+
+Route declaration: both units are independent pieces of behaviour with disjoint edit
+surfaces (separate repositories) and each exceeds ~100 changed lines, so the Writer
+trigger's parallelism reason fires; neither is split further because they share one
+config contract.
+
+---
+
+## Log
+
+### L1 — original request (verbatim)
+
+> que modelo eres?
+>
+> con respectoa mimo v2.6 flash que tan bueno eres tu como trabajas?
+>
+> "calendario": {
+>       "totalDias": 24,
+>       "fechaInicio": "2026-12-01",
+>       "unlockMode": "fecha"
+>     }, esos datos ya no viene de la api seria setearlo en 12 dias hasta navidad. de aqui
+> "diseno": {
+>       "tipo": "arbol",
+>       "icono": "☕",
+>       "columnas": 4,
+>       "separacion": 10,
+>       "radio": 18,
+>       "mezclar": true,
+>       "semilla": 42,
+>       "mosaico": ["2x1", "1x1", "1x1", "2x2", "1x1", "1x2", "1x1", "1x1"],
+>       "tetrisColumnas": 6,
+>       "mapa": ["...AA...", "..BAAC..", "..BBCC..", ".DDEEFF.", ".DGEEHF.", "IGGJJHHK", "IIIJJKKK", "...LL..."]
+>     },  solo yo tendria que definir       "tipo": "arbol", cual de los pitos existentes enceisto. esto tambien debri de estar seteado "intro": {
+>       "activa": true,
+>       "animacion": "galleta",
+>       "globo": "¡Feliz Navidad!",
+>       "duracion": 5,
+>       "frecuencia": "dia",
+>       "mensajes": { ... }
+>     }, . "redes": { ... },  esto eliminarlo. "contacto": { ... },  elimnarlo no es necesario. "nieve": { ... },  esto debe de estar seteado . "canje": {
+>       "metodo": "pin",
+>       "vence": "2026-12-31"
+>     },  esto con los neuvos cambios no es necesario creo ya que todo es por QR. "dias": { ... },  esos tambien deberia de estar creados al crear un cuenta y ya solo seria solo editarlos. los src/app/schemas no tiene valores por defecto las demas opcines en el select. "dias": { ... },  aqui seria eliminar el tipo de foto y de video , el de video seria link nomas . "colores": { ... },  esto solo se debri ed escoger que tipo de coler o paleta se quiere . "pagina": { ... },  esto tambien debri de ser fijo y no venir de la api exceptp el nombre del negocio. "negocio": { ... },  aqui solo seria el nombre y el logo. en la api al crear un dueño de negocio tendria que creartambien esos datos ya seteados como un plantilla . vas hacer los cambios a nivel de api y anivel de schemas . "@tinya-code/gas-admin-ui": "^0.2.0-alpha.42", revisa el readme del pauete pra ssber que tipos correcto de lso schemas usar
+
+### L2 — decisions taken while writing the specs
+
+- **Fixed values source:** the pasted config is the café's live data (its
+  `pagina.subtitulo` says "24 días" and two `intro.mensajes` mention coffee, which
+  contradicts a 12-day, multi-tenant template). Fixed groups therefore take the
+  canonical `CONFIG_INICIAL` values from `doc/calendario-adviento-v2.html` L458–486,
+  overridden only by the explicit instructions: `calendario` → 12 days from
+  `2026-12-13`, `diseno.tipo` → `arbol`, `dias` → the 12 pasted days.
+- **`tema` lives at config root** (flat field with `section: 'theme'`), not nested
+  under `colores`: `gas-admin-ui` renders flat root fields by `section`
+  (`site.schema.ts` does exactly this), and a single value keeps one source of truth.
+- **`canje.vence` → campaign last day** (`2026-12-24`): the alternative was leaving
+  coupons with no expiry and breaking `applyDeadline`, which has no date source left.
+- **Deep merge is mandatory** (S14): without it the first save after this change
+  would delete `negocio.prefijo` and the whole fixed `diseno`.
+- API `DiscountSpec.type` is aligned to the product's discount types
+  (`percent | fixed | nxm | free`): the template writes `percent`, not `percentage`.

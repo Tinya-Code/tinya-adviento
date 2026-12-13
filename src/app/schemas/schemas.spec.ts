@@ -39,6 +39,15 @@ function collectFields(fields: FieldSchema[]): FieldSchema[] {
   return out;
 }
 
+/** Every form field of every registered schema, walking into `group`s. */
+function collectAllFormFields(): FieldSchema[] {
+  const out: FieldSchema[] = [];
+  for (const schema of schemas) {
+    out.push(...collectFields(schema.fields));
+  }
+  return out;
+}
+
 describe('Admin schemas (Fase 5 & 6)', () => {
   it('validates composition for every schema in the registry', () => {
     expect(schemas.map((s) => s.id)).toEqual([
@@ -60,18 +69,9 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     expect(superAdminsSchema.access).toEqual({ roles: ['superadmin'] });
   });
 
-  it('defines all 8 sections on campaignSchema without exposing pin, secret, or fechaSimulada', () => {
+  it('defines the design, theme and business sections on campaignSchema without exposing pin, secret, or fechaSimulada', () => {
     const sectionIds = campaignSchema.layout?.sections?.map((s) => s.id);
-    expect(sectionIds).toEqual([
-      'intro',
-      'social',
-      'calendar',
-      'design',
-      'theme',
-      'business',
-      'snow',
-      'redeem',
-    ]);
+    expect(sectionIds).toEqual(['design', 'theme', 'business']);
 
     const allKeys = collectFieldKeys(campaignSchema.fields);
     expect(allKeys).not.toContain('pin');
@@ -83,6 +83,16 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     const allFieldTypes = schemas.flatMap((s) => s.fields.map((f) => f.type));
     expect(allFieldTypes).not.toContain('image');
     expect(allFieldTypes).not.toContain('file');
+  });
+
+  it('declares a default on every select and rich-select field (S12)', () => {
+    const selectFields = collectAllFormFields().filter(
+      (f) => f.type === 'select' || f.type === 'rich-select',
+    );
+    expect(selectFields.length).toBeGreaterThan(0);
+    for (const field of selectFields) {
+      expect(field.default).toBeDefined();
+    }
   });
 
   it('configures conditional fields and applyDeadline customEndpoint on daysSchema', () => {

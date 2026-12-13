@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { COUPON_API } from '../../../../../core/tokens';
 import { CampaignStore } from '../../../../../core/state/campaign.store';
+import { campaignEndISO } from '../../../../../domain/campaign-rules';
 import { formatDayMonth, parseIsoDate } from '../../../../../domain/dates';
 import type { DayContent } from '../../../../../domain/campaign.types';
 import type { Coupon } from '../../../../../domain/contracts';
@@ -67,11 +68,13 @@ export class CouponDayComponent {
     });
   }
 
-  /** `Válido hasta el …` from `content.vence ?? config.canje.vence`. */
+  /** `Válido hasta el …` from `content.vence` or the campaign's last day
+   * (`campaignEndISO`): redemption is QR-only, so `canje.vence` no longer
+   * exists. Falls back to an empty string when the campaign has no config. */
   readonly venceText = computed(() => {
     const config = this.config();
     if (!config) return '';
-    const iso = this.content().vence ?? config.canje.vence;
+    const iso = this.content().vence ?? campaignEndISO(config.calendario);
     return `Válido hasta el ${formatDayMonth(parseIsoDate(iso))}`;
   });
 }

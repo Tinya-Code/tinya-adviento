@@ -20,7 +20,9 @@ describe('MockCampaignApi (per-resource JSON)', () => {
     expect(cafe.config.negocio.nombre).toBe('Café Estación');
     expect(cafe.config.diseno.tipo).toBe('arbol');
     expect(cafe.config.calendario.unlockMode).toBe('fecha');
-    expect(cafe.config.colores).not.toEqual(aviento.config.colores);
+    expect(cafe.config.tema).toBe('polar');
+    expect(aviento.config.tema).toBe('clasico');
+    expect(cafe.config.tema).not.toEqual(aviento.config.tema);
     expect(cafe.config.dias[1].titulo).toContain('Café');
   });
 

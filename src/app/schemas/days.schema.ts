@@ -4,7 +4,8 @@ import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
  * Calendar days collection (PLAN-FASES §7.2).
  *
  * Uses native `visibleWhen` conditions (Decisión B) to show type-specific
- * fields per `DayType` (`mensaje`, `cupon`, `video`, `imagen`, `enlace`).
+ * fields per `DayType` (`mensaje`, `cupon`, `enlace`). The `video` and
+ * `imagen` types were removed (S7): day 6 and day 10 are now `enlace`.
  * Includes `applyDeadline` custom endpoint (L11).
  */
 export const daysSchema: ResourceSchema = {
@@ -43,8 +44,6 @@ export const daysSchema: ResourceSchema = {
       options: [
         { value: 'mensaje', label: 'Mensaje' },
         { value: 'cupon', label: 'Cupón' },
-        { value: 'video', label: 'Video' },
-        { value: 'imagen', label: 'Imagen' },
         { value: 'enlace', label: 'Enlace' },
       ],
     },
@@ -79,12 +78,11 @@ export const daysSchema: ResourceSchema = {
       type: 'select',
       label: 'Tipo de contenido',
       required: true,
+      default: 'cupon',
       width: 8,
       options: [
         { value: 'mensaje', label: 'Mensaje' },
         { value: 'cupon', label: 'Cupón' },
-        { value: 'video', label: 'Video' },
-        { value: 'imagen', label: 'Imagen' },
         { value: 'enlace', label: 'Enlace' },
       ],
     },
@@ -93,7 +91,6 @@ export const daysSchema: ResourceSchema = {
       type: 'text',
       label: 'Título',
       width: 8,
-      visibleWhen: { field: 'tipo', operator: 'ne', value: 'imagen' },
     },
     {
       key: 'icono',
@@ -115,7 +112,7 @@ export const daysSchema: ResourceSchema = {
       label: 'URL de medios o destino',
       placeholder: 'https://...',
       width: 8,
-      visibleWhen: { field: 'tipo', operator: 'ne', value: 'cupon' },
+      visibleWhen: { field: 'tipo', operator: 'eq', value: 'enlace' },
     },
     {
       key: 'boton',
@@ -137,6 +134,7 @@ export const daysSchema: ResourceSchema = {
           type: 'select',
           label: 'Tipo de descuento',
           required: true,
+          default: 'percent',
           width: 4,
           options: [
             { value: 'percent', label: 'Porcentaje (%)' },

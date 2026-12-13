@@ -30,18 +30,6 @@ describe('ContentRendererComponent', () => {
     expect(text).toContain('Gracias por dejarnos ser parte de tu año.');
   });
 
-  it('renders una imagen (src seguro y alt)', async () => {
-    await setup();
-    const fixture = TestBed.createComponent(ContentRendererComponent);
-    // EJEMPLOS[7] is imagen -> dia 8 (1-based: i+1 where i%8==7 => dia 8)
-    fixture.componentRef.setInput('dia', 8);
-    fixture.detectChanges();
-
-    const img = (fixture.nativeElement as HTMLElement).querySelector('img');
-    expect(img?.getAttribute('src')).toBe('https://picsum.photos/seed/navidad/600/400');
-    expect(img?.getAttribute('alt')).toContain('Foto de ejemplo');
-  });
-
   it('renders un enlace (título, texto, botón con href seguro)', async () => {
     await setup();
     const fixture = TestBed.createComponent(ContentRendererComponent);
@@ -55,18 +43,7 @@ describe('ContentRendererComponent', () => {
     expect(a?.getAttribute('href')).toBe('https://wa.me/');
   });
 
-  it('renders un video (YouTube → nocookie embed)', async () => {
-    await setup({ dias: { 1: { tipo: 'video', titulo: 'Un video', url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', texto: 'T' } } as any });
-    const fixture = TestBed.createComponent(ContentRendererComponent);
-    fixture.componentRef.setInput('dia', 1);
-    fixture.detectChanges();
-
-    const iframe = (fixture.nativeElement as HTMLElement).querySelector('iframe');
-    expect(iframe?.getAttribute('src')).toBe('https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ');
-    expect(iframe?.getAttribute('title')).toBe('Un video');
-  });
-
-  it('renders un cupón (negocio, beneficio, condiciones, vencimiento, dirección)', async () => {
+  it('renders un cupón (negocio, beneficio, condiciones, vencimiento; no dirección literal)', async () => {
     await setup();
     const fixture = TestBed.createComponent(ContentRendererComponent);
     fixture.componentRef.setInput('dia', 1); // EJEMPLOS[0] = cupon Corte de cabello
@@ -78,17 +55,59 @@ describe('ContentRendererComponent', () => {
     expect(text).toContain('Corte de cabello');
     expect(text).toContain('No acumulable con otras promociones.');
     expect(text).toContain('Válido hasta el');
-    expect(text).toContain('Av. Los Pinos 123');
+    // negocio.direccion is optional and absent from this campaign: nothing
+    // renders instead of the literal "undefined".
+    expect(text).not.toContain('undefined');
   });
 
-  it('renders nothing unsafe for a javascript: URL (imagen)', async () => {
-    await setup({ dias: { 1: { tipo: 'imagen', url: 'javascript:alert(1)', texto: 'X' } as any } });
+  it('renders un enlace del día 6 como vínculo externo (YouTube), nunca iframe', async () => {
+    await setup({
+      dias: {
+        6: {
+          tipo: 'enlace',
+          titulo: 'Nuestra tostión',
+          url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+          texto: 'Reemplázalo por el video de tu negocio.',
+        },
+      } as any,
+    });
+    const fixture = TestBed.createComponent(ContentRendererComponent);
+    fixture.componentRef.setInput('dia', 6);
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Nuestra tostión');
+    expect(text).toContain('Reemplázalo por el video de tu negocio.');
+    const a = (fixture.nativeElement as HTMLElement).querySelector('a.btn');
+    expect(a?.getAttribute('href')).toBe('https://www.youtube.com/watch?v=aqz-KE-bpKQ');
+    expect((fixture.nativeElement as HTMLElement).querySelector('iframe')).toBeNull();
+  });
+
+  it('renders un enlace sin título sin <h3>', async () => {
+    // `MockCampaignApi` deep-merges overrides over the seed, so a day with no
+    // title must come from the seed itself: EJEMPLOS[7] is an enlace day
+    // without `titulo` and lands on day 8.
+    await setup();
+    const fixture = TestBed.createComponent(ContentRendererComponent);
+    fixture.componentRef.setInput('dia', 8);
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Foto de ejemplo: coloca tus trabajos o productos.');
+    expect((fixture.nativeElement as HTMLElement).querySelector('h3')).toBeNull();
+  });
+
+  it('renders no anchor for a javascript: URL in an enlace day', async () => {
+    await setup({
+      dias: { 1: { tipo: 'enlace', url: 'javascript:alert(1)', texto: 'X' } as any },
+    });
     const fixture = TestBed.createComponent(ContentRendererComponent);
     fixture.componentRef.setInput('dia', 1);
     fixture.detectChanges();
 
-    const img = (fixture.nativeElement as HTMLElement).querySelector('img');
-    expect(img?.getAttribute('src')).toBe('');
-    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('javascript:');
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('X');
+    expect(text).not.toContain('javascript:');
+    expect((fixture.nativeElement as HTMLElement).querySelector('a')).toBeNull();
   });
 });

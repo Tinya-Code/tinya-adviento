@@ -108,15 +108,6 @@ export class EffectsService {
         this.confeti(x, y, ['❄️', '✨'], 14);
         this.aviso('💌 ¡Un mensaje para ti!', x, Math.max(y - 70, 90));
         break;
-      case 'video':
-        this.fiesta();
-        this.confeti(x, y, ['🎬', '⭐', '✨'], 20);
-        this.aviso('🎬 ¡Un video para ti!', x, Math.max(y - 70, 90));
-        break;
-      case 'imagen':
-        this.confeti(x, y, ['🖼️', '✨'], 18);
-        this.aviso('🖼️ ¡Mira esto!', x, Math.max(y - 70, 90));
-        break;
       case 'enlace':
         this.fiesta();
         this.confeti(x, y, ['🔗', '⭐'], 20);

@@ -75,11 +75,13 @@ describe('CouponTicketComponent', () => {
     expect(rects.length).toBeGreaterThan(0);
   });
 
-  it('omits the valid-until clause and shows only the address when validUntil is absent', async () => {
+  it('omits the valid-until clause and renders no address when validUntil is absent', async () => {
     const fixture = await setup(baseCoupon({ validUntil: undefined }));
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).not.toContain('Válido hasta el');
-    expect(text).toContain('Av. Los Pinos 123');
+    expect(text).not.toContain('Av. Los Pinos 123');
+    // negocio.direccion is optional: nothing renders instead of "undefined".
+    expect(text).not.toContain('undefined');
   });
 
 });

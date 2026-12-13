@@ -4,12 +4,17 @@
  * This is the cleaned port of `doc/calendario-adviento-v2.html`: prototype
  * tooling is deliberately absent (see doc/PLAN-FASES-ANGULAR.md §2):
  * - no `fechaSimulada` / `modo: 'simulada'` → only `unlockMode: 'fecha' | 'todo'`
- * - no `canje.pin` / `canje.secreto` → redemption secrets live in the API
+ * - no `colores`, `redes`, `contacto` or `canje` groups — `tema` selects a
+ *   `TEMAS` preset palette and redemption is QR-only (`canje.vence` is now the
+ *   campaign's last day via `campaignEndISO`)
+ * - no `video` / `imagen` day types — day 6 and day 10 are `enlace`
  */
 
 export type UnlockMode = 'fecha' | 'todo';
 
-export type DayType = 'mensaje' | 'cupon' | 'video' | 'imagen' | 'enlace';
+export type DayType = 'mensaje' | 'cupon' | 'enlace';
+
+export type ThemeKind = 'clasico' | 'polar' | 'dorado' | 'dulce';
 
 export type CampaignStatus = 'draft' | 'live' | 'paused';
 
@@ -30,8 +35,6 @@ export type IntroAnimation = 'santa' | 'galleta' | 'avion' | 'regalo' | 'arbol';
 
 export type IntroFrequency = 'siempre' | 'dia';
 
-export type RedeemMethod = 'ambos' | 'pin' | 'caja';
-
 export interface ThemeColors {
   fondo1: string;
   fondo2: string;
@@ -45,8 +48,10 @@ export interface ThemeColors {
 export interface BusinessConfig {
   nombre: string;
   logo: string;
-  direccion: string;
   prefijo: string;
+  /** Legacy data still rendered on coupon tickets (guarded). Not editable; the
+   * API template no longer writes it. */
+  direccion?: string;
 }
 
 export interface PageConfig {
@@ -94,20 +99,6 @@ export interface IntroConfig {
   mensajes: IntroMessages;
 }
 
-export interface SocialConfig {
-  whatsapp: string;
-  instagram: string;
-  facebook: string;
-  tiktok: string;
-  web: string;
-}
-
-export interface ContactConfig {
-  telefono: string;
-  horario: string;
-  mapa: string;
-}
-
 export interface SnowConfig {
   activa: boolean;
   cantidad: number;
@@ -115,12 +106,6 @@ export interface SnowConfig {
   tamano: number;
   viento: number;
   color: string;
-}
-
-export interface RedeemConfig {
-  metodo: RedeemMethod;
-  /** General expiry (`YYYY-MM-DD`). Per-day expiry lives on the coupon content. */
-  vence: string;
 }
 
 /**
@@ -151,14 +136,13 @@ export interface DayContent {
 export interface CampaignConfig {
   negocio: BusinessConfig;
   pagina: PageConfig;
-  colores: ThemeColors;
+  /** Chosen palette preset (key of `TEMAS`). Optional: legacy API documents
+   * do not carry it; `campaign.store.colores` falls back to `TEMAS['clasico']`. */
+  tema?: ThemeKind;
   calendario: CalendarConfig;
   diseno: DesignConfig;
   intro: IntroConfig;
-  redes: SocialConfig;
-  contacto: ContactConfig;
   nieve: SnowConfig;
-  canje: RedeemConfig;
   dias: Record<number, DayContent>;
 }
 

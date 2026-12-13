@@ -6,7 +6,6 @@
     "negocio": {
       "nombre": "Peluquería Estilo Norte",
       "logo": "✂️",
-      "direccion": "Av. Los Pinos 123",
       "prefijo": "EN"
     },
     "pagina": {
@@ -14,15 +13,7 @@
       "subtitulo": "Cada día una sorpresa para ti",
       "pie": "Promociones sujetas a las condiciones de cada cupón."
     },
-    "colores": {
-      "fondo1": "#14392a",
-      "fondo2": "#06140f",
-      "primario": "#b3202a",
-      "secundario": "#1f6b45",
-      "acento": "#f2c14e",
-      "papel": "#fff8ec",
-      "texto": "#fdf6e9"
-    },
+    "tema": "clasico",
     "calendario": {
       "totalDias": 24,
       "fechaInicio": "2026-12-01",
@@ -72,18 +63,6 @@
         "cualquier": "En {negocio} siempre es un buen día para consentirte. ¡Qué alegría verte!"
       }
     },
-    "redes": {
-      "whatsapp": "51000000000",
-      "instagram": "https://example.com/instagram",
-      "facebook": "https://example.com/facebook",
-      "tiktok": "https://example.com/tiktok",
-      "web": ""
-    },
-    "contacto": {
-      "telefono": "000 000 000",
-      "horario": "Lun a Sáb, 9 a. m. – 8 p. m.",
-      "mapa": ""
-    },
     "nieve": {
       "activa": true,
       "cantidad": 140,
@@ -91,10 +70,6 @@
       "tamano": 2.5,
       "viento": 0.3,
       "color": "#ffffff"
-    },
-    "canje": {
-      "metodo": "ambos",
-      "vence": "2026-12-31"
     },
     "dias": {
       "1": {
@@ -114,7 +89,7 @@
         "texto": "Gracias por dejarnos ser parte de tu año."
       },
       "3": {
-        "tipo": "video",
+        "tipo": "enlace",
         "titulo": "Un video para ti",
         "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
         "texto": "Reemplázalo por el video de tu negocio."
@@ -153,7 +128,7 @@
         "condiciones": "Ven acompañado. Previa cita."
       },
       "8": {
-        "tipo": "imagen",
+        "tipo": "enlace",
         "url": "https://picsum.photos/seed/navidad/600/400",
         "texto": "Foto de ejemplo: coloca tus trabajos o productos."
       },
@@ -174,7 +149,7 @@
         "texto": "Gracias por dejarnos ser parte de tu año."
       },
       "11": {
-        "tipo": "video",
+        "tipo": "enlace",
         "titulo": "Un video para ti",
         "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
         "texto": "Reemplázalo por el video de tu negocio."
@@ -213,7 +188,7 @@
         "condiciones": "Ven acompañado. Previa cita."
       },
       "16": {
-        "tipo": "imagen",
+        "tipo": "enlace",
         "url": "https://picsum.photos/seed/navidad/600/400",
         "texto": "Foto de ejemplo: coloca tus trabajos o productos."
       },
@@ -234,7 +209,7 @@
         "texto": "Gracias por dejarnos ser parte de tu año."
       },
       "19": {
-        "tipo": "video",
+        "tipo": "enlace",
         "titulo": "Un video para ti",
         "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
         "texto": "Reemplázalo por el video de tu negocio."
@@ -273,7 +248,7 @@
         "condiciones": "Ven acompañado. Previa cita."
       },
       "24": {
-        "tipo": "imagen",
+        "tipo": "enlace",
         "url": "https://picsum.photos/seed/navidad/600/400",
         "texto": "Foto de ejemplo: coloca tus trabajos o productos."
       },
@@ -294,7 +269,7 @@
         "texto": "Gracias por dejarnos ser parte de tu año."
       },
       "27": {
-        "tipo": "video",
+        "tipo": "enlace",
         "titulo": "Un video para ti",
         "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
         "texto": "Reemplázalo por el video de tu negocio."

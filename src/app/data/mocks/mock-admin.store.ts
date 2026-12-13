@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
 
+import { campaignEndISO } from '../../domain/campaign-rules';
+import type { CalendarConfig } from '../../domain/campaign.types';
 import { environment } from '../../../environments/environment';
 import { MOCK_AUTH_USERS, type MockRole, type MockUserRecord } from './mock-auth.seed';
 import campaignSeed from './json/campaigns/aviento.json';
@@ -85,6 +87,23 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** S14: deep merge of campaign config patches. Body leaf wins, omitted
+ * nested keys survive, arrays are replaced wholesale, `null` is a value. */
+function mergeDeepConfig(
+  base: Record<string, unknown>,
+  patch: Record<string, unknown>,
+): Record<string, unknown> {
+  const result: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(patch)) {
+    if (isPlainObject(value) && isPlainObject(result[key])) {
+      result[key] = mergeDeepConfig(result[key] as Record<string, unknown>, value);
+    } else {
+      result[key] = value;
+    }
+  }
+  return result;
+}
+
 /**
  * In-memory backend behind `mockAdminInterceptor`.
  *
@@ -146,7 +165,11 @@ export class MockAdminStore {
     if (this.hasForbiddenFields(candidate)) {
       return { ok: false, error: 'forbidden_fields' };
     }
-    for (const [key, value] of Object.entries(candidate)) {
+    // S14: deep merge (body leaf wins, omitted nested keys survive, arrays
+    // replaced wholesale, `null` is a value). A shallow spread would wipe the
+    // fixed `diseno` and `negocio.prefijo` on the first save.
+    const merged = mergeDeepConfig(this.campaign.config, candidate);
+    for (const [key, value] of Object.entries(merged)) {
       if (IDENTITY_KEYS.includes(key)) continue;
       this.campaign.config[key] = clone(value);
     }
@@ -206,11 +229,11 @@ export class MockAdminStore {
     return true;
   }
 
-  /** AC-5.3: applies `config.canje.vence` to coupon days; counts only changes. */
+  /** AC-5.3: applies the campaign's last day (`campaignEndISO`) to coupon
+   * days; counts only changes. */
   applyDeadline(): number {
-    const canje = this.campaign.config['canje'];
-    const defaultVence = isPlainObject(canje) ? canje['vence'] : undefined;
-    if (typeof defaultVence !== 'string' || defaultVence === '') return 0;
+    const calendario = this.campaign.config['calendario'] as CalendarConfig;
+    const defaultVence = campaignEndISO(calendario);
     let updated = 0;
     for (const day of this.days) {
       if (day.tipo === 'cupon' && day.vence !== defaultVence) {

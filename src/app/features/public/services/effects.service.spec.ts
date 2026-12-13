@@ -61,7 +61,7 @@ describe('EffectsService', () => {
     const service = TestBed.inject(EffectsService);
     const fixture = TestBed.createComponent(EffectsLayerComponent);
     fixture.detectChanges();
-    const types: DayType[] = ['cupon', 'mensaje', 'video', 'imagen', 'enlace'];
+    const types: DayType[] = ['cupon', 'mensaje', 'enlace'];
     for (const tipo of types) service.dia(tipo);
     fixture.detectChanges();
 

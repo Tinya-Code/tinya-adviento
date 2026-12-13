@@ -19,7 +19,7 @@
   },
   {
     "day": 3,
-    "tipo": "video",
+    "tipo": "enlace",
     "titulo": "Un video para ti",
     "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
     "texto": "Reemplázalo por el video de tu negocio."
@@ -63,7 +63,7 @@
   },
   {
     "day": 8,
-    "tipo": "imagen",
+    "tipo": "enlace",
     "url": "https://picsum.photos/seed/navidad/600/400",
     "texto": "Foto de ejemplo: coloca tus trabajos o productos."
   },
@@ -87,7 +87,7 @@
   },
   {
     "day": 11,
-    "tipo": "video",
+    "tipo": "enlace",
     "titulo": "Un video para ti",
     "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
     "texto": "Reemplázalo por el video de tu negocio."
@@ -131,7 +131,7 @@
   },
   {
     "day": 16,
-    "tipo": "imagen",
+    "tipo": "enlace",
     "url": "https://picsum.photos/seed/navidad/600/400",
     "texto": "Foto de ejemplo: coloca tus trabajos o productos."
   },
@@ -155,7 +155,7 @@
   },
   {
     "day": 19,
-    "tipo": "video",
+    "tipo": "enlace",
     "titulo": "Un video para ti",
     "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
     "texto": "Reemplázalo por el video de tu negocio."
@@ -199,7 +199,7 @@
   },
   {
     "day": 24,
-    "tipo": "imagen",
+    "tipo": "enlace",
     "url": "https://picsum.photos/seed/navidad/600/400",
     "texto": "Foto de ejemplo: coloca tus trabajos o productos."
   },
@@ -223,7 +223,7 @@
   },
   {
     "day": 27,
-    "tipo": "video",
+    "tipo": "enlace",
     "titulo": "Un video para ti",
     "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
     "texto": "Reemplázalo por el video de tu negocio."

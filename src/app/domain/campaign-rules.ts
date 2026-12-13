@@ -5,7 +5,14 @@ import type {
   DayContent,
   GreetingMoment,
 } from './campaign.types';
-import { dayDate, daysBetween, formatDayMonth, isSameDay, isSameOrAfter } from './dates';
+import {
+  addDaysToIsoDate,
+  dayDate,
+  daysBetween,
+  formatDayMonth,
+  isSameDay,
+  isSameOrAfter,
+} from './dates';
 import { shuffle } from './random';
 
 /** Day numbers of the campaign, always clamped to 1–31. */
@@ -86,4 +93,9 @@ export function counterText(
   return disponibles > 0
     ? `Abriste ${abiertos} de ${disponibles} disponibles`
     : `Empieza el ${formatDayMonth(dayDate(config.calendario.fechaInicio, 1))}`;
+}
+
+/** Last campaign day (`YYYY-MM-DD`): day `totalDias` starting at `fechaInicio`. */
+export function campaignEndISO(calendario: CalendarConfig): string {
+  return addDaysToIsoDate(calendario.fechaInicio, Math.max(1, calendario.totalDias) - 1);
 }

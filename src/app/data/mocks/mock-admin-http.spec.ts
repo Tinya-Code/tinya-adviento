@@ -12,6 +12,8 @@ import {
   provideGasAdmin,
 } from '@tinya-code/gas-admin-ui';
 
+import { campaignEndISO } from '../../domain/campaign-rules';
+import type { CalendarConfig } from '../../domain/campaign.types';
 import { authSchema } from '../../schemas/auth.schema';
 import { schemas } from '../../schemas/registry';
 import { environment } from '../../../environments/environment';
@@ -548,9 +550,10 @@ describe('Mock admin HTTP layer', () => {
       get<{ items: any[] }>('/admin/campaigns/current/days', asAdmin),
     );
     const campaign = await firstValueFrom(
-      get<{ config: { canje: { vence: string } } }>('/admin/campaigns/current', asAdmin),
+      get<{ config: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
     );
-    const defaultVence = campaign.config.canje.vence;
+    const calendario = campaign.config['calendario'] as CalendarConfig;
+    const defaultVence = campaignEndISO(calendario);
     const expected = before.items.filter((d) => d.tipo === 'cupon' && d.vence !== defaultVence);
     expect(expected.length).toBeGreaterThan(0);
     const nonCouponsBefore = JSON.stringify(before.items.filter((d) => d.tipo !== 'cupon'));
@@ -580,6 +583,29 @@ describe('Mock admin HTTP layer', () => {
       ),
     );
     expect(again.updated).toBe(0);
+  });
+
+  it('keeps fixed diseno keys and negocio.prefijo when the PUT only touches diseno.tipo (S14 deep merge)', async () => {
+    const updated = await firstValueFrom(
+      http.put<Record<string, any>>(
+        `${API}/admin/campaigns/current`,
+        { diseno: { tipo: 'arbol' } },
+        asAdmin,
+      ),
+    );
+    const config = updated['config'] as Record<string, any>;
+    expect(config['diseno']['tipo']).toBe('arbol');
+    // Omitted fixed keys survive the deep merge.
+    expect(config['diseno']['icono']).toBe('🎁');
+    expect(config['diseno']['columnas']).toBe(6);
+    // negocio.prefijo is not editable and must not be wiped.
+    expect(config['negocio']['prefijo']).toBe('EN');
+
+    const after = await firstValueFrom(
+      get<Record<string, unknown>>('/admin/campaigns/current', asAdmin),
+    );
+    expect((after['config'] as Record<string, any>)['negocio']['prefijo']).toBe('EN');
+    expect((after['config'] as Record<string, any>)['diseno']['tipo']).toBe('arbol');
   });
 
   // ── S9 · the pipeline itself ───────────────────────────────────────────

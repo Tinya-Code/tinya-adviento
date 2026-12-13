@@ -12,10 +12,10 @@
     @if (venceText()) {
       <small
         >{{ venceText() }} ({{ coupon().validUntil | daysLeft }}) ·
-        {{ negocio()?.direccion }}</small
+        @if (negocio()?.direccion) { {{ negocio()?.direccion }} }</small
       >
     } @else {
-      <small>{{ negocio()?.direccion }}</small>
+      <small>@if (negocio()?.direccion) { {{ negocio()?.direccion }} }</small>
     }
   </div>
   <div

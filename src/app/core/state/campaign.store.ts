@@ -1,8 +1,9 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { CAMPAIGN_API } from '../tokens';
-import type { Campaign } from '../../domain/campaign.types';
+import type { Campaign, ThemeColors } from '../../domain/campaign.types';
 import { greetingText } from '../../domain/campaign-rules';
 import { todayInLima } from '../../domain/dates';
+import { TEMAS } from '../../domain/campaign.constants';
 import { environment } from '../../../environments/environment';
 
 /**
@@ -20,7 +21,10 @@ export class CampaignStore {
 
   readonly config = computed(() => this.campaign()?.config ?? null);
 
-  readonly colores = computed(() => this.config()?.colores ?? null);
+  readonly colores = computed<ThemeColors | null>(() => {
+    const config = this.config();
+    return config ? TEMAS[config.tema ?? 'clasico'] : null;
+  });
 
   readonly saludo = computed(() => {
     const config = this.config();

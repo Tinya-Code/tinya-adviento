@@ -46,6 +46,13 @@ export function daysBetween(a: Date, b: Date): number {
   return Math.round((b.getTime() - a.getTime()) / 86_400_000);
 }
 
+/** `fechaInicio` plus `dias` calendar days, formatted `YYYY-MM-DD`. */
+export function addDaysToIsoDate(fechaInicio: string, dias: number): string {
+  const date = parseIsoDate(fechaInicio);
+  date.setDate(date.getDate() + dias);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 /** Same calendar date, ignoring the time of day. */
 export function isSameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();

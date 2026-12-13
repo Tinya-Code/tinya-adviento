@@ -2,19 +2,20 @@ import type { ThemeColors } from '../../../domain/campaign.types';
 
 /**
  * Applies theme colors, layout tokens and document title to `:root`.
- * Accepts any source carrying the tokens — the campaign config or the
- * landing's own `LandingConfig`.
+ * Accepts a resolved palette (`TEMAS[config.tema ?? 'clasico']` from the
+ * campaign, or `LANDING_CONFIG.colores` from the landing page).
  */
 export function applyCampaignTheme(
-  config: { colores: ThemeColors; diseno: { separacion: number; radio: number } },
+  theme: ThemeColors,
+  diseno: { separacion: number; radio: number },
   title: string,
 ): void {
   const root = document.documentElement.style;
-  for (const [key, value] of Object.entries(config.colores)) {
+  for (const [key, value] of Object.entries(theme)) {
     root.setProperty(`--${key}`, value);
   }
-  root.setProperty('--sep', `${config.diseno.separacion}px`);
-  root.setProperty('--radio', `${config.diseno.radio}px`);
+  root.setProperty('--sep', `${diseno.separacion}px`);
+  root.setProperty('--radio', `${diseno.radio}px`);
   if (title) {
     document.title = title;
   }

@@ -7,30 +7,30 @@ import {
   type Coupon,
 } from '../../domain/contracts';
 import type { CampaignConfig } from '../../domain/campaign.types';
+import { campaignEndISO } from '../../domain/campaign-rules';
 import { MockCouponApi } from './mock-coupon-api';
 import { AVIENTO_CONFIG } from './mock-campaigns';
 
 const CAMPAIGN_ID = 'mock-campaign';
 
-function configConVencePasado(): CampaignConfig {
+function configConCalendarioPasado(): CampaignConfig {
   return {
     ...AVIENTO_CONFIG,
-    canje: { ...AVIENTO_CONFIG.canje, vence: '2020-01-01' },
+    calendario: { ...AVIENTO_CONFIG.calendario, totalDias: 1, fechaInicio: '2020-01-01' },
   };
 }
 
 function configConVenceEnDia(): CampaignConfig {
   return {
     ...AVIENTO_CONFIG,
-    canje: { ...AVIENTO_CONFIG.canje, vence: '2020-01-01' },
     dias: { ...AVIENTO_CONFIG.dias, 1: { ...AVIENTO_CONFIG.dias[1], vence: '2026-12-31' } },
   };
 }
 
-function configSinVigencia(): CampaignConfig {
+function configConFechaInvalida(): CampaignConfig {
   return {
     ...AVIENTO_CONFIG,
-    canje: { ...AVIENTO_CONFIG.canje, vence: '' },
+    calendario: { ...AVIENTO_CONFIG.calendario, fechaInicio: 'no-una-fecha' },
   };
 }
 
@@ -72,25 +72,29 @@ describe('MockCouponApi.issue', () => {
     expect(cupón.validFrom).toBe('2026-12-07');
   });
 
-  it('toma validUntil del contenido del día, fallback a canje.vence', async () => {
+  it('toma validUntil del contenido del día, fallback al último día de la campaña', async () => {
     const api = new MockCouponApi();
     const cupón = await api.issue(CAMPAIGN_ID, 1);
-    // EJEMPLOS[0] no trae vence → cae en canje.vence = '2026-12-31'.
-    expect(cupón.validUntil).toBe('2026-12-31');
+    // EJEMPLOS[0] (día 1) no trae vence → cae en campaignEndISO(calendario) = '2026-12-24'.
+    expect(cupón.validUntil).toBe(campaignEndISO(AVIENTO_CONFIG.calendario));
+    expect(cupón.validUntil).toBe('2026-12-24');
+    // Ese vencimiento todavía permite canjear.
+    const devuelto = await api.redeem(cupón.code);
+    expect(devuelto.status).toBe('redeemed');
   });
 
-  it('omite validUntil cuando ni el contenido ni la campaña la definen', async () => {
-    const api = new MockCouponApi(configSinVigencia());
-    // EJEMPLOS[0] (día 1) no trae vence y canje.vence está vacío.
-    const cupón = await api.issue(CAMPAIGN_ID, 1);
-    expect(cupón.validUntil).toBeUndefined();
-  });
-
-  it('usa validUntil del contenido del día por encima de canje.vence', async () => {
+  it('usa validUntil del contenido del día por encima del fallback de la campaña', async () => {
     const api = new MockCouponApi(configConVenceEnDia());
-    // canje.vence es '2020-01-01' pero el día 1 trae vence '2026-12-31' → gana el día.
+    // El fallback del calendario es '2026-12-24' pero el día 1 trae vence '2026-12-31' → gana el día.
     const cupón = await api.issue(CAMPAIGN_ID, 1);
     expect(cupón.validUntil).toBe('2026-12-31');
+  });
+
+  it('un vencimiento de fallback no parseable no bloquea el canje', async () => {
+    const api = new MockCouponApi(configConFechaInvalida());
+    const cupón = await api.issue(CAMPAIGN_ID, 1);
+    const devuelto = await api.redeem(cupón.code);
+    expect(devuelto.status).toBe('redeemed');
   });
 
   it('llena beneficio con benefitLabel(discount) y fallback a contenido.beneficio', async () => {
@@ -154,17 +158,11 @@ describe('MockCouponApi.redeem', () => {
     expect(devuelto.code).toBe(cupón.code);
   });
 
-  it('un cupón vencido (canje.vence en el pasado) lanza CouponExpiredError', async () => {
-    const api = new MockCouponApi(configConVencePasado());
+  it('un cupón con el fallback del último día en el pasado lanza CouponExpiredError', async () => {
+    const api = new MockCouponApi(configConCalendarioPasado());
     const cupón = await api.issue(CAMPAIGN_ID, 1);
+    expect(cupón.validUntil).toBe('2020-01-01');
     await expect(api.redeem(cupón.code)).rejects.toThrow(CouponExpiredError);
-  });
-
-  it('un cupón sin vigencia puede canjearse aunque canje.vence esté vacío', async () => {
-    const api = new MockCouponApi(configSinVigencia());
-    const cupón = await api.issue(CAMPAIGN_ID, 1);
-    const devuelto = await api.redeem(cupón.code);
-    expect(devuelto.status).toBe('redeemed');
   });
 });
 

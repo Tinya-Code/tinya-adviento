@@ -6,7 +6,6 @@
     "negocio": {
       "nombre": "Café Estación",
       "logo": "☕",
-      "direccion": "Av. Central 456",
       "prefijo": "CE"
     },
     "pagina": {
@@ -14,15 +13,7 @@
       "subtitulo": "24 días de café y sorpresas para ti",
       "pie": "Promociones válidas en tienda hasta el 31 de diciembre."
     },
-    "colores": {
-      "fondo1": "#1d4e7a",
-      "fondo2": "#08182b",
-      "primario": "#2e6fb0",
-      "secundario": "#4aa3b8",
-      "acento": "#bfe9ff",
-      "papel": "#f4faff",
-      "texto": "#eef8ff"
-    },
+    "tema": "polar",
     "calendario": {
       "totalDias": 24,
       "fechaInicio": "2026-12-01",
@@ -54,18 +45,6 @@
         "cualquier": "En {negocio} siempre hay un buen café para consentirte. ¡Qué alegría verte!"
       }
     },
-    "redes": {
-      "whatsapp": "51999888777",
-      "instagram": "https://example.com/cafestacion",
-      "facebook": "",
-      "tiktok": "",
-      "web": "https://example.com/cafe"
-    },
-    "contacto": {
-      "telefono": "000 111 222",
-      "horario": "Lun a Dom, 7 a. m. – 6 p. m.",
-      "mapa": ""
-    },
     "nieve": {
       "activa": true,
       "cantidad": 80,
@@ -74,21 +53,17 @@
       "viento": 0.5,
       "color": "#e8f4ff"
     },
-    "canje": {
-      "metodo": "pin",
-      "vence": "2026-12-31"
-    },
     "dias": {
       "1": { "tipo": "cupon", "titulo": "Café de olla", "beneficio": "2x1", "discount": { "type": "nxm", "buy": 2, "pay": 1 }, "condiciones": "Solo para llevar." },
       "2": { "tipo": "mensaje", "titulo": "Tip de barista", "icono": "☕", "texto": "Remoja el molino 30 segundos antes de servir." },
       "3": { "tipo": "cupon", "titulo": "Brownie de la casa", "beneficio": "20% OFF", "discount": { "type": "percent", "value": 20 }, "condiciones": "No acumulable con otras promociones." },
       "4": { "tipo": "mensaje", "titulo": "¡Felices fiestas!", "icono": "🎄", "texto": "Gracias por dejarnos ser parte de tu año." },
       "5": { "tipo": "cupon", "titulo": "Baguette gratis", "beneficio": "GRATIS", "discount": { "type": "free" }, "condiciones": "Complementa cualquier café caliente." },
-      "6": { "tipo": "video", "titulo": "Nuestra tostión", "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ", "texto": "Reemplázalo por el video de tu negocio." },
+      "6": { "tipo": "enlace", "titulo": "Nuestra tostión", "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ", "texto": "Reemplázalo por el video de tu negocio." },
       "7": { "tipo": "mensaje", "titulo": "Tueste de la semana", "icono": "🫘", "texto": "Pregunta por el tueste claro de Etiopía." },
       "8": { "tipo": "cupon", "titulo": "Segundo café a mitad de precio", "beneficio": "50% OFF", "discount": { "type": "percent", "value": 50 }, "condiciones": "Válido con la compra de otro café caliente." },
       "9": { "tipo": "enlace", "titulo": "Pide por WhatsApp", "texto": "Diciembre se llena rápido.", "url": "https://wa.me/", "boton": "Escribir por WhatsApp" },
-      "10": { "tipo": "imagen", "url": "https://picsum.photos/seed/cafe/600/400", "texto": "Foto de ejemplo: coloca tus trabajos o productos." },
+      "10": { "tipo": "enlace", "url": "https://picsum.photos/seed/cafe/600/400", "texto": "Foto de ejemplo: coloca tus trabajos o productos." },
       "11": { "tipo": "cupon", "titulo": "Galleta de jengibre", "beneficio": "GRATIS", "discount": { "type": "free" }, "condiciones": "Por compra de cualquier bebida caliente." },
       "12": { "tipo": "mensaje", "titulo": "Mitad de camino", "icono": "📅", "texto": "¡Llevas 12 días de sorpresas. ¡Seguimos!" }
     }

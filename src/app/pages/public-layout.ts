@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterOutlet } from '@angular/router';
 import { CampaignStore } from '../core/state/campaign.store';
 import { todayInLima } from '../domain/dates';
+import { TEMAS } from '../domain/campaign.constants';
 import { applyCampaignTheme } from '../features/public/shared/campaign-theme';
 import { CampaignHeaderComponent } from '../features/public/shell/campaign-header';
 import { HouseFooterComponent } from '../features/public/shell/house-footer';
@@ -63,7 +64,7 @@ export class PublicLayoutComponent {
     effect(() => {
       const config = this.campaignStore.config();
       if (!config) return;
-      applyCampaignTheme(config, this.campaignStore.tituloDocumento());
+      applyCampaignTheme(TEMAS[config.tema ?? 'clasico'], config.diseno, this.campaignStore.tituloDocumento());
     });
 
     // The page can stay open past midnight; re-resolve "today" every minute.

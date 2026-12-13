@@ -21,8 +21,6 @@ export const PRESENTACIONES: Record<string, { nombre: string; totalDias: number;
 export const TIPOS: Record<DayType, { icono: string; campos: string[] }> = {
   mensaje: { icono: '💌', campos: ['titulo', 'icono', 'texto'] },
   cupon: { icono: '🎟️', campos: ['titulo', 'beneficio', 'condiciones', 'vence'] },
-  video: { icono: '🎬', campos: ['titulo', 'url', 'texto'] },
-  imagen: { icono: '🖼️', campos: ['url', 'texto'] },
   enlace: { icono: '🔗', campos: ['titulo', 'texto', 'url', 'boton'] },
 };
 

@@ -33,6 +33,19 @@ describe('CampaignStore', () => {
     expect(store.colores()?.fondo1).toBe('#14392a');
   });
 
+  it('resolves the configured tema palette (polar) and falls back to clasico without tema', async () => {
+    const polar = setup(new MockCampaignApi({ tema: 'polar' }));
+    await polar.load('aviento');
+    expect(polar.colores()?.acento).toBe('#bfe9ff');
+    expect(polar.colores()?.fondo1).toBe('#1d4e7a');
+
+    TestBed.resetTestingModule();
+    const sinTema = setup(new MockCampaignApi({ tema: undefined }));
+    await sinTema.load('aviento');
+    expect(sinTema.colores()?.acento).toBe('#f2c14e');
+    expect(sinTema.colores()?.fondo1).toBe('#14392a');
+  });
+
   it('keeps the cleaned calendar config: unlockMode without a simulated date', async () => {
     const store = setup();
     await store.load('aviento');
@@ -43,14 +56,11 @@ describe('CampaignStore', () => {
     expect(calendario).not.toHaveProperty('modo');
   });
 
-  it('keeps the redemption config without local secrets', async () => {
+  it('no longer carries a redemption (canje) block in the config', async () => {
     const store = setup();
     await store.load('aviento');
 
-    const canje = store.config()?.canje;
-    expect(canje).toEqual({ metodo: 'ambos', vence: '2026-12-31' });
-    expect(canje).not.toHaveProperty('pin');
-    expect(canje).not.toHaveProperty('secreto');
+    expect(store.config()).not.toHaveProperty('canje');
   });
 
   it('greets with the Christmas message on December 24th', async () => {

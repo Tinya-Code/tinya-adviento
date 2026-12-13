@@ -68,7 +68,8 @@ export class LandingPageComponent {
 
   constructor() {
     applyCampaignTheme(
-      LANDING_CONFIG,
+      LANDING_CONFIG.colores,
+      LANDING_CONFIG.diseno,
       `${LANDING_CONFIG.pagina.titulo} · ${LANDING_CONFIG.negocio.nombre}`,
     );
   }

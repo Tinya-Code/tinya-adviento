@@ -15,7 +15,7 @@ import {
   CouponExpiredError,
   InvalidCouponError,
 } from '../../domain/contracts';
-import { contentOf } from '../../domain/campaign-rules';
+import { campaignEndISO, contentOf } from '../../domain/campaign-rules';
 import { benefitLabel } from '../../domain/benefit';
 import { dayDate, parseIsoDate, todayInLima } from '../../domain/dates';
 import { AVIENTO_CONFIG } from './mock-campaigns';
@@ -75,7 +75,7 @@ export class MockCouponApi implements CouponApi {
     const prefix = sanitizePrefix(this.config.negocio.prefijo);
     const code = `${prefix}-${String(day).padStart(2, '0')}-${this.clientId}-${randomChars(5)}`;
 
-    const validUntil = contenido.vence ?? this.config.canje.vence;
+    const validUntil = contenido.vence ?? campaignEndISO(this.config.calendario);
     const cupón: Coupon = {
       code,
       campaignId,
