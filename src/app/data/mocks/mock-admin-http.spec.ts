@@ -582,34 +582,6 @@ describe('Mock admin HTTP layer', () => {
     expect(again.updated).toBe(0);
   });
 
-  // ── S7 · upload flow ───────────────────────────────────────────────────
-
-  it('signs an upload and accepts the FormData POST back at upload_url', async () => {
-    const signature = await firstValueFrom(
-      http.post<any>(`${API}/admin/upload-signature`, { resource: 'campaigns' }, asAdmin),
-    );
-    for (const key of ['api_key', 'timestamp', 'signature', 'folder', 'allowed_formats', 'upload_url']) {
-      expect(signature).toHaveProperty(key);
-    }
-    expect(String(signature.upload_url).startsWith(API)).toBe(true);
-
-    const uploaded = await firstValueFrom(
-      http.post<any>(signature.upload_url, new FormData()),
-    );
-    expect(typeof uploaded.secure_url).toBe('string');
-    expect(uploaded.secure_url.length).toBeGreaterThan(0);
-  });
-
-  it('blocks unsigned upload-signature calls without a session (plain 401)', async () => {
-    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    const err = await expectApiError(
-      http.post(`${API}/admin/upload-signature`, { resource: 'campaigns' }),
-    );
-    expect(err.status).toBe(401);
-    expect(err.code).toBeFalsy();
-    expect(navigate).not.toHaveBeenCalled();
-  });
-
   // ── S9 · the pipeline itself ───────────────────────────────────────────
 
   it('never reaches the transport for apiUrl requests (mock short-circuits)', async () => {

@@ -9,7 +9,7 @@ import { API_URL } from '@tinya-code/gas-admin-ui';
 import { Observable, of, throwError } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { MockAdminStore, MOCK_UPLOAD_PATH } from './mock-admin.store';
+import { MockAdminStore } from './mock-admin.store';
 import type { MockRole } from './mock-auth.seed';
 
 // ── Messages (Spanish, same voice as the engine's transport messages) ──────
@@ -355,22 +355,6 @@ const ROUTES: Route[] = [
         ? { kind: 'response', status: 204 }
         : envelope(404, MSG_NOT_FOUND, ctx.path, 'NOT_FOUND'),
   },
-
-  // Upload (endpoint 34 + the FormData POST back to `upload_url`)
-  {
-    method: 'POST',
-    pattern: ['admin', 'upload-signature'],
-    handle: (ctx) => ({
-      kind: 'response',
-      status: 201,
-      body: ctx.store.signUpload(text(ctx.body, 'resource')),
-    }),
-  },
-  {
-    method: 'POST',
-    pattern: [MOCK_UPLOAD_PATH.slice(1)],
-    handle: (ctx) => ({ kind: 'response', status: 200, body: ctx.store.completeUpload() }),
-  },
 ];
 
 // ── Matching, gating, transport ────────────────────────────────────────────
@@ -415,7 +399,7 @@ function gate(
   path: string,
 ): MockResult | null {
   const root = segments[0];
-  if (root === 'auth' || root === MOCK_UPLOAD_PATH.slice(1)) return null;
+  if (root === 'auth') return null;
   const roles: MockRole[] | null =
     root === 'super' ? ['superadmin'] : root === 'admin' ? ['admin', 'superadmin'] : null;
   if (!roles) return null;

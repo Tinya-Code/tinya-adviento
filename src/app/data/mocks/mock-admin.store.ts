@@ -70,17 +70,6 @@ export type StoreErr<E extends string> = { ok: false; error: E };
 /** Identity fields the engine never owns: PUT bodies cannot change them. */
 const IDENTITY_KEYS = ['id', 'slug', 'status', 'tenantId', 'createdAt'];
 
-const PLACEHOLDER_UPLOAD_URL =
-  'data:image/svg+xml,' +
-  encodeURIComponent(
-    "<svg xmlns='http://www.w3.org/2000/svg' width='240' height='160'>" +
-      "<rect width='240' height='160' fill='#e2e8f0'/>" +
-      "<rect x='70' y='55' width='100' height='70' rx='6' fill='#94a3b8'/>" +
-      "<rect x='70' y='45' width='100' height='24' rx='4' fill='#64748b'/>" +
-      "<rect x='114' y='45' width='12' height='80' fill='#cbd5e1'/>" +
-      '</svg>',
-  );
-
 function clone<T>(value: T): T {
   return structuredClone(value);
 }
@@ -383,26 +372,6 @@ export class MockAdminStore {
     return true;
   }
 
-  // ── Upload (endpoint 34 + the FormData POST back) ───────────────────────
-
-  /** S3: `upload_url` points under `apiUrl` so the interceptor also catches it. */
-  signUpload(resource: string): Record<string, unknown> {
-    const folder = resource || 'campaigns';
-    return {
-      api_key: MOCK_API_KEY,
-      timestamp: Math.floor(Date.now() / 1000),
-      signature: `mock-signature-${folder}`,
-      folder,
-      allowed_formats: ['image/png', 'image/jpeg', 'image/webp'],
-      upload_url: `${MOCK_API_BASE}${MOCK_UPLOAD_PATH}`,
-    };
-  }
-
-  /** Placeholder `secure_url` for the mocked FormData POST. */
-  completeUpload(): { secure_url: string } {
-    return { secure_url: PLACEHOLDER_UPLOAD_URL };
-  }
-
   // ── Sessions (endpoints 1, 3, 4) ────────────────────────────────────────
 
   login(email: string, password: string): { token: string; user: MockSessionUser } | null {
@@ -452,15 +421,6 @@ function parseMockToken(token: string): MockUserRecord | null {
   const record = MOCK_AUTH_USERS.find((user) => user.id === id && user.role === role);
   return record ?? null;
 }
-
-/** Base URL of the mock upload endpoint intercepted by the HTTP layer. */
-export const MOCK_UPLOAD_PATH = '/mock-upload';
-
-/** Opaque API key echoed by the mocked upload signature. */
-const MOCK_API_KEY = 'mock-upload-key';
-
-/** Placeholder image returned by the mocked upload POST. */
-export const MOCK_UPLOAD_PLACEHOLDER = PLACEHOLDER_UPLOAD_URL;
 
 /** apiUrl without trailing slash, shared with the interceptor. */
 export const MOCK_API_BASE = environment.apiUrl.replace(/\/+$/, '');
