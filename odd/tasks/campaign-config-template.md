@@ -201,9 +201,9 @@ survive, arrays replaced wholesale) while keeping the existing
 
 | ID | Specs | Route | Status | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | S1, S2, S3, S5, S6(API), S7(API), S9, S10, S11, S14(API) | delegated (`gentle-ai-worker`, parallel unit — `adviento-api` repo) | pending | — |
-| T2 | S1(schema), S2(schema), S3(schema), S4, S5(schema), S6(front), S7(front), S8, S9(schema), S10(schema), S12, S13, S14(mock) | delegated (`gentle-ai-worker`, parallel unit — `tinya-adviento` repo) | pending | — |
-| T3 | all | inline seam check: both suites + both builds, parent spot check, work-unit commits | pending | — |
+| T1 | S1, S2, S3, S5, S6(API), S7(API), S9, S10, S11, S14(API) | delegated (`gentle-ai-worker`, parallel unit — `adviento-api` repo) | done | `adviento-api@2f64367` (10 files, +1261) |
+| T2 | S1(schema), S2(schema), S3(schema), S4, S5(schema), S6(front), S7(front), S8, S9(schema), S10(schema), S12, S13, S14(mock) | delegated (`gentle-ai-worker`, parallel unit — `tinya-adviento` repo) | done | `tinya-adviento@0cda6f6` (37 files, +569/−621) |
+| T3 | all | inline seam check: both suites + both builds, parent spot check, work-unit commits | done | `tinya-adviento@f56cbbe` isolates the pre-existing mock-upload WIP the feature files depend on |
 
 Route declaration: both units are independent pieces of behaviour with disjoint edit
 surfaces (separate repositories) and each exceeds ~100 changed lines, so the Writer
@@ -265,3 +265,48 @@ config contract.
   would delete `negocio.prefijo` and the whole fixed `diseno`.
 - API `DiscountSpec.type` is aligned to the product's discount types
   (`percent | fixed | nxm | free`): the template writes `percent`, not `percentage`.
+
+### L3 — verification, corrections and commits (2026-12-12)
+
+**User decision:** the feature's files carried pre-existing uncommitted work (the mock
+upload endpoint removal), so the user chose *"Dos commits separados"*: isolate that WIP
+first, then the feature commit.
+
+**Commits**
+
+- `tinya-adviento@f56cbbe` — `refactor(mocks): remove the mock upload endpoint`
+  (3 files, +2/−86). The upload symbols live only in those three files, so the commit is
+  self-consistent; verified with `git grep` at the new HEAD.
+- `tinya-adviento@0cda6f6` — `feat(campaign): slim admin form, seeded 12-day template,
+  drop redes/contacto/canje/colores and video/imagen day types` (37 files, +569/−621).
+  `mock-campaign.seed.ts`'s pre-existing `diseno.tipo: 'mosaico'` WIP line stays
+  uncommitted; the commit carries `clasico`. The committed bytes were run green
+  separately: 43 files / 275 tests.
+- `adviento-api@2f64367` — `feat(campaign): 12-day default template, deep-merge updates,
+  derived coupon deadline` (10 files, +1261, all previously untracked; the repo's history
+  already lands per feature).
+
+**Verification (seam check, both green)**
+
+- `adviento-api`: 16 files / **50 tests** (baseline 39) + `nest build` exit 0 + `oxlint` clean.
+- `tinya-adviento`: 43 files / **275 tests** (baseline 272) + `ng build` green (only the
+  pre-existing budget/jsqr warnings).
+- Native review assess (RDD on): `tinya-adviento` `f4d48e7..HEAD` → `medium` /
+  `under_budget`; `adviento-api` `4d72ee8..HEAD` → `medium` / `under_budget`. No review
+  due; both ranges stay pending in their slice until a later commit reaches the budget.
+
+**Parent corrections over the writer output**
+
+- `landing-page.ts` updated to the new 3-arg `applyCampaignTheme(theme, diseno, title)`.
+- The five `video`/`imagen` card files were left empty by the writers; they are now
+  really deleted (plus `video.spec.ts`).
+- `video`/`imagen` days converted to `enlace` in `json/campaigns/aviento.json`,
+  `json/campaigns/estacion-cafe.json` and `json/admin/days.json`.
+- Two new tests fixed: a double `TestBed.setup` in `campaign.store.spec.ts` (now
+  `TestBed.resetTestingModule()`), and the day-10 test rewritten against the real seed
+  day 8 because `MockCampaignApi` deep-merges overrides.
+
+**Assumption still flagged:** fixed groups (`diseno`, `intro`, `nieve`, `pagina`) use the
+canonical spec values, not the café-specific ones pasted in the request (the pasted copy
+says "24 días" and mentions coffee). Switching to those is one object in
+`default-campaign.factory.ts`.
