@@ -122,6 +122,12 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     expect(dashboardSchema.widgets?.map((w) => w.key)).toEqual(['scanRedeem']);
   });
 
+  it('drops the plan field from the business resource (S7)', () => {
+    // Owner: "en este caso los palnes no es necesario".
+    expect(tenantsSchema.fields.map((f) => f.key)).not.toContain('plan');
+    expect(tenantsSchema.listColumns.map((c) => c.key)).not.toContain('plan');
+  });
+
   it('defines the design, theme and business sections on campaignSchema without exposing pin, secret, or fechaSimulada', () => {
     const sectionIds = campaignSchema.layout?.sections?.map((s) => s.id);
     expect(sectionIds).toEqual(['design', 'theme', 'business']);

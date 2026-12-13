@@ -2,21 +2,18 @@
   {
     "id": "tenant-estilo-norte",
     "name": "Estilo Norte",
-    "plan": "pro",
     "status": "active",
     "createdAt": "2026-11-15T10:00:00.000Z"
   },
   {
     "id": "tenant-barrio",
     "name": "Barrio Café",
-    "plan": "free",
     "status": "active",
     "createdAt": "2026-11-20T10:00:00.000Z"
   },
   {
     "id": "tenant-root",
     "name": "Tinya Root",
-    "plan": "enterprise",
     "status": "active",
     "createdAt": "2026-11-01T10:00:00.000Z"
   }

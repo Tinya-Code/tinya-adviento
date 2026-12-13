@@ -37,7 +37,6 @@ export const tenantsSchema: ResourceSchema = {
   ],
   listColumns: [
     { key: 'name', label: 'Nombre del negocio' },
-    { key: 'plan', label: 'Plan', format: 'badge' },
     { key: 'status', label: 'Estado', format: 'badge' },
     { key: 'createdAt', label: 'Creado', format: 'date' },
   ],
@@ -57,19 +56,6 @@ export const tenantsSchema: ResourceSchema = {
       required: true,
       validators: { minLength: 2, maxLength: 120 },
       width: 6,
-    },
-    {
-      key: 'plan',
-      type: 'select',
-      label: 'Plan',
-      required: true,
-      default: 'pro',
-      width: 6,
-      options: [
-        { value: 'free', label: 'Gratis' },
-        { value: 'pro', label: 'Pro' },
-        { value: 'enterprise', label: 'Empresa' },
-      ],
     },
     {
       key: 'status',

@@ -43,7 +43,6 @@ export interface MockRedemption {
 export interface MockTenant {
   id: string;
   name: string;
-  plan: string;
   status: string;
   createdAt: string;
 }
@@ -295,7 +294,6 @@ export class MockAdminStore {
     const row: MockTenant = {
       id,
       name,
-      plan: typeof payload['plan'] === 'string' ? (payload['plan'] as string) : 'free',
       status: typeof payload['status'] === 'string' ? (payload['status'] as string) : 'active',
       createdAt: new Date().toISOString(),
     };

@@ -327,7 +327,7 @@ describe('Mock admin HTTP layer', () => {
     const created = await firstValueFrom(
       http.post<any>(
         `${API}/super/tenants`,
-        { name: 'Tenant Nuevo', plan: 'free', status: 'active' },
+        { name: 'Tenant Nuevo', status: 'active' },
         { ...asSuper, observe: 'response' },
       ),
     );
