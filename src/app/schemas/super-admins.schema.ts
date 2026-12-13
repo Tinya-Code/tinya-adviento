@@ -55,12 +55,23 @@ export const superAdminsSchema: ResourceSchema = {
     {
       // `password` is not part of the library's FieldSchema union; the renderer
       // is registered by `password-field.ts` via the custom-render contract.
+      // Two fields share the key with complementary `hiddenOn` so exactly one
+      // is live per mode (create: required; update: optional rotation).
       key: 'password',
       type: 'password',
       label: 'Contraseña',
       help: 'Contraseña con la que el administrador iniciará sesión. Solo se envía al crear la cuenta.',
       required: true,
       hiddenOn: 'update',
+      width: 6,
+    } as unknown as FieldSchema,
+    {
+      key: 'password',
+      type: 'password',
+      label: 'Nueva contraseña',
+      help: 'Dejarla vacía mantiene la contraseña actual.',
+      required: false,
+      hiddenOn: 'create',
       width: 6,
     } as unknown as FieldSchema,
     {

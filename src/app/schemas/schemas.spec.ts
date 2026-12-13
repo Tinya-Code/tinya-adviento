@@ -128,6 +128,22 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     expect(tenantsSchema.listColumns.map((c) => c.key)).not.toContain('plan');
   });
 
+  it('offers a create-only and an update-only password field (S3)', () => {
+    const passwords = superAdminsSchema.fields.filter(
+      (f) => f.key === 'password',
+    );
+    expect(passwords).toHaveLength(2);
+
+    const createOnly = passwords.find((f) => f.hiddenOn === 'update');
+    const updateOnly = passwords.find((f) => f.hiddenOn === 'create');
+
+    // Create: required (the form never lets the auto-generated password go
+    // unseen); update: optional, blank keeps the current password.
+    expect(createOnly).toMatchObject({ type: 'password', required: true });
+    expect(updateOnly).toMatchObject({ type: 'password', required: false });
+    expect(updateOnly?.label).toBe('Nueva contraseña');
+  });
+
   it('defines the design, theme and business sections on campaignSchema without exposing pin, secret, or fechaSimulada', () => {
     const sectionIds = campaignSchema.layout?.sections?.map((s) => s.id);
     expect(sectionIds).toEqual(['design', 'theme', 'business']);
