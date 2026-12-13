@@ -51,7 +51,14 @@ import { AuthOrchestratorService } from './auth-orchestrator.service';
  * — so every auth call the unified orchestrator issues is answered in-app.
  */
 describe('AuthOrchestratorService (single auth implementation)', () => {
+  let originalFirebaseApiKey: string;
+  let originalUseMocks: boolean;
+
   beforeEach(() => {
+    originalFirebaseApiKey = environment.firebase.apiKey;
+    originalUseMocks = environment.useMocks;
+    environment.firebase.apiKey = '';
+    environment.useMocks = true;
     sessionStorage.clear();
     vi.clearAllMocks();
     TestBed.configureTestingModule({
@@ -71,6 +78,8 @@ describe('AuthOrchestratorService (single auth implementation)', () => {
   });
 
   afterEach(() => {
+    environment.firebase.apiKey = originalFirebaseApiKey;
+    environment.useMocks = originalUseMocks;
     // No request may escape to a real backend: the mock layer answers them all.
     TestBed.inject(HttpTestingController).verify();
   });
