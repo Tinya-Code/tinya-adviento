@@ -115,12 +115,11 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     expect(couponsSchema.fields.find((f) => f.key === 'usedAt')?.label).toBe(
       'Fecha de canje',
     );
+  });
 
-    // Dashboard KPI labels (removed entirely by T2/S6 later).
-    const widget = (key: string) =>
-      dashboardSchema.widgets?.find((w) => w.key === key);
-    expect(widget('totalRedemptions')?.label).toBe('Canjes totales');
-    expect(widget('redemptionRate')?.label).toBe('Tasa de canje');
+  it('keeps only the QR-scan wallet widget on the dashboard (S6)', () => {
+    // Owner: the admin does not need KPIs, only the QR-scan wallet.
+    expect(dashboardSchema.widgets?.map((w) => w.key)).toEqual(['scanRedeem']);
   });
 
   it('defines the design, theme and business sections on campaignSchema without exposing pin, secret, or fechaSimulada', () => {

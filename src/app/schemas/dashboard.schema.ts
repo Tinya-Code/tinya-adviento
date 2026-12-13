@@ -2,7 +2,8 @@ import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
 
 /**
  * Admin overview dashboard (PLAN-FASES §7.4).
- * Read-only KPIs for campaign opens and coupon redemptions.
+ * QR-scan wallet only: the owner removed the KPI widgets (S6) — the admin
+ * scans and redeems coupons, nothing else.
  */
 export const dashboardSchema: ResourceSchema = {
   id: 'dashboard',
@@ -20,38 +21,6 @@ export const dashboardSchema: ResourceSchema = {
   listColumns: [],
   fields: [],
   widgets: [
-    {
-      type: 'metric-card',
-      key: 'totalOpens',
-      label: 'Días abiertos',
-      hint: 'Total calendar days opened',
-      width: 3,
-      mobileWidth: 6,
-    },
-    {
-      type: 'metric-card',
-      key: 'totalRedemptions',
-      label: 'Canjes totales',
-      hint: 'Coupons redeemed all time',
-      width: 3,
-      mobileWidth: 6,
-    },
-    {
-      type: 'metric-card',
-      key: 'redeemedToday',
-      label: 'Redimidos hoy',
-      hint: 'Coupons validated today',
-      width: 3,
-      mobileWidth: 6,
-    },
-    {
-      type: 'metric-card',
-      key: 'redemptionRate',
-      label: 'Tasa de canje',
-      hint: 'Redeemed / issued (%)',
-      width: 3,
-      mobileWidth: 6,
-    },
     {
       type: 'qr-scan',
       key: 'scanRedeem',
