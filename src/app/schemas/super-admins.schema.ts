@@ -1,4 +1,6 @@
-import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
+import type { FieldSchema, ResourceSchema } from '@tinya-code/gas-admin-ui';
+// Registers the custom `password` field renderer (module scope, see the file).
+import './password-field';
 
 /**
  * Admin & superadmin accounts collection (PLAN-FASES §7.4 / PLANIFICACION §3).
@@ -50,6 +52,17 @@ export const superAdminsSchema: ResourceSchema = {
       readonlyOn: 'update',
       width: 6,
     },
+    {
+      // `password` is not part of the library's FieldSchema union; the renderer
+      // is registered by `password-field.ts` via the custom-render contract.
+      key: 'password',
+      type: 'password',
+      label: 'Contraseña',
+      help: 'Contraseña con la que el administrador iniciará sesión. Solo se envía al crear la cuenta.',
+      required: true,
+      hiddenOn: 'update',
+      width: 6,
+    } as unknown as FieldSchema,
     {
       key: 'role',
       type: 'select',

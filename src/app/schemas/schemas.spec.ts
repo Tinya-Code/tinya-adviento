@@ -2,6 +2,7 @@ import { of } from 'rxjs';
 import {
   actionTypes,
   getAction,
+  isRenderSupported,
   setSchemaCatalog,
   validateComposition,
   type FieldSchema,
@@ -67,6 +68,17 @@ describe('Admin schemas (Fase 5 & 6)', () => {
   it('restricts tenants and super-admins schemas to superadmin role', () => {
     expect(tenantsSchema.access).toEqual({ roles: ['superadmin'] });
     expect(superAdminsSchema.access).toEqual({ roles: ['superadmin'] });
+  });
+
+  it('declares a create-only password field on super-admins backed by a registered renderer', () => {
+    const pwd = superAdminsSchema.fields.find((f) => f.key === 'password');
+    expect(pwd).toBeDefined();
+    expect(pwd).toMatchObject({
+      type: 'password',
+      required: true,
+      hiddenOn: 'update',
+    });
+    expect(isRenderSupported('field', 'password')).toBe(true);
   });
 
   it('defines the design, theme and business sections on campaignSchema without exposing pin, secret, or fechaSimulada', () => {
