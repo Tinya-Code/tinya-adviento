@@ -9,6 +9,10 @@ export interface MockUserRecord {
   name: string;
   role: MockRole;
   tenantId: string;
+  /** Optional: only client accounts carry it (`POST /auth/register`). */
+  phone?: string;
+  /** Optional: absent in older seeds, `true` for every live account. */
+  active?: boolean;
 }
 
 /**

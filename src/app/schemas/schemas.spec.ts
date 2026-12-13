@@ -17,6 +17,7 @@ import { couponsSchema } from './coupons.schema';
 import { redemptionsSchema } from './redemptions.schema';
 import { tenantsSchema } from './tenants.schema';
 import { superAdminsSchema } from './super-admins.schema';
+import { usersSchema } from './users.schema';
 import { registerAdminActions } from '../features/admin/admin-actions';
 
 function collectFieldKeys(fields: FieldSchema[]): string[] {
@@ -58,6 +59,7 @@ describe('Admin schemas (Fase 5 & 6)', () => {
       'days',
       'coupons',
       'redemptions',
+      'users',
       'tenants',
       'super-admins',
     ]);
@@ -71,15 +73,47 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     expect(superAdminsSchema.access).toEqual({ roles: ['superadmin'] });
   });
 
-  it('declares requiresTenant on exactly campaign, days, coupons, redemptions (S2)', () => {
+  it('declares requiresTenant on exactly campaign, days, coupons, redemptions and users (S2)', () => {
     const scoped = schemas
       .filter((s) => Boolean((s as { access?: { requiresTenant?: boolean } }).access?.requiresTenant))
       .map((s) => s.id)
       .sort();
-    expect(scoped).toEqual(['campaign', 'coupons', 'days', 'redemptions']);
+    expect(scoped).toEqual(['campaign', 'coupons', 'days', 'redemptions', 'users']);
     // The superadmin's own views never declare it.
     expect((tenantsSchema as { access?: { requiresTenant?: boolean } }).access?.requiresTenant).toBeUndefined();
     expect((superAdminsSchema as { access?: { requiresTenant?: boolean } }).access?.requiresTenant).toBeUndefined();
+  });
+
+  it('declares the users resource for client accounts (users-schema S1)', () => {
+    expect(usersSchema.label).toBe('Usuario');
+    expect(usersSchema.labelPlural).toBe('Usuarios');
+    expect(usersSchema.kind).toBe('collection');
+    // Owner: "esto solo es a nivel de admin no de super admins asi que la vista
+    // no estaria en super admin solo cuando entre al tenant si".
+    expect(usersSchema.access).toEqual({ requiresTenant: true });
+    expect(usersSchema.uiViews).toEqual({
+      list: { type: 'list' },
+      create: { type: 'form', path: 'new' },
+    });
+    // No edit/remove: clients have no update endpoint on the API.
+    expect(usersSchema.endpoint).toEqual({
+      list: '/admin/users',
+      create: '/auth/register',
+    });
+    expect(usersSchema.keyField).toBe('id');
+    expect(usersSchema.titleField).toBe('name');
+    expect(usersSchema.search).toEqual(['name', 'phone']);
+    expect(usersSchema.listColumns.map((c) => c.key)).toEqual(['name', 'phone', 'active']);
+    // RegisterDto: "Solo nombre y teléfono, sin email ni contraseña."
+    expect(usersSchema.fields.map((f) => f.key)).toEqual(['name', 'phone']);
+    expect(usersSchema.fields.find((f) => f.key === 'name')).toMatchObject({
+      type: 'text',
+      required: true,
+    });
+    expect(usersSchema.fields.find((f) => f.key === 'phone')).toMatchObject({
+      type: 'phone',
+      required: true,
+    });
   });
 
   it('declares a create-only password field on super-admins backed by a registered renderer', () => {

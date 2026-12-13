@@ -515,6 +515,76 @@ describe('Mock admin HTTP layer', () => {
     expect(customerBlocked.code).toBe('FORBIDDEN');
   });
 
+  // ── users-schema S3 · client accounts ─────────────────────────────────
+
+  it('lists client accounts only, shaped id/name/phone/role/active', async () => {
+    const body = await firstValueFrom(
+      get<{ items: any[]; total: number; hasMore: boolean }>('/admin/users', asAdmin),
+    );
+
+    expect(Array.isArray(body.items)).toBe(true);
+    expect(body.total).toBe(body.items.length);
+    expect(body.hasMore).toBe(false);
+    expect(body.items.length).toBeGreaterThan(0);
+
+    const row = body.items.find((u) => u.id === 'user-cliente-1');
+    expect(row).toMatchObject({ role: 'usuario', active: true });
+    expect(typeof row.name).toBe('string');
+    expect(typeof row.phone).toBe('string');
+
+    // Admins and superadmins have their own resource, never this one.
+    expect(body.items.some((u) => u.role === 'admin')).toBe(false);
+    expect(body.items.some((u) => u.role === 'superadmin')).toBe(false);
+  });
+
+  it('creates a client through POST /auth/register and shows it in the list', async () => {
+    const created = await firstValueFrom(
+      http.post<{ id: string; name: string; role: string }>(
+        `${API}/auth/register`,
+        { name: 'Alta Demo', phone: '+5491111222333' },
+        asAdmin,
+      ),
+    );
+
+    // Same body the real API returns (AuthService.register).
+    expect(created.role).toBe('usuario');
+    expect(created.name).toBe('Alta Demo');
+    expect(created.id).toBeTruthy();
+
+    const list = await firstValueFrom(get<{ items: any[] }>('/admin/users', asAdmin));
+    const row = list.items.find((u) => u.id === created.id);
+    expect(row).toMatchObject({
+      name: 'Alta Demo',
+      phone: '+5491111222333',
+      role: 'usuario',
+      active: true,
+    });
+  });
+
+  it('gates POST /auth/register to admin and superadmin (API @Roles parity)', async () => {
+    const anonymous = await expectApiError(
+      http.post(`${API}/auth/register`, { name: 'X', phone: '+5491111000000' }),
+    );
+    expect(anonymous.status).toBe(401);
+    expect(anonymous.code).toBeFalsy();
+
+    const customer = await expectApiError(
+      http.post(`${API}/auth/register`, { name: 'X', phone: '+5491111000000' }, {
+        headers: { Authorization: `Bearer ${CUSTOMER_TOKEN}` },
+      }),
+    );
+    expect(customer.status).toBe(403);
+    expect(customer.code).toBe('FORBIDDEN');
+
+    const superOk = await firstValueFrom(
+      http.post<{ role: string }>(`${API}/auth/register`, {
+        name: 'Alta Super',
+        phone: '+5491111000111',
+      }, asSuper),
+    );
+    expect(superOk.role).toBe('usuario');
+  });
+
   // ── S5 · bootstrap must not hijack anonymous visitors ──────────────────
 
   it('fails anonymous bootstrap calls as plain 401 without navigating to /login', async () => {

@@ -355,6 +355,22 @@ const ROUTES: Route[] = [
         ? { kind: 'response', status: 204 }
         : envelope(404, MSG_NOT_FOUND, ctx.path, 'NOT_FOUND'),
   },
+
+  // Client accounts (users-schema S3)
+  {
+    method: 'GET',
+    pattern: ['admin', 'users'],
+    handle: (ctx) => ({ kind: 'response', status: 200, body: page(ctx.store.listUsers()) }),
+  },
+  {
+    method: 'POST',
+    pattern: ['auth', 'register'],
+    handle: (ctx) => ({
+      kind: 'response',
+      status: 201,
+      body: ctx.store.registerUser(text(ctx.body, 'name'), text(ctx.body, 'phone')),
+    }),
+  },
 ];
 
 // ── Matching, gating, transport ────────────────────────────────────────────
@@ -399,9 +415,14 @@ function gate(
   path: string,
 ): MockResult | null {
   const root = segments[0];
-  if (root === 'auth') return null;
+  // `POST /auth/register` is the API's only guarded auth route
+  // (`@Roles('admin', 'superadmin')`); every other `auth/**` route is public.
   const roles: MockRole[] | null =
-    root === 'super' ? ['superadmin'] : root === 'admin' ? ['admin', 'superadmin'] : null;
+    root === 'super'
+      ? ['superadmin']
+      : root === 'admin' || (root === 'auth' && segments[1] === 'register')
+        ? ['admin', 'superadmin']
+        : null;
   if (!roles) return null;
   if (!token) return transportError(401, 'Unauthorized');
   const role = store.sessionRole(token);

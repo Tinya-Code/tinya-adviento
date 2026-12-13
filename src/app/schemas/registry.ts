@@ -6,11 +6,14 @@ import { daysSchema } from './days.schema';
 import { redemptionsSchema } from './redemptions.schema';
 import { superAdminsSchema } from './super-admins.schema';
 import { tenantsSchema } from './tenants.schema';
+import { usersSchema } from './users.schema';
 
 /**
  * Ordered admin catalog: drives the sidebar menu and `/admin/:resource` routes.
  * `tenants` and `super-admins` carry `access: { roles: ['superadmin'] }` so
- * regular admins never see them in the menu or access them.
+ * regular admins never see them in the menu or access them; `users` carries
+ * `access: { requiresTenant: true }` so the superadmin only sees it while a
+ * business is active (users-schema S1).
  */
 export const schemas: ResourceSchema[] = [
   dashboardSchema,
@@ -18,6 +21,7 @@ export const schemas: ResourceSchema[] = [
   daysSchema,
   couponsSchema,
   redemptionsSchema,
+  usersSchema,
   tenantsSchema,
   superAdminsSchema,
 ];

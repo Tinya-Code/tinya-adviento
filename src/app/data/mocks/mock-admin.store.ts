@@ -65,6 +65,23 @@ export interface MockSessionUser {
   tenantId: string;
 }
 
+/** `/admin/users` client row (users-schema S3). */
+export interface MockClientRow {
+  id: string;
+  name: string;
+  phone: string;
+  role: MockRole;
+  active: boolean;
+}
+
+/** Body of `POST /auth/register`: `AuthService.register()` returns no phone. */
+export interface MockRegisterResponse {
+  id: string;
+  email: string;
+  name: string;
+  role: MockRole;
+}
+
 export type StoreOk<T> = { ok: true; value: T };
 export type StoreErr<E extends string> = { ok: false; error: E };
 
@@ -131,6 +148,16 @@ export class MockAdminStore {
   private readonly redemptions: MockRedemption[] = clone(redemptionsSeed) as MockRedemption[];
   private readonly tenants: MockTenant[] = clone(tenantsSeed) as MockTenant[];
   private readonly superAdmins: MockAdminDirectoryRow[] = clone(superAdminsSeed) as MockAdminDirectoryRow[];
+  /** Client accounts behind `GET /admin/users` (users-schema S3). */
+  private readonly clients: MockClientRow[] = MOCK_AUTH_USERS.filter(
+    (user) => user.role === 'usuario',
+  ).map((user) => ({
+    id: user.id,
+    name: user.name,
+    phone: user.phone ?? '',
+    role: user.role,
+    active: user.active ?? true,
+  }));
 
   /** Tokens invalidated by `POST /auth/logout`. */
   private readonly revokedTokens = new Set<string>();
@@ -391,6 +418,28 @@ export class MockAdminStore {
     row.active = false;
     this.revokedUids.add(uid);
     return true;
+  }
+
+  // ── Client accounts (users-schema S3) ──────────────────────────────────
+
+  /** Clients only (`role: 'usuario'`), sorted by name like the real API. */
+  listUsers(): MockClientRow[] {
+    return clone(this.clients).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /**
+   * Mirrors `AuthService.register()`: the document stores name + phone with
+   * `role: 'usuario'`, and the caller gets the same `{ id, email, name, role }`
+   * body the real API returns — no phone in the response.
+   */
+  registerUser(name: string, phone: string): MockRegisterResponse {
+    let sequence = this.clients.length + 1;
+    while (this.clients.some((row) => row.id === `user-cliente-${sequence}`)) {
+      sequence += 1;
+    }
+    const id = `user-cliente-${sequence}`;
+    this.clients.push({ id, name, phone, role: 'usuario', active: true });
+    return { id, email: '', name, role: 'usuario' };
   }
 
   // ── Sessions (endpoints 1, 3, 4) ────────────────────────────────────────
