@@ -32,7 +32,7 @@ export const superAdminsSchema: ResourceSchema = {
   listColumns: [
     { key: 'email', label: 'Correo electrónico' },
     { key: 'role', label: 'Rol', format: 'badge' },
-    { key: 'tenantId', label: 'ID del arrendatario' },
+    { key: 'tenantId', label: 'ID del negocio' },
     { key: 'active', label: 'Activo', format: 'boolean' },
   ],
   fields: [
@@ -78,7 +78,7 @@ export const superAdminsSchema: ResourceSchema = {
     {
       key: 'tenantId',
       type: 'relation',
-      label: 'Arrendatario',
+      label: 'Negocio',
       required: true,
       source: { resource: 'tenants', labelField: 'name', valueField: 'id' },
       width: 4,

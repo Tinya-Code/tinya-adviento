@@ -109,7 +109,7 @@ export const daysSchema: ResourceSchema = {
     {
       key: 'url',
       type: 'url',
-      label: 'URL de medios o destino',
+      label: 'Enlace del día',
       placeholder: 'https://...',
       width: 8,
       visibleWhen: { field: 'tipo', operator: 'eq', value: 'enlace' },

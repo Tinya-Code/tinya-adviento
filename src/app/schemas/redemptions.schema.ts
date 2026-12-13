@@ -8,8 +8,8 @@ import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
  */
 export const redemptionsSchema: ResourceSchema = {
   id: 'redemptions',
-  label: 'Redención',
-  labelPlural: 'Redenciones',
+  label: 'Canje',
+  labelPlural: 'Canjes',
   kind: 'collection',
   uiViews: {
     list: { type: 'list' },
@@ -32,7 +32,7 @@ export const redemptionsSchema: ResourceSchema = {
   listColumns: [
     { key: 'couponId', label: 'Código de cupón' },
     { key: 'redeemedBy', label: 'Validado por' },
-    { key: 'at', label: 'Fecha de redención', format: 'date' },
+    { key: 'at', label: 'Fecha de canje', format: 'date' },
   ],
   detail: {
     enabled: true,
@@ -50,6 +50,6 @@ export const redemptionsSchema: ResourceSchema = {
     { key: 'id', type: 'readonly-text', label: 'ID', readonly: true, width: 6 },
     { key: 'couponId', type: 'readonly-text', label: 'Código de cupón', readonly: true, copyable: true, width: 6 },
     { key: 'redeemedBy', type: 'readonly-text', label: 'Validado por', readonly: true, width: 6 },
-    { key: 'at', type: 'date', label: 'Fecha de redención', readonly: true, width: 6 },
+    { key: 'at', type: 'date', label: 'Fecha de canje', readonly: true, width: 6 },
   ],
 };

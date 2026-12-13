@@ -62,6 +62,6 @@ export const couponsSchema: ResourceSchema = {
     { key: 'clientId', type: 'readonly-text', label: 'ID del cliente', readonly: true, width: 6 },
     { key: 'issuedAt', type: 'date', label: 'Fecha de emisión', readonly: true, width: 6 },
     { key: 'expiresAt', type: 'date', label: 'Fecha de expiración', readonly: true, width: 6 },
-    { key: 'usedAt', type: 'date', label: 'Fecha de redención', readonly: true, width: 6 },
+    { key: 'usedAt', type: 'date', label: 'Fecha de canje', readonly: true, width: 6 },
   ],
 };

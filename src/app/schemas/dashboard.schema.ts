@@ -31,7 +31,7 @@ export const dashboardSchema: ResourceSchema = {
     {
       type: 'metric-card',
       key: 'totalRedemptions',
-      label: 'Redenciones totales',
+      label: 'Canjes totales',
       hint: 'Coupons redeemed all time',
       width: 3,
       mobileWidth: 6,
@@ -47,7 +47,7 @@ export const dashboardSchema: ResourceSchema = {
     {
       type: 'metric-card',
       key: 'redemptionRate',
-      label: 'Tasa de redención',
+      label: 'Tasa de canje',
       hint: 'Redeemed / issued (%)',
       width: 3,
       mobileWidth: 6,

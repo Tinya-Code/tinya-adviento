@@ -5,8 +5,8 @@ import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
  */
 export const tenantsSchema: ResourceSchema = {
   id: 'tenants',
-  label: 'Arrendatario',
-  labelPlural: 'Arrendatarios',
+  label: 'Negocio',
+  labelPlural: 'Negocios',
   kind: 'collection',
   access: { roles: ['superadmin'] },
   uiViews: {
@@ -45,7 +45,7 @@ export const tenantsSchema: ResourceSchema = {
     {
       key: 'id',
       type: 'readonly-text',
-      label: 'ID del arrendatario',
+      label: 'ID del negocio',
       readonly: true,
       hiddenOn: 'create',
       width: 6,

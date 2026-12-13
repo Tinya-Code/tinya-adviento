@@ -11,6 +11,7 @@ import {
 } from '@tinya-code/gas-admin-ui';
 import { schemas } from './registry';
 import { campaignSchema } from './campaign.schema';
+import { dashboardSchema } from './dashboard.schema';
 import { daysSchema } from './days.schema';
 import { couponsSchema } from './coupons.schema';
 import { redemptionsSchema } from './redemptions.schema';
@@ -79,6 +80,47 @@ describe('Admin schemas (Fase 5 & 6)', () => {
       hiddenOn: 'update',
     });
     expect(isRenderSupported('field', 'password')).toBe(true);
+  });
+
+  it('uses product-language labels for businesses, links and canjes (S1)', () => {
+    // Businesses (was «Arrendatario»).
+    expect(tenantsSchema.label).toBe('Negocio');
+    expect(tenantsSchema.labelPlural).toBe('Negocios');
+    expect(tenantsSchema.fields.find((f) => f.key === 'id')?.label).toBe(
+      'ID del negocio',
+    );
+
+    // Super-admin relation + column (was «Arrendatario»).
+    expect(
+      superAdminsSchema.listColumns.find((c) => c.key === 'tenantId')?.label,
+    ).toBe('ID del negocio');
+    expect(superAdminsSchema.fields.find((f) => f.key === 'tenantId')?.label).toBe(
+      'Negocio',
+    );
+
+    // Day link field (was «URL de medios o destino»).
+    expect(daysSchema.fields.find((f) => f.key === 'url')?.label).toBe(
+      'Enlace del día',
+    );
+
+    // Redemption log (was «Redención»/«Redenciones»).
+    expect(redemptionsSchema.label).toBe('Canje');
+    expect(redemptionsSchema.labelPlural).toBe('Canjes');
+    expect(redemptionsSchema.listColumns.find((c) => c.key === 'at')?.label).toBe(
+      'Fecha de canje',
+    );
+    expect(redemptionsSchema.fields.find((f) => f.key === 'at')?.label).toBe(
+      'Fecha de canje',
+    );
+    expect(couponsSchema.fields.find((f) => f.key === 'usedAt')?.label).toBe(
+      'Fecha de canje',
+    );
+
+    // Dashboard KPI labels (removed entirely by T2/S6 later).
+    const widget = (key: string) =>
+      dashboardSchema.widgets?.find((w) => w.key === key);
+    expect(widget('totalRedemptions')?.label).toBe('Canjes totales');
+    expect(widget('redemptionRate')?.label).toBe('Tasa de canje');
   });
 
   it('defines the design, theme and business sections on campaignSchema without exposing pin, secret, or fechaSimulada', () => {
