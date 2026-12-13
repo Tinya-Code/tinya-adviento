@@ -310,3 +310,35 @@ first, then the feature commit.
 canonical spec values, not the café-specific ones pasted in the request (the pasted copy
 says "24 días" and mentions coffee). Switching to those is one object in
 `default-campaign.factory.ts`.
+
+### L4 — independent verification and native review outcome (2026-12-12)
+
+- Independent verifier (`gentle-ai-verify`) over `odd/tasks/campaign-config-template.md`:
+  **S1–S14 `pass`, 0 blockers.** Probes: API 50/50 tests + `nest build` 0; front 271/275
+  (the 4 reds in `orchestrators.spec.ts` are byte-identical at the base) + `ng build` 0.
+  Scratch `verify-COUZAH` removed. 3 advisories, none blocking:
+  1. 4 pre-existing red tests in `orchestrators.spec.ts`, unchanged across the range.
+  2. `mock-campaign.seed.ts` does not strip inbound fields (mock-only, no persistence).
+  3. `days.schema` filter field declares no `default`.
+- S13 re-checked against the published package: `node_modules/@tinya-code/gas-admin-ui/README.md`
+  §"Field types reference" L471–600 — `default` is a common property for all fields (L484),
+  `select` with 6 options renders as a dropdown (L510), `rich-select` accepts `cardWidth`
+  and `preview` HTML (L512/L563), `text`/`image`/`file` are supported types.
+- Native review (RDD on), `adviento-api` `4d72ee8..2f64367`, assess escalated with
+  `--escalate-item 1` → `high` / `review_due: high_risk`. Consent granted by the user.
+  Lineage `review-c8421d05e1c9b676`, lenses `review-risk`, `review-resilience`,
+  `review-reliability` — all 3 captured and admitted (`admission_decision: completed`).
+- The refuter returned `correction_required` ("candidate-caused severe findings require
+  one bounded correction"), but the follow-up collect `intended_untracked_selection_required`
+  is unsatisfiable: its own submission asks for `--intended-untracked-selection=<json>`,
+  which fails with "`--untracked-scope` must be exclude or select", while adding
+  `--untracked-scope=exclude`/`select` fails with "mutually exclusive with legacy untracked
+  selection flags" (same contradiction as gentle-ai #5482 / #6079); the only validating
+  combination (`--untracked-scope=exclude --expected-untracked-inventory=<hash>`)
+  reproducibly returns `stop | corrupted_or_unverifiable_authority`.
+- Per the contract that stop is terminal. The user chose **`D`**: RDD disabled at
+  clone-local scope for `adviento-api` (`off`, decided by `clone_local`). Delivery of this
+  range is therefore `disabled/unmanaged` under ordinary repository policy — no approval
+  is claimed, and the refuter's severe findings remain uncorrected.
+- Risk: API `item 1` (`sanitizeCampaignConfig` strips `redes`/`contacto`/`colores` from
+  persisted documents on every save). Front: `Risk: none`.
