@@ -9,14 +9,14 @@
       "prefijo": "CE"
     },
     "pagina": {
-      "titulo": "Café de Adviento",
-      "subtitulo": "24 días de café y sorpresas para ti",
-      "pie": "Promociones válidas en tienda hasta el 31 de diciembre."
+      "titulo": "Calendario de Adviento",
+      "subtitulo": "Cada día una sorpresa para ti",
+      "pie": "Promociones sujetas a las condiciones de cada cupón."
     },
     "tema": "polar",
     "calendario": {
-      "totalDias": 24,
-      "fechaInicio": "2026-12-01",
+      "totalDias": 12,
+      "fechaInicio": "2026-12-13",
       "unlockMode": "fecha"
     },
     "diseno": {

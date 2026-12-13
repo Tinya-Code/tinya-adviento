@@ -76,7 +76,7 @@ describe('CalendarBoardComponent', () => {
     const orden2 = diasEnOrden(f2);
 
     expect(orden1).toEqual(orden2);
-    expect(orden1).toHaveLength(24);
-    expect([...new Set(orden1)]).toHaveLength(24);
+    expect(orden1).toHaveLength(12);
+    expect([...new Set(orden1)]).toHaveLength(12);
   });
 });

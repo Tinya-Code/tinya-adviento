@@ -10,7 +10,7 @@ describe('MockCampaignApi (per-resource JSON)', () => {
     expect(campaign.status).toBe('live');
     expect(campaign.config.negocio.nombre).toBe('Peluquería Estilo Norte');
     expect(campaign.config.diseno.tipo).toBe('mosaico');
-    expect(campaign.config.calendario.totalDias).toBe(24);
+    expect(campaign.config.calendario.totalDias).toBe(12);
   });
 
   it('serves a second, distinct campaign by slug', async () => {

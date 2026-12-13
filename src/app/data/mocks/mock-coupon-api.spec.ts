@@ -42,7 +42,7 @@ describe('MockCouponApi.issue', () => {
     expect(a).toBe(b);
     expect(a.code).toMatch(/^EN-01-[A-Z0-9]{4}-[A-Z0-9]{5}$/);
     expect(a.status).toBe('issued');
-    expect(a.validFrom).toBe('2026-12-01');
+    expect(a.validFrom).toBe('2026-12-13');
   });
 
   it('usa el prefijo del negocio sanitizado y día con dos dígitos', async () => {
@@ -69,7 +69,7 @@ describe('MockCouponApi.issue', () => {
   it('guarda validFrom como YYYY-MM-DD del día del calendario', async () => {
     const api = new MockCouponApi();
     const cupón = await api.issue(CAMPAIGN_ID, 7);
-    expect(cupón.validFrom).toBe('2026-12-07');
+    expect(cupón.validFrom).toBe('2026-12-19');
   });
 
   it('toma validUntil del contenido del día, fallback al último día de la campaña', async () => {

@@ -75,7 +75,7 @@ describe('CampaignStore', () => {
   it('greets with the countdown message while the campaign is running', async () => {
     const store = setup();
     await store.load('aviento');
-    store.setToday(new Date(2026, 11, 8));
+    store.setToday(new Date(2026, 11, 20));
 
     expect(store.saludo()).toContain('sorpresa para ti hoy');
     expect(store.saludo()).toContain('días');

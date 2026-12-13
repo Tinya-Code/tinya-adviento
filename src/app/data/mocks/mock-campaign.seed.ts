@@ -26,7 +26,7 @@ export const CAMPAIGN_SEED: CampaignConfig = {
   negocio: { nombre: 'Peluquería Estilo Norte', logo: '✂️', prefijo: 'EN' },
   pagina: { titulo: 'Calendario de Adviento', subtitulo: 'Cada día una sorpresa para ti', pie: 'Promociones sujetas a las condiciones de cada cupón.' },
   tema: 'clasico',
-  calendario: { totalDias: 24, fechaInicio: '2026-12-01', unlockMode: 'todo' },
+  calendario: { totalDias: 12, fechaInicio: '2026-12-13', unlockMode: 'fecha' },
   diseno: {
     tipo: 'clasico',
     icono: '🎁',
@@ -55,7 +55,7 @@ export const CAMPAIGN_SEED: CampaignConfig = {
   },
   nieve: { activa: true, cantidad: 140, velocidad: 1, tamano: 2.5, viento: 0.3, color: '#ffffff' },
   dias: Object.fromEntries(
-    Array.from({ length: 31 }, (_, i) => [i + 1, { ...EJEMPLOS[i % EJEMPLOS.length] }]),
+    Array.from({ length: 12 }, (_, i) => [i + 1, { ...EJEMPLOS[i % EJEMPLOS.length] }]),
   ),
 };
 

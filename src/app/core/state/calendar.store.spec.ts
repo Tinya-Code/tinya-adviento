@@ -26,15 +26,15 @@ describe('CalendarStore', () => {
     const { campaign, calendar } = setup();
     await campaign.load('aviento');
 
-    expect(calendar.dias()).toHaveLength(24);
+    expect(calendar.dias()).toHaveLength(12);
     expect(calendar.dias()[0]).toBe(1);
-    expect(calendar.dias()[23]).toBe(24);
+    expect(calendar.dias()[11]).toBe(12);
   });
 
   it('locks future days with the shipped advent seed (follows the date)', async () => {
     const { campaign, calendar } = setup();
     await campaign.load('aviento');
-    campaign.setToday(new Date(2026, 11, 10));
+    campaign.setToday(new Date(2026, 11, 22));
 
     expect(calendar.estado(15)).toBe('bloqueada');
     expect(calendar.glifo(15)).toBe('🔒');
@@ -47,10 +47,10 @@ describe('CalendarStore', () => {
       new MockCampaignApi({ calendario: { unlockMode: 'todo' } }),
     );
     await campaign.load('aviento');
-    campaign.setToday(new Date(2026, 11, 3));
+    campaign.setToday(new Date(2026, 11, 15));
 
-    expect(calendar.disponibles()).toHaveLength(24);
-    expect(calendar.estado(24)).toBe('libre');
+    expect(calendar.disponibles()).toHaveLength(12);
+    expect(calendar.estado(12)).toBe('libre');
     // "todo" mode has no "today" cell: the whole calendar is open.
     expect(calendar.esHoy(3)).toBe(false);
   });
@@ -58,7 +58,7 @@ describe('CalendarStore', () => {
   it('locks days after the current date when the campaign follows the date', async () => {
     const { campaign, calendar } = setup(fechaApi());
     await campaign.load('aviento');
-    campaign.setToday(new Date(2026, 11, 3));
+    campaign.setToday(new Date(2026, 11, 15));
 
     expect(calendar.disponibles()).toEqual([1, 2, 3]);
     expect(calendar.estado(4)).toBe('bloqueada');
@@ -68,7 +68,7 @@ describe('CalendarStore', () => {
   it('marks the current day as today when it follows the date', async () => {
     const { campaign, calendar } = setup(fechaApi());
     await campaign.load('aviento');
-    campaign.setToday(new Date(2026, 11, 3));
+    campaign.setToday(new Date(2026, 11, 15));
 
     expect(calendar.esHoy(3)).toBe(true);
     expect(calendar.esHoy(2)).toBe(false);
@@ -77,7 +77,7 @@ describe('CalendarStore', () => {
   it('opens an available day through the campaign API', async () => {
     const { campaign, calendar } = setup();
     await campaign.load('aviento');
-    campaign.setToday(new Date(2026, 11, 8));
+    campaign.setToday(new Date(2026, 11, 20));
 
     await calendar.abrir(5);
 
@@ -89,16 +89,16 @@ describe('CalendarStore', () => {
   it('shows the campaign icon on free days and a lock on locked ones', async () => {
     const { campaign, calendar } = setup(fechaApi());
     await campaign.load('aviento');
-    campaign.setToday(new Date(2026, 11, 8));
+    campaign.setToday(new Date(2026, 11, 20));
 
     expect(calendar.glifo(5)).toBe('🎁');
-    expect(calendar.glifo(24)).toBe('🔒');
+    expect(calendar.glifo(12)).toBe('🔒');
   });
 
   it('refuses to open a locked day', async () => {
     const { campaign, calendar } = setup(fechaApi());
     await campaign.load('aviento');
-    campaign.setToday(new Date(2026, 11, 3));
+    campaign.setToday(new Date(2026, 11, 15));
 
     await calendar.abrir(20);
 
@@ -109,7 +109,7 @@ describe('CalendarStore', () => {
   it('keeps opening idempotent', async () => {
     const { campaign, calendar } = setup();
     await campaign.load('aviento');
-    campaign.setToday(new Date(2026, 11, 8));
+    campaign.setToday(new Date(2026, 11, 20));
 
     await calendar.abrir(5);
     await calendar.abrir(5);
@@ -120,7 +120,7 @@ describe('CalendarStore', () => {
   it('counts opened days among the available ones', async () => {
     const { campaign, calendar } = setup(fechaApi());
     await campaign.load('aviento');
-    campaign.setToday(new Date(2026, 11, 3));
+    campaign.setToday(new Date(2026, 11, 15));
 
     expect(calendar.contador()).toBe('Abriste 0 de 3 disponibles');
 
@@ -133,6 +133,6 @@ describe('CalendarStore', () => {
     await campaign.load('aviento');
     campaign.setToday(new Date(2026, 10, 20));
 
-    expect(calendar.contador()).toBe('Empieza el 1 de diciembre');
+    expect(calendar.contador()).toBe('Empieza el 13 de diciembre');
   });
 });

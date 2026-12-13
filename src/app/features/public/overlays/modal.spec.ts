@@ -53,11 +53,13 @@ describe('Modal', () => {
 
   it('renders the content on an available day', async () => {
     await setup();
+    // La campaña arranca el 13 de diciembre: movemos hoy dentro de la ventana.
+    TestBed.inject(CampaignStore).setToday(new Date(2026, 11, 15));
     const modal = TestBed.inject(ModalService);
     const fixture = TestBed.createComponent(ModalComponent);
     fixture.detectChanges();
 
-    // dia 1 = cupon Corte de cabello (todo mode → available)
+    // dia 1 = cupon Corte de cabello (disponible a partir del 13 de diciembre)
     modal.open({ kind: 'dia', dia: 1 });
     fixture.detectChanges();
 
