@@ -1,4 +1,4 @@
-import type { TenantScopedSchema } from './tenant-scoped';
+import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
 
 /**
  * Issued coupons read-only collection (PLAN-FASES §7.4).
@@ -6,12 +6,13 @@ import type { TenantScopedSchema } from './tenant-scoped';
  * No create/update/remove endpoints: coupons are issued exclusively by the
  * public open endpoint and redeemed via `/v/:code` or the backend API.
  */
-export const couponsSchema: TenantScopedSchema = {
+export const couponsSchema: ResourceSchema = {
   id: 'coupons',
   label: 'Cupón',
   labelPlural: 'Cupones',
   kind: 'collection',
-  access: { requiresTenant: true },
+  access: {},
+  scope: 'tenant',
   uiViews: {
     list: { type: 'list' },
     detail: { type: 'detail', path: ':key' },

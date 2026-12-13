@@ -1,22 +1,23 @@
-import type { TenantScopedSchema } from './tenant-scoped';
+import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
 
 /**
  * Client accounts (`role: 'usuario'`) created by an admin through
  * `POST /auth/register` — name + phone only, no email or password
  * (`RegisterDto`: "Solo nombre y teléfono, sin email ni contraseña.").
  *
- * Visibility rides the app-level `requiresTenant` flag (users-schema S1): a
+ * Visibility rides the `scope: 'tenant'` contract (multitenant-scope S5): a
  * normal admin always sees it, a superadmin only while a `Negocio` is active
  * — it is never one of the superadmin's own views (`tenants`, `super-admins`).
  *
  * Only `list` + `create`: the API exposes no update or delete for clients.
  */
-export const usersSchema: TenantScopedSchema = {
+export const usersSchema: ResourceSchema = {
   id: 'users',
   label: 'Usuario',
   labelPlural: 'Usuarios',
   kind: 'collection',
-  access: { requiresTenant: true },
+  access: {},
+  scope: 'tenant',
   uiViews: {
     list: { type: 'list' },
     create: { type: 'form', path: 'new' },

@@ -5,7 +5,6 @@ import { publicAuthGuard } from './core/guards/public-auth.guard';
 import { rolesGuard } from './core/guards/roles.guard';
 import { sessionAuthGuard } from './core/guards/session-auth.guard';
 import { tenantGuard } from './core/guards/tenant.guard';
-import { SuperadminTopbarComponent } from './features/super/superadmin-topbar';
 import { environment } from '../environments/environment';
 
 /**
@@ -77,12 +76,11 @@ export const routes: Routes = [
     loadChildren: () => shellRoutes,
   },
   // Superadmin shell (devs): manages tenants and admin accounts.
-  // The `Negocio` selector wraps the shell routes; without an active tenant
-  // the `requiresTenant` views stay hidden (S2).
+  // The `Negocio` selector lives above the sidebar (package chrome, S3);
+  // without an active scope the `scope: 'tenant'` views stay behind their gate.
   {
     path: 'super',
     canActivate: [sessionAuthGuard, rolesGuard(['superadmin'])],
-    component: SuperadminTopbarComponent,
     children: shellRoutes,
   },
   { path: '**', redirectTo: publicRoot },

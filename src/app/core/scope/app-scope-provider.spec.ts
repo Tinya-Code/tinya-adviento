@@ -1,0 +1,114 @@
+import { TestBed } from '@angular/core/testing';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+
+import { API_URL, ScopeOption, ScopePage } from '@tinya-code/gas-admin-ui';
+import { AppScopeProvider } from './app-scope-provider';
+
+describe('AppScopeProvider (S3)', () => {
+  let provider: AppScopeProvider;
+  let httpMock: HttpTestingController;
+
+  function setup() {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_URL, useValue: '/api' },
+      ],
+    });
+    provider = TestBed.inject(AppScopeProvider);
+    httpMock = TestBed.inject(HttpTestingController);
+  }
+
+  afterEach(() => {
+    sessionStorage.clear();
+  });
+
+  it('list() calls GET /super/tenants with search/limit/cursor and maps to ScopePage', async () => {
+    setup();
+    const promise = provider.list('café', { limit: 10, cursor: 't_2' });
+
+    const req = httpMock.expectOne((r: unknown) => {
+      const url = (r as { url: string }).url;
+      return url.startsWith('/api/super/tenants');
+    });
+    expect(req.request.params.get('search')).toBe('café');
+    expect(req.request.params.get('limit')).toBe('10');
+    expect(req.request.params.get('cursor')).toBe('t_2');
+    req.flush({
+      items: [{ id: 't_3', label: 'Café del Centro' }],
+      nextCursor: 't_3',
+      total: 2,
+    });
+
+    const page = await promise;
+    expect(page).toEqual({
+      items: [{ id: 't_3', label: 'Café del Centro' }],
+      nextCursor: 't_3',
+    } as ScopePage);
+  });
+
+  it('list() without params sends no search/limit/cursor', async () => {
+    setup();
+    const promise = provider.list('', { limit: 50 });
+
+    const req = httpMock.expectOne((r: unknown) => {
+      const url = (r as { url: string }).url;
+      return url.startsWith('/api/super/tenants');
+    });
+    expect(req.request.params.get('search')).toBeNull();
+    expect(req.request.params.get('limit')).toBe('50');
+    expect(req.request.params.get('cursor')).toBeNull();
+    req.flush({ items: [], total: 0 });
+
+    const page = await promise;
+    expect(page).toEqual({ items: [], nextCursor: undefined });
+  });
+
+  it('active() returns null when nothing selected', () => {
+    setup();
+    expect(provider.active()).toBeNull();
+  });
+
+  it('select() persists in sessionStorage and active() returns it', () => {
+    setup();
+    provider.select('t_1');
+    expect(sessionStorage.getItem('gas.admin.activeTenantId')).toBe('t_1');
+    expect(provider.active()?.id).toBe('t_1');
+  });
+
+  it('active() returns the cached option with label after list()', async () => {
+    setup();
+    const promise = provider.list('', { limit: 50 });
+
+    const req = httpMock.expectOne((r: unknown) => {
+      const url = (r as { url: string }).url;
+      return url.startsWith('/api/super/tenants');
+    });
+    req.flush({
+      items: [{ id: 't_1', label: 'Café Sol', monogram: 'CS' }],
+      total: 1,
+    });
+    await promise;
+
+    provider.select('t_1');
+    expect(provider.active()).toEqual({
+      id: 't_1',
+      label: 'Café Sol',
+      monogram: 'CS',
+    } as ScopeOption);
+  });
+
+  it('select(null) clears sessionStorage and active() returns null', () => {
+    setup();
+    sessionStorage.setItem('gas.admin.activeTenantId', 't_1');
+    provider.select(null);
+    expect(sessionStorage.getItem('gas.admin.activeTenantId')).toBeNull();
+    expect(provider.active()).toBeNull();
+  });
+});

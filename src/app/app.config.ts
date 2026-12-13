@@ -15,8 +15,7 @@ import { AppFirebaseAuthAdapter } from './core/auth/firebase-auth.adapter';
 import { CAMPAIGN_API, COUPON_API } from './core/tokens';
 import { initAppCheck } from './core/auth/app-check';
 import { registerAdminActions } from './features/admin/admin-actions';
-import { TenantAwareAuthService } from './core/auth/tenant-aware-auth';
-import { tenantScopeInterceptor } from './core/tenant/tenant-scope.interceptor';
+import { AppScopeProvider } from './core/scope/app-scope-provider';
 import { RestCampaignApi } from './data/apis/rest-campaign-api';
 import { RestCouponApi } from './data/apis/rest-coupon-api';
 import { mockAdminInterceptor } from './data/mocks/mock-admin-http.interceptor';
@@ -36,10 +35,6 @@ export const appConfig = {
     provideHttpClient(
       withInterceptors([
         apiErrorInterceptor,
-        // Tenant scoping for superadmin `requiresTenant` resources (S2).
-        // Registered after `apiErrorInterceptor` so error envelopes are still
-        // produced first. A no-op unless an active tenant is set.
-        tenantScopeInterceptor,
         // In-app backend for the admin engine (`driver: 'rest'`) while
         // `environment.useMocks` is on. Registered after apiErrorInterceptor
         // so error envelopes become ApiError exactly as with the real API;
@@ -49,12 +44,15 @@ export const appConfig = {
       ]),
     ),
     // driver: 'rest' → real verbs + Bearer header against the NestJS API.
-    provideGasAdmin({ schemas, auth: authSchema, driver: 'rest' }),
-    // S2: tenant-aware auth overrides `canAccess` so `requiresTenant` schemas
-    // are hidden from the superadmin until a tenant is selected. Registered
-    // after `provideGasAdmin()` — later registration wins, same pattern as
-    // the existing `mockAdminInterceptor` comment above.
-    { provide: AuthService, useClass: TenantAwareAuthService },
+    // Multitenant-scope S4: `scope: { provider, attach: 'query' }` adjunta
+    // `?tenantId=` a peticiones de recursos `scope: 'tenant'` y falla ruidoso
+    // sin scope activo. Cero impacto en recursos globales.
+    provideGasAdmin({
+      schemas,
+      auth: authSchema,
+      driver: 'rest',
+      scope: { provider: new AppScopeProvider(), attach: 'query' },
+    }),
     // Firebase Auth activates as soon as environment.firebase.apiKey is filled in.
     ...(environment.firebase.apiKey ? [provideFirebaseAdapter(new AppFirebaseAuthAdapter())] : []),
     { provide: API_URL, useValue: environment.apiUrl },

@@ -31,6 +31,8 @@ const MSG_TENANT_MISSING = 'El tenant indicado no existe.';
 interface RouteContext {
   /** Request path relative to `apiUrl` (e.g. `/admin/dashboard`). */
   path: string;
+  /** Query string parameters (e.g. `?search=&limit=&cursor=`). */
+  query: Record<string, string>;
   /** `{key}` captures from the matched pattern, already URL-decoded. */
   captures: Record<string, string>;
   body: Record<string, unknown>;
@@ -262,7 +264,32 @@ const ROUTES: Route[] = [
   {
     method: 'GET',
     pattern: ['super', 'tenants'],
-    handle: (ctx) => ({ kind: 'response', status: 200, body: page(ctx.store.listTenants()) }),
+    handle: (ctx) => {
+      const all = ctx.store.listTenants();
+      const term = (ctx.query['search'] ?? '').toLowerCase().trim();
+      let filtered = term
+        ? all.filter((t) => t.name.toLowerCase().includes(term))
+        : all;
+      const total = filtered.length;
+
+      const cursor = ctx.query['cursor'] ?? '';
+      let startIndex = 0;
+      if (cursor) {
+        const cursorIndex = filtered.findIndex((t) => t.id === cursor);
+        startIndex = cursorIndex >= 0 ? cursorIndex + 1 : filtered.length;
+      }
+      filtered = filtered.slice(startIndex);
+
+      const limit = ctx.query['limit'] ? Number(ctx.query['limit']) : filtered.length;
+      const page = filtered.slice(0, limit);
+
+      const nextCursor =
+        page.length === limit && startIndex + page.length < total
+          ? page[page.length - 1]?.id
+          : undefined;
+
+      return { kind: 'response', status: 200, body: { items: page, nextCursor, total } };
+    },
   },
   {
     method: 'POST',
@@ -468,7 +495,9 @@ export const mockAdminInterceptor: HttpInterceptorFn = (req, next) => {
 
   // Query and hash never reach the store (A3: the engine filters client-side).
   const rawPath = req.url.slice(base.length);
-  const path = (rawPath.split('?')[0].split('#')[0] || '/');
+  const [pathPart, queryString] = rawPath.split('?');
+  const path = (pathPart.split('#')[0] || '/');
+  const query = queryString ? Object.fromEntries(new URLSearchParams(queryString)) : {};
   const segments = path
     .split('/')
     .filter(Boolean)
@@ -485,6 +514,7 @@ export const mockAdminInterceptor: HttpInterceptorFn = (req, next) => {
 
   const ctx: RouteContext = {
     path,
+    query,
     captures: matched.captures,
     body: typeof req.body === 'object' && req.body !== null && !Array.isArray(req.body)
       ? (req.body as Record<string, unknown>)

@@ -12,7 +12,8 @@ export const authSchema: AuthSchema = {
     { key: 'email', type: 'email', required: true },
     { key: 'password', type: 'password', required: true },
   ],
-  redirectAfterLogin: '/admin/dashboard',
+  redirectAfterLogin: ({ role }) =>
+    role === 'superadmin' ? '/super/dashboard' : '/admin/dashboard',
   rememberMe: false,
   ...(environment.firebase.apiKey
     ? { firebase: { exchangeEndpoint: '/auth/firebase' } }
