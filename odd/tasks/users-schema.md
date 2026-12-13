@@ -61,10 +61,10 @@ S4 — Verification.
 
 | ID | S# | Route | Status | Evidence |
 |----|----|-------|--------|---------|
-| T1 | S2 | inline | pending | RED→GREEN en `adviento-api` |
-| T2 | S1 | inline | pending | RED→GREEN en `tinya-adviento` |
-| T3 | S3 | inline | pending | RED→GREEN en `tinya-adviento` |
-| T4 | S1-S4 | inline | pending | suites + build + assess RDD |
+| T1 | S2 | inline | **GREEN** | `adviento-api` `67efe13` — 6 specs nuevos, suite 71/71 + `npx nest build` OK |
+| T2 | S1 | inline | **GREEN** | `tinya-adviento` `2cf1e07` — schema + registry + `schemas.spec` |
+| T3 | S3 | inline | **GREEN** | `tinya-adviento` `2cf1e07` — store + interceptor + 3 specs nuevos |
+| T4 | S1-S4 | inline | pending review | 310/310 + `npx ng build` OK; assess RDD `high` / `review_due` sobre `2cf1e07` |
 
 ## Log
 
@@ -85,3 +85,27 @@ se hace con `access.requiresTenant` vía `TenantAwareAuthService.canAccess`; el
 `tenantScopeInterceptor` agrega `?tenantId=` a los endpoints de schemas `requiresTenant`;
 `form-view.ts:1070` vuelve al listado tras crear; `resourceRoutes()` genera una ruta por
 `uiViews` y `validateComposition` no exige vista `list`.
+
+L4 — Implementación (esta sesión): T1 API RED (`Cannot find module './admin-users.service.js'`)
+→ GREEN; corregido el mock de test (Firestore `data` es función, no objeto); 71/71 + `nest build`.
+T2 front RED (TS7006 por el import faltante) → GREEN: `users.schema.ts` + registry + specs;
+307/307. T3 front RED (3 specs nuevos fallan por 404) → GREEN: `MockAdminStore.listUsers` /
+`registerUser`, rutas `GET /admin/users` y `POST /auth/register`, y `gate()` extendido a
+`auth/register` con `['admin','superadmin']`; 310/307 → 310/310 + `ng build`.
+
+L5 — Commits: `adviento-api` `0e7d93b chore(repo): import existing project skeleton` (56 archivos
+que estaban sin trackear, elegido por el usuario: "Skeleton + feature en 2 commits") +
+`67efe13 feat(users)`. `tinya-adviento` `2cf1e07 feat(users): admin resource for client accounts`.
+Assess RDD sobre `2cf1e07` → `risk: high`, `review_due: true` (`high_risk`), preflight STATUS con
+lenses `risk,reliability` (lineage `review-554d7bb9405cea7c`), esperando consentimiento.
+
+## Risk lines
+
+- **adviento-api `0e7d93b chore(repo)`**: sólo importa archivos preexistentes, sin cambio de
+  comportamiento. **Risk: none**.
+- **adviento-api `67efe13 feat(users)`**: endpoint de lectura nuevo cableado en `AdminModule`
+  (archivo compartido con los controladores existentes) con los guards ya existentes.
+  **Risk: none** (los guards no se modifican; 6 specs nuevos los cubren).
+- **tinya-adviento `2cf1e07 feat(users)`**: agrega un schema al catálogo compartido y cambia la
+  estructura de `gate()` en la capa mock, que decide qué rol puede crear cuentas.
+  **Risk: item 2** (permisos: el gate de `POST /auth/register`; 3 specs nuevos lo cubren).
