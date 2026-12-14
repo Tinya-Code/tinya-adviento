@@ -64,6 +64,7 @@ const authPresent = () => {
 describe('RestCampaignApi', () => {
   beforeEach(() => {
     authAbsent();
+    sessionStorage.clear();
     fetchMock = vi.fn(async () => bodyOf({}));
     (globalThis as any).fetch = fetchMock;
     fetchMock.mockClear();
@@ -113,15 +114,18 @@ describe('RestCampaignApi', () => {
     expect(headers['x-firebase-appcheck']).toBeUndefined();
   });
 
-  it('attaches auth headers when helpers return values', async () => {
+  it('getBySlug sends app-check but never Authorization, and never calls Google auth', async () => {
     authPresent();
     fetchMock = vi.fn(async () => bodyOf({ id: 'c1', slug: 'aviento', config: {} }));
     (globalThis as any).fetch = fetchMock;
 
     await api().getBySlug('aviento');
     const headers = lastInit().headers;
-    expect(headers['authorization']).toBe('Bearer ID-TOKEN');
+    // Ruta pública: sin Authorization la API no exige token, así que el front
+    // no debe disparar signInAnonymously (signUp 400 en consola del usuario).
+    expect(headers['authorization']).toBeUndefined();
     expect(headers['x-firebase-appcheck']).toBe('APP-CHECK');
+    expect(signInAnonymously).not.toHaveBeenCalled();
   });
 
   it('openDay POSTs /campaigns/:id/days/:n/open, returns openedDays, ignores coupon', async () => {
@@ -135,14 +139,32 @@ describe('RestCampaignApi', () => {
     expect(fetchMock.mock.calls[0][1].method).toBe('POST');
   });
 
-  it('openDay attaches auth headers and Content-Type', async () => {
+  it('openDay sends the API session token (sessionStorage) + app-check + Content-Type', async () => {
     authPresent();
+    sessionStorage.setItem('session_token', 'SESSION-1');
     fetchMock = vi.fn(async () => bodyOf({ openedDays: [] }));
     (globalThis as any).fetch = fetchMock;
 
     await api().openDay('c1', 1);
     const headers = lastInit().headers;
-    expect(headers['authorization']).toBe('Bearer ID-TOKEN');
+    expect(headers['authorization']).toBe('Bearer SESSION-1');
     expect(headers['content-type']).toBe('application/json');
+    expect(headers['x-firebase-appcheck']).toBe('APP-CHECK');
+    // La identidad del cliente la da la sesión de la API (loginByPhone),
+    // nunca Google: sin signUp anónimo en consola.
+    expect(signInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it('openDay without a session omits Authorization and never calls Google auth', async () => {
+    authPresent();
+    sessionStorage.clear();
+    fetchMock = vi.fn(async () => bodyOf({ openedDays: [] }));
+    (globalThis as any).fetch = fetchMock;
+
+    await api().openDay('c1', 1);
+    const headers = lastInit().headers;
+    expect(headers['authorization']).toBeUndefined();
+    expect(headers['content-type']).toBe('application/json');
+    expect(signInAnonymously).not.toHaveBeenCalled();
   });
 });

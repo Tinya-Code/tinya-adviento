@@ -3,7 +3,6 @@ import { API_URL } from '@tinya-code/gas-admin-ui';
 import type { Campaign, CampaignConfig, CampaignStatus } from '../../domain/campaign.types';
 import { CampaignNotFoundError, type CampaignApi } from '../../domain/contracts';
 import { getAppCheckToken } from '../../core/auth/app-check';
-import { getIdTokenOrNull } from '../../core/auth/id-token';
 
 interface CampaignResponse {
   id: string;
@@ -21,11 +20,13 @@ interface OpenDayResponse {
 /**
  * Production implementation of `CampaignApi` against the NestJS API
  * (PLANIFICACION-CUPONES §4 / Fase 4 S12):
- * - `GET  /public/campaigns/:slug`
- * - `POST /campaigns/:id/days/:n/open`
+ * - `GET  /public/campaigns/:slug` — public: app-check only, no identity.
+ * - `POST /campaigns/:id/days/:n/open` — Bearer with the API session token
+ *   issued by `POST /auth/login/phone` (`session_token` in sessionStorage).
  *
- * Every request attaches `Authorization: Bearer <ID token>` and
- * `X-Firebase-AppCheck` when the corresponding helper returns a value.
+ * Neither request may trigger Google/anonymous Firebase auth: the front has
+ * no Firebase identity for clients (signUp is disabled) and the API
+ * authenticates clients with its own sessions.
  * POSTs send `Content-Type: application/json`.
  *
  * Selected in `app.config.ts` when `environment.useMocks` is false.
@@ -34,10 +35,22 @@ interface OpenDayResponse {
 export class RestCampaignApi implements CampaignApi {
   private readonly baseUrl = inject(API_URL);
 
-  private async authHeaders(): Promise<HeadersInit> {
+  /** Rutas públicas: sólo App Check — sin identidad, sin Google auth. */
+  private async publicHeaders(): Promise<HeadersInit> {
     const headers: HeadersInit = {};
-    const idToken = await getIdTokenOrNull();
-    if (idToken) headers['authorization'] = `Bearer ${idToken}`;
+    const appCheck = await getAppCheckToken();
+    if (appCheck) headers['x-firebase-appcheck'] = appCheck;
+    return headers;
+  }
+
+  /**
+   * Sesión del cliente (loginByPhone) como Bearer + App Check. Sin sesión
+   * no se manda Authorization: la API responde 401 con su envelope propio.
+   */
+  private async sessionHeaders(): Promise<HeadersInit> {
+    const headers: HeadersInit = {};
+    const token = sessionStorage.getItem('session_token');
+    if (token) headers['authorization'] = `Bearer ${token}`;
     const appCheck = await getAppCheckToken();
     if (appCheck) headers['x-firebase-appcheck'] = appCheck;
     return headers;
@@ -46,7 +59,7 @@ export class RestCampaignApi implements CampaignApi {
   async getBySlug(slug: string): Promise<Campaign> {
     const response = await fetch(
       `${this.baseUrl}/public/campaigns/${encodeURIComponent(slug)}`,
-      { headers: await this.authHeaders() },
+      { headers: await this.publicHeaders() },
     );
     if (response.status === 404) throw new CampaignNotFoundError(slug);
     if (!response.ok) throw new Error(`Campaign request failed: ${response.status}`);
@@ -68,7 +81,7 @@ export class RestCampaignApi implements CampaignApi {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          ...(await this.authHeaders()),
+          ...(await this.sessionHeaders()),
         },
       },
     );
