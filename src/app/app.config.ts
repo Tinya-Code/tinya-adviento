@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import {
   API_URL,
   AuthService,
+  SCOPE_PROVIDER,
   apiErrorInterceptor,
   provideFirebaseAdapter,
   provideGasAdmin,
@@ -15,7 +16,7 @@ import { AppFirebaseAuthAdapter } from './core/auth/firebase-auth.adapter';
 import { CAMPAIGN_API, COUPON_API } from './core/tokens';
 import { initAppCheck } from './core/auth/app-check';
 import { registerAdminActions } from './features/admin/admin-actions';
-import { AppScopeProvider } from './core/scope/app-scope-provider';
+import { AppScopeProvider, appScopeHandle, attachAppScopeProvider } from './core/scope/app-scope-provider';
 import { RestCampaignApi } from './data/apis/rest-campaign-api';
 import { RestCouponApi } from './data/apis/rest-coupon-api';
 import { mockAdminInterceptor } from './data/mocks/mock-admin-http.interceptor';
@@ -47,12 +48,27 @@ export const appConfig = {
     // Multitenant-scope S4: `scope: { provider, attach: 'query' }` adjunta
     // `?tenantId=` a peticiones de recursos `scope: 'tenant'` y falla ruidoso
     // sin scope activo. Cero impacto en recursos globales.
+    // R2-DI-CONTEXT: el provider NO puede ser `new AppScopeProvider()` —
+    // `provideGasAdmin()` se evalúa a nivel de módulo, fuera de contexto de
+    // inyección (NG0203). Se pasa el handle de módulo y la factory de
+    // `SCOPE_PROVIDER` más abajo adjunta la instancia real al inyectarse.
     provideGasAdmin({
       schemas,
       auth: authSchema,
       driver: 'rest',
-      scope: { provider: new AppScopeProvider(), attach: 'query' },
+      scope: { provider: appScopeHandle, attach: 'query' },
     }),
+    // "Later registration wins": este registro pisa al `useValue` que
+    // `provideGasAdmin()` declara para `SCOPE_PROVIDER`. La factory corre
+    // dentro de contexto de inyección y adjunta la instancia real al handle
+    // antes de devolverlo (multitenant-scope R2-DI-CONTEXT).
+    {
+      provide: SCOPE_PROVIDER,
+      useFactory: () => {
+        attachAppScopeProvider(inject(AppScopeProvider));
+        return appScopeHandle;
+      },
+    },
     // Firebase Auth activates as soon as environment.firebase.apiKey is filled in.
     ...(environment.firebase.apiKey ? [provideFirebaseAdapter(new AppFirebaseAuthAdapter())] : []),
     { provide: API_URL, useValue: environment.apiUrl },

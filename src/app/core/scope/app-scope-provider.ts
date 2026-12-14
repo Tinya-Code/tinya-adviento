@@ -69,3 +69,44 @@ export class AppScopeProvider implements ScopeProvider {
 }
 
 const STORAGE_KEY = 'gas.admin.activeTenantId';
+
+// ── Handle de módulo (multitenant-scope R2-DI-CONTEXT) ──────────────────
+// `provideGasAdmin({ scope: { provider } })` se evalúa a nivel de módulo,
+// fuera de contexto de inyección, así que NO puede ser `new AppScopeProvider()`
+// (NG0203: `inject()` en initializers de campo). El handle de abajo se crea
+// sin inyección y delega en la instancia real, que sí se construye dentro
+// de contexto de inyección vía la factory de `SCOPE_PROVIDER` en
+// `app.config.ts` (patrón "later registration wins").
+
+let delegate: AppScopeProvider | null = null;
+
+/** Adjunta la instancia real sobre la que delega el handle. */
+export function attachAppScopeProvider(provider: AppScopeProvider): void {
+  delegate = provider;
+}
+
+/** Instancia real; falla ruidoso si la factory aún no la adjuntó. */
+export function resolveScopeProvider(): AppScopeProvider {
+  if (!delegate) {
+    throw new Error(
+      '[tinya-adviento] AppScopeProvider no adjunto: falta la factory de SCOPE_PROVIDER en app.config.ts.',
+    );
+  }
+  return delegate;
+}
+
+/**
+ * Puerto declarado en `scope.provider` (S4). Se evalúa a nivel de módulo y
+ * sólo traduce cada llamada a la instancia inyectada.
+ */
+export const appScopeHandle: ScopeProvider = {
+  get id(): string {
+    return resolveScopeProvider().id;
+  },
+  get label(): string {
+    return resolveScopeProvider().label;
+  },
+  list: (query, page) => resolveScopeProvider().list(query, page),
+  active: () => resolveScopeProvider().active(),
+  select: (id) => resolveScopeProvider().select(id),
+};
