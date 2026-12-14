@@ -10,7 +10,6 @@ import {
   type CouponApi,
 } from '../../domain/contracts';
 import { getAppCheckToken } from '../../core/auth/app-check';
-import { getIdTokenOrNull } from '../../core/auth/id-token';
 
 interface OpenDayResponse {
   openedDays?: number[];
@@ -31,8 +30,10 @@ interface ErrorBody {
  * - `GET /public/campaigns/:id/coupons` (listMine)
  * - `POST /coupons/:code/redeem`        (redeem)
  *
- * Every request attaches `Authorization: Bearer <ID token>` and
- * `X-Firebase-AppCheck` when the corresponding helper returns a value.
+ * Every request attaches `Authorization: Bearer <session token>` (the API
+ * session issued by `POST /auth/login/phone`, stored as `session_token` in
+ * sessionStorage) and `X-Firebase-AppCheck` when App Check is configured.
+ * No Firebase identity: all four routes use `SessionAuthGuard` on the API.
  * POSTs send `Content-Type: application/json`. HTTP errors map to typed
  * domain errors. Never throws typed errors for missing credentials.
  */
@@ -40,10 +41,14 @@ interface ErrorBody {
 export class RestCouponApi implements CouponApi {
   private readonly baseUrl = inject(API_URL);
 
-  private async authHeaders(): Promise<HeadersInit> {
+  /**
+   * Sesión del cliente (loginByPhone) como Bearer + App Check. Sin sesión
+   * no se manda Authorization: la API responde 401 con su envelope propio.
+   */
+  private async sessionHeaders(): Promise<HeadersInit> {
     const headers: HeadersInit = {};
-    const idToken = await getIdTokenOrNull();
-    if (idToken) headers['authorization'] = `Bearer ${idToken}`;
+    const token = sessionStorage.getItem('session_token');
+    if (token) headers['authorization'] = `Bearer ${token}`;
     const appCheck = await getAppCheckToken();
     if (appCheck) headers['x-firebase-appcheck'] = appCheck;
     return headers;
@@ -74,7 +79,7 @@ export class RestCouponApi implements CouponApi {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          ...(await this.authHeaders()),
+          ...(await this.sessionHeaders()),
         },
       },
     );
@@ -87,7 +92,7 @@ export class RestCouponApi implements CouponApi {
   async getByCode(code: string): Promise<Coupon> {
     const response = await fetch(
       `${this.baseUrl}/coupons/${encodeURIComponent(code)}`,
-      { headers: await this.authHeaders() },
+      { headers: await this.sessionHeaders() },
     );
     if (!response.ok) await this.fail(response, code);
     return (await response.json()) as Coupon;
@@ -96,7 +101,7 @@ export class RestCouponApi implements CouponApi {
   async listMine(campaignId: string): Promise<Coupon[]> {
     const response = await fetch(
       `${this.baseUrl}/public/campaigns/${encodeURIComponent(campaignId)}/coupons`,
-      { headers: await this.authHeaders() },
+      { headers: await this.sessionHeaders() },
     );
     if (!response.ok) await this.fail(response, '');
     return (await response.json()) as Coupon[];
@@ -109,7 +114,7 @@ export class RestCouponApi implements CouponApi {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          ...(await this.authHeaders()),
+          ...(await this.sessionHeaders()),
         },
       },
     );

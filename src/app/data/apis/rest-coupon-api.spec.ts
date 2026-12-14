@@ -16,10 +16,6 @@ vi.mock('firebase/app', () => ({
   getApps: vi.fn(),
   initializeApp: vi.fn(),
 }));
-vi.mock('firebase/auth', () => ({
-  getAuth: vi.fn(),
-  signInAnonymously: vi.fn(),
-}));
 vi.mock('firebase/app-check', () => ({
   initializeAppCheck: vi.fn(),
   ReCaptchaV3Provider: vi.fn(),
@@ -27,7 +23,6 @@ vi.mock('firebase/app-check', () => ({
 }));
 
 import { getApps } from 'firebase/app';
-import { getAuth, signInAnonymously } from 'firebase/auth';
 import { initializeAppCheck, getToken } from 'firebase/app-check';
 
 const BASE = 'http://localhost:3000/api/v1';
@@ -55,21 +50,15 @@ const authAbsent = () => {
 const authPresent = () => {
   environment.firebase.apiKey = 'test-key';
   environment.appCheckSiteKey = 'site-key';
-  const auth: any = { currentUser: null };
   vi.mocked(getApps).mockReturnValue([]);
   vi.mocked(initializeAppCheck).mockReturnValue({} as any);
-  vi.mocked(getAuth).mockReturnValue(auth);
-  vi.mocked(signInAnonymously).mockImplementation(async () => {
-    const user = { getIdToken: () => Promise.resolve('ID-TOKEN') };
-    auth.currentUser = user;
-    return { user } as any;
-  });
   vi.mocked(getToken).mockResolvedValue({ token: 'APP-CHECK' } as any);
 };
 
 describe('RestCouponApi', () => {
   beforeEach(() => {
     authAbsent();
+    sessionStorage.clear();
     fetchMock = vi.fn(async () => bodyOf({}));
     (globalThis as any).fetch = fetchMock;
     fetchMock.mockClear();
@@ -80,6 +69,7 @@ describe('RestCouponApi', () => {
   });
   afterEach(() => {
     (globalThis as any).fetch = originalFetch;
+    sessionStorage.clear();
     environment.firebase.apiKey = apiKeyBackup;
     environment.appCheckSiteKey = siteKeyBackup;
   });
@@ -125,8 +115,9 @@ describe('RestCouponApi', () => {
     expect(fetchMock.mock.calls[0][1].method).toBe('POST');
   });
 
-  it('omits auth headers when helpers return null', async () => {
+  it('omits Authorization when there is no session token', async () => {
     authAbsent();
+    sessionStorage.clear();
     fetchMock = vi.fn(async () => bodyOf({}));
     (globalThis as any).fetch = fetchMock;
 
@@ -136,16 +127,42 @@ describe('RestCouponApi', () => {
     expect(headers['x-firebase-appcheck']).toBeUndefined();
   });
 
-  it('attaches Authorization and X-Firebase-AppCheck headers when helpers return values', async () => {
+  it('attaches the API session token (sessionStorage), never the Firebase ID token', async () => {
+    // Firebase IS configured and would yield ID-TOKEN — the coupon API must
+    // still send the loginByPhone session token (all routes are SessionAuthGuard).
     authPresent();
+    sessionStorage.setItem('session_token', 'SESSION-1');
     fetchMock = vi.fn(async () => bodyOf({}));
     (globalThis as any).fetch = fetchMock;
 
     await api().getByCode('CP-01');
     const headers = lastInit().headers;
-    expect(headers['authorization']).toBe('Bearer ID-TOKEN');
+    expect(headers['authorization']).toBe('Bearer SESSION-1');
     expect(headers['x-firebase-appcheck']).toBe('APP-CHECK');
     expect(headers['content-type']).toBeUndefined();
+  });
+
+  it('issue authenticates with the session token too (POST /days/:n/open)', async () => {
+    sessionStorage.setItem('session_token', 'SESSION-1');
+    fetchMock = vi.fn(async () => bodyOf({ openedDays: [1], coupon: { code: 'X' } }));
+    (globalThis as any).fetch = fetchMock;
+
+    await api().issue('c1', 1);
+    expect(lastInit().headers['authorization']).toBe('Bearer SESSION-1');
+  });
+
+  it('listMine and redeem authenticate with the session token', async () => {
+    sessionStorage.setItem('session_token', 'SESSION-1');
+    fetchMock = vi.fn(async () => bodyOf([]));
+    (globalThis as any).fetch = fetchMock;
+
+    await api().listMine('c1');
+    expect(lastInit().headers['authorization']).toBe('Bearer SESSION-1');
+
+    fetchMock = vi.fn(async () => bodyOf({ code: 'CP-01' }));
+    (globalThis as any).fetch = fetchMock;
+    await api().redeem('CP-01');
+    expect(lastInit().headers['authorization']).toBe('Bearer SESSION-1');
   });
 
   it('POSTs send Content-Type: application/json', async () => {
