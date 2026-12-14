@@ -9,7 +9,8 @@ import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
  * normal admin always sees it, a superadmin only while a `Negocio` is active
  * — it is never one of the superadmin's own views (`tenants`, `super-admins`).
  *
- * Only `list` + `create`: the API exposes no update or delete for clients.
+ * Edit and delete are now enabled for clients (users-schema S1 superseded:
+ * the user explicitly requested update and delete on the users resource).
  */
 export const usersSchema: ResourceSchema = {
   id: 'users',
@@ -21,10 +22,13 @@ export const usersSchema: ResourceSchema = {
   uiViews: {
     list: { type: 'list' },
     create: { type: 'form', path: 'new' },
+    edit: { type: 'form', path: ':key/edit' },
   },
   endpoint: {
     list: '/admin/users',
     create: '/auth/register',
+    update: '/admin/users/{key}',
+    remove: '/admin/users/{key}',
   },
   keyField: 'id',
   titleField: 'name',

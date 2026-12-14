@@ -95,11 +95,13 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     expect(usersSchema.uiViews).toEqual({
       list: { type: 'list' },
       create: { type: 'form', path: 'new' },
+      edit: { type: 'form', path: ':key/edit' },
     });
-    // No edit/remove: clients have no update endpoint on the API.
     expect(usersSchema.endpoint).toEqual({
       list: '/admin/users',
       create: '/auth/register',
+      update: '/admin/users/{key}',
+      remove: '/admin/users/{key}',
     });
     expect(usersSchema.keyField).toBe('id');
     expect(usersSchema.titleField).toBe('name');
