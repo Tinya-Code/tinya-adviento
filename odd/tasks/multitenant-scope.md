@@ -104,3 +104,16 @@ Pendiente como commit de seguimiento: `AppScopeProvider.list()` usa `HttpClient`
 crudo **sin Bearer** → el mock devuelve 401 en `/super/*` y el back tiene
 `@UseGuards(SessionAuthGuard, RolesGuard) @Roles('superadmin')`; corregir con
 `AuthService` + header `Authorization`.
+L6 (2026-12-14) — Assess `8b3e6754..c8c37d1` → `high_risk` (`hot_path: auth`),
+`review_due: true`. Review `review-3fc69c3f2818aff2` (29 archivos / 1010 líneas,
+lentes `risk` + `reliability`, consentimiento `granted`) → refuter →
+`correction_required` con fix acotado a `R3-SCOPE-BEARER` (BLOCKER, budget 200).
+RED→GREEN: `list()` ahora adjunta `Authorization: Bearer` vía `AuthService`
+(commit `84230b9`, 30 líneas); 303 tests + `ng build` verdes. Validación dirigida
+→ **aprobada**, acknowledge ejecutado (`authority: burned`).
+
+8 findings advisory/informativos quedan como trabajo posterior (no bloquean ni
+reabren): `R1-CANACCESS-GATE-REMOVED` y `R1-SCOPE-NO-AUTH-HEADER` (ya resuelto
+por `84230b9`), `R1-CLIENT-CONTROLLED-TENANT-ID` (pre-existente), 
+`R1-LEAKAGE-PROBE-COVERAGE-LOST`, `R3-S4-UNTESTED`, `R3-MOCK-PAGING`,
+`R3-SCOPE-LABEL`, `R3-REDIRECT-UNTESTED`.
