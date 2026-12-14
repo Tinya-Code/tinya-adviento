@@ -87,4 +87,15 @@ describe('CampaignStore', () => {
 
     expect(store.tituloDocumento()).toBe('Calendario de Adviento · Peluquería Estilo Norte');
   });
+
+  it('descarta la campaña cargada al resetear (cambio de scope, S3)', async () => {
+    const store = setup();
+    await store.load('aviento');
+
+    expect(store.campaign()?.slug).toBe('aviento');
+
+    store.reset();
+
+    expect(store.campaign()).toBeNull();
+  });
 });

@@ -63,4 +63,14 @@ export class CampaignStore {
   setToday(date: Date): void {
     this.today.set(date);
   }
+
+  /**
+   * Descarta la campaña cargada. Se invoca al cambiar de scope desde el
+   * selector de tenant del sidebar del panel admin (S3/S5): tras el cambio
+   * el transporte ya va a pedir `?tenantId=<nuevo>`, así que no debe seguir
+   * sirviendo la campaña del tenant anterior.
+   */
+  reset(): void {
+    this.campaign.set(null);
+  }
 }
