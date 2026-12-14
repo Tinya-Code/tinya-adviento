@@ -2,7 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
-import { API_URL } from '@tinya-code/gas-admin-ui';
+import { API_URL, AuthService } from '@tinya-code/gas-admin-ui';
 import type { ScopeOption, ScopePage, ScopeProvider } from '@tinya-code/gas-admin-ui';
 
 /**
@@ -20,6 +20,8 @@ export class AppScopeProvider implements ScopeProvider {
 
   private readonly http = inject(HttpClient);
   private readonly apiUrl = inject(API_URL);
+  /** Sesión del admin: única dueña del token (Bearer contra `/super/*`). */
+  private readonly auth = inject(AuthService);
 
   private readonly _activeId = signal<string | null>(null);
   private readonly _options = signal<ScopeOption[]>([]);
@@ -39,12 +41,17 @@ export class AppScopeProvider implements ScopeProvider {
     params['limit'] = String(limit ?? 50);
 
     const base = this.apiUrl.replace(/\/+$/, '');
+    // `GET /super/tenants` está tras SessionAuthGuard + RolesGuard
+    // (`@Roles('superadmin')`): sin Bearer el backend devuelve 401 y el
+    // switcher nunca carga (R3-SCOPE-BEARER).
+    const token = this.auth.token();
+    const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
     const res = await firstValueFrom(
       this.http.get<{
         items: ScopeOption[];
         nextCursor?: string;
         total: number;
-      }>(`${base}/super/tenants`, { params }),
+      }>(`${base}/super/tenants`, { params, headers }),
     );
 
     this._options.set(res.items);

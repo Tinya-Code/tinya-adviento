@@ -4,8 +4,9 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
 
-import { API_URL, ScopeOption, ScopePage } from '@tinya-code/gas-admin-ui';
+import { API_URL, AuthService, ScopeOption, ScopePage } from '@tinya-code/gas-admin-ui';
 import { AppScopeProvider } from './app-scope-provider';
 
 describe('AppScopeProvider (S3)', () => {
@@ -18,6 +19,7 @@ describe('AppScopeProvider (S3)', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         { provide: API_URL, useValue: '/api' },
       ],
     });
@@ -51,6 +53,21 @@ describe('AppScopeProvider (S3)', () => {
       items: [{ id: 't_3', label: 'Café del Centro' }],
       nextCursor: 't_3',
     } as ScopePage);
+  });
+
+  it('list() sends Authorization: Bearer with the session token (R3-SCOPE-BEARER)', async () => {
+    sessionStorage.setItem('admin.session.token', 'tok-abc');
+    setup();
+    const promise = provider.list('', { limit: 10 });
+
+    const req = httpMock.expectOne((r: unknown) => {
+      const url = (r as { url: string }).url;
+      return url.startsWith('/api/super/tenants');
+    });
+    expect(req.request.headers.get('Authorization')).toBe('Bearer tok-abc');
+    req.flush({ items: [], total: 0 });
+
+    await promise;
   });
 
   it('list() without params sends no search/limit/cursor', async () => {
