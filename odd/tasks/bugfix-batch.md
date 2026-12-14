@@ -48,8 +48,8 @@ Acceptance: form field styles render; explorer found `field-input` referenced by
 
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
-| T1 | S1, S4 | delegated (context backstop; auth = high-risk item 2) | done — API `b3ce1dd`, package `187e215` (review approved/burned `review-6d3dfa72710bfa5f`), front `24317b7`+`db90720` (independent verifier PASS; front review `review-5462ebae031ea9ff` terminal `native_stop_required` — see L4) |
-| T2 | S6, S7 | delegated | pending | |
+| T1 | S1, S4 | delegated (context backstop; auth = high-risk item 2) | done — API `b3ce1dd`, package `187e215` (review approved/burned `review-6d3dfa72710bfa5f`), front `24317b7`+`db90720` (independent verifier PASS; front review `review-5462ebae031ea9ff` terminal `native_stop_required` — see L4) | |
+| T2 | S6, S7 | delegated (context backstop) | done — package `442e881`, front `ae64b48`; suites 729 + 307, builds OK; assess medium/under_budget both (slice pending) | |
 | T3 | S3, S5 | pending (diagnose first) | pending | |
 | T4 | S2 | pending | pending | |
 | T5 | S9 | inline (small) | pending | |
@@ -64,3 +64,7 @@ L2 (T1 evidence): implemented test-first across 3 repos — API `b3ce1dd` (norma
 L3 (T1 reviews): package RDD review approved and acknowledged (`review-6d3dfa72710bfa5f`, authority burned, 0 findings). Front RDD review `review-5462ebae031ea9ff`: bounded correction applied — front now transmits as-typed (trim only), API is the single normalizer; amended to `db90720`, 306/306 green + build OK; correction plan captured (forecast 30 / budget 68).
 
 L4 (T1 front review terminal): targeted validator rejected the correction claiming formatted input no longer matches (its frozen R4 view is front-repo-only). Verified against `adviento-api b3ce1dd`: `loginByPhone` normalizes to digits and queries `in [digits, '+'+digits]`, DTO accepts any string ≥1 char — the main regression claim is refuted cross-repo; the only real nuance is garbage input (`abc`) now reaching the server instead of the local empty-phone error (both fail with an error). Native STATUS then returned terminal stop `native_stop_required` (maintainer inspects authority/lineage, or `D`). One **Needs your decision** surfaced to the user; delivery stays under ordinary repo policy.
+
+L5 (decision, verbatim answer): "Dejarla terminal (Recomendado)" — the front T1 review stays terminal (no receipt for `db90720`), correction stands, continue with T2.
+
+L6 (T2 evidence): test-first RED→GREEN. S6: front `AppComponent` now injects `NotificationService` and renders `<app-toast [toasts]="notifications.toasts()">` beside `<router-outlet />` (`ae64b48`) — the service is a root `@Service()`, no extra provider needed. S7: package `442e881` — `canDeactivate` returns true while `saving()` (failed save still prompts: tree stays dirty), edit path resets tree + clears draft BEFORE `router.navigate(shellNav(...))` to the resource list, removed the post-save reload block. New tests: front `app.spec.ts` toast render (307 total); package 5 S7 tests (729 total); both builds OK. Assess: medium/under_budget both repos.
