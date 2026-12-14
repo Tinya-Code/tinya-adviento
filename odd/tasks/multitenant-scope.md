@@ -66,7 +66,7 @@ RED→GREEN + `npx ng test` + `npx ng build` + assess RDD (frontera tras `c652e0
 | T5 | S5 | inline | done | `bb0986a` — 5 schemas `requiresTenant` → `scope: 'tenant'` |
 | T6 | S6 | inline | done | `bb0986a` — borrados los 6 parches app-side; `/super` sin `SuperadminTopbarComponent` |
 | T7 | S7 | inline | done | `bb0986a` — `redirectAfterLogin` por rol (superadmin → `/super/dashboard`, admin → `/admin/dashboard`) |
-| T8 | S8 | inline | pending | |
+| T8 | S8 | inline | done | `ae30d2a`+`84230b9`+`daa4008` — RED→GREEN (R2-DI-CONTEXT, R3-SCOPE-BEARER); 303 tests + `ng build` verdes; assess `8b3e6754..84230b9` → `high_risk` review `review-3fc69c3f2818aff2` **aprobada/burned**; assess `daa4008` → `passive` |
 
 ## Log
 
