@@ -6,10 +6,17 @@ import { AuthOrchestratorService } from '../orchestrators/auth-orchestrator.serv
 /**
  * Protects `/c/:slug/calendario` and `/c/:slug/cupones` so unauthenticated
  * visitors cannot bypass the Login Modal by navigating directly by URL.
+ *
+ * Two authenticated identities may pass:
+ * - the CLIENT phone session (`session_token` written by `POST /auth/login/phone`);
+ *   the package AuthService only knows `admin.session.token` and can never
+ *   see this session, so the guard checks it directly;
+ * - the package's admin session (orchestrator delegation), preserving the
+ *   access admins had before the client session existed.
  */
 export const publicAuthGuard: CanActivateFn = (route) => {
   const auth = inject(AuthOrchestratorService);
-  if (auth.isAuthenticated()) {
+  if (sessionStorage.getItem('session_token') || auth.isAuthenticated()) {
     return true;
   }
 

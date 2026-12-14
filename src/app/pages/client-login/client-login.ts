@@ -103,7 +103,9 @@ export class ClientLoginComponent {
       const data = (await response.json()) as { token?: string; user?: unknown };
       if (data.token) {
         sessionStorage.setItem('session_token', data.token);
-        void this.router.navigateByUrl(`/c/${environment.campaignSlug}`).catch(() => undefined);
+        void this.router
+          .navigateByUrl(`/c/${environment.campaignSlug}/calendario`)
+          .catch(() => undefined);
       } else {
         this.error.set('Respuesta inesperada del servidor.');
       }

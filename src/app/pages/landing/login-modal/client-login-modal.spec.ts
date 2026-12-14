@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { Router } from '@angular/router';
 import { API_URL } from '@tinya-code/gas-admin-ui';
 import { ClientLoginModalComponent } from './client-login-modal';
+import { environment } from '../../../../environments/environment';
 import { vi } from 'vitest';
 
 describe('ClientLoginModalComponent', () => {
@@ -44,6 +45,27 @@ describe('ClientLoginModalComponent', () => {
     // digits and resolves legacy `+` documents, so `+` must still travel.
     expect(body.phone).toBe('+51 999 888 777');
 
+    vi.restoreAllMocks();
+  });
+
+  it('lands on the calendar after a successful login', async () => {
+    sessionStorage.clear();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ token: 'tok' }), { status: 200 }),
+    );
+    const navSpy = vi
+      .spyOn(router, 'navigateByUrl')
+      .mockResolvedValue(true);
+
+    component.setPhone('924932128');
+    fixture.detectChanges();
+
+    await component.onSubmit(new Event('submit') as Event);
+    await fixture.whenStable();
+
+    expect(sessionStorage.getItem('session_token')).toBe('tok');
+    expect(navSpy).toHaveBeenCalledWith(`/c/${environment.campaignSlug}/calendario`);
+    sessionStorage.clear();
     vi.restoreAllMocks();
   });
 });
