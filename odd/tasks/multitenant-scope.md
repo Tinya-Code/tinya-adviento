@@ -62,10 +62,10 @@ RED→GREEN + `npx ng test` + `npx ng build` + assess RDD (frontera tras `c652e0
 | T1 | S1 | delegated-writer (explorar primero) | done | `0c2d3b1` — `GET /super/tenants` acepta `?search=&limit=&cursor=` y devuelve `{items, nextCursor, total}`; 77 tests + `npx nest build` verdes |
 | T2 | S2 | inline | done | mock `GET ['super', 'tenants']` soporta `search`/`limit`/`cursor`, retorna `{items, nextCursor, total}`; 310 tests + `ng build` verdes |
 | T3 | S3 | inline | done | `AppScopeProvider`: `list()` llama a `GET /super/tenants?search=&limit=&cursor=`, `active()`/`select()` en sessionStorage; 6 tests + 316 totales verdes |
-| T4 | S4 | inline | pending | |
-| T5 | S5 | inline | pending | |
-| T6 | S6 | inline | pending | |
-| T7 | S7 | inline | pending | |
+| T4 | S4 | inline | done | `bb0986a` + fix `ae30d2a` — `provideGasAdmin({ scope: { provider, attach: 'query' } })`; fix R2-DI-CONTEXT (handle + factory `SCOPE_PROVIDER`), test `app.config.spec.ts` RED→GREEN |
+| T5 | S5 | inline | done | `bb0986a` — 5 schemas `requiresTenant` → `scope: 'tenant'` |
+| T6 | S6 | inline | done | `bb0986a` — borrados los 6 parches app-side; `/super` sin `SuperadminTopbarComponent` |
+| T7 | S7 | inline | done | `bb0986a` — `redirectAfterLogin` por rol (superadmin → `/super/dashboard`, admin → `/admin/dashboard`) |
 | T8 | S8 | inline | pending | |
 
 ## Log
@@ -76,3 +76,31 @@ de la sidebar, y borrar los 6 parches app-side; extender `adviento-api` para
 `?search=&limit=&cursor=` en `GET /super/tenants` y actualizar el mock de la app.
 Decisión de usuario: publicar alpha nueva `0.2.0-alpha.44` y consumirla; búsqueda
 server-side extendiendo `adviento-api`.
+L2 (2026-12-13) — T2-T7 GREEN en `bb0986a` (26 archivos, +339/−558): mock con
+`search`/`limit`/`cursor`, `AppScopeProvider` + `RouteContext.query`, 5 schemas con
+`scope: 'tenant'`, borrado de los 6 parches, `/super` sin topbar propia,
+`redirectAfterLogin` por rol. Verificado: 301 tests + `ng build` verdes.
+Assess `bb0986a` → `high_risk` (`hot_path: auth`), `review_due: true`.
+
+L3 (2026-12-13) — Review `review-69c647d99548b53b` (risk/readability/reliability)
+→ refuter → `correction_required` con hallazgo CRITICAL `R2-DI-CONTEXT`:
+`new AppScopeProvider()` en `app.config.ts:54` corre al cargar el módulo, fuera de
+contexto de inyección → NG0203 (confirmado por test RED `app.config.spec.ts`).
+El plan `--correction-lines` no llegó a enviarse: un archivo untracked disparó el
+gate `intended_untracked_selection_required` y ruteó a un START fresco.
+
+L4 (2026-12-13) — Review nueva `review-067e59c917d087b6` (workspace, medium, lente
+`review-reliability`) **aprobada** y acknowledge ejecutado (`authority: burned`).
+2 findings advisory/informativos, no bloquean ni reabren: `R3-COVERAGE-DEFER`
+(WARNING) y `R3-MODULE-CACHE` (SUGGESTION), ambos en `app.config.spec.ts:9`.
+
+L5 (2026-12-14) — Fix R2-DI-CONTEXT en `ae30d2a` (diseño B2): handle delegador
+`appScopeHandle` + `attachAppScopeProvider()`/`resolveScopeProvider()` en
+`app-scope-provider.ts`, y factory posterior de `SCOPE_PROVIDER` en `app.config.ts`
+("later registration wins") que adjunta la instancia real dentro de contexto de
+inyección. RED→GREEN: test `app.config.spec.ts` (con timeout 30 s por contención
+de suite); 302 tests + `ng build` verdes. Incluye pin `0.2.0-alpha.44`.
+Pendiente como commit de seguimiento: `AppScopeProvider.list()` usa `HttpClient`
+crudo **sin Bearer** → el mock devuelve 401 en `/super/*` y el back tiene
+`@UseGuards(SessionAuthGuard, RolesGuard) @Roles('superadmin')`; corregir con
+`AuthService` + header `Authorization`.
