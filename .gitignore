@@ -39,6 +39,10 @@ testem.log
 /typings
 __screenshots__/
 
+# Environment files: generated from .env by @tinya-code/angular-env-generator
+/.env
+/src/environments/
+
 # System files
 .DS_Store
 Thumbs.db

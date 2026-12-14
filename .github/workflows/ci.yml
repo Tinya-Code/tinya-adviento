@@ -19,6 +19,11 @@ jobs:
 
       - run: npm ci
 
+      # src/environments/ is generated and gitignored; without a .env (not in
+      # the checkout) the generator falls back to .env.example placeholders.
+      - name: Generate Angular environments
+        run: npx angular-env-generator
+
       - name: Run unit tests
         run: npx ng test --watch=false
         env:
