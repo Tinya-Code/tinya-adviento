@@ -20,7 +20,7 @@
     "@angular/forms": "^22.0.0",
     "@angular/platform-browser": "^22.0.0",
     "@angular/router": "^22.0.0",
-    "@tinya-code/gas-admin-ui": "^0.2.0-alpha.45",
+    "@tinya-code/gas-admin-ui": "^0.2.0-alpha.46",
     "firebase": "^13.4.0",
     "jsqr": "^1.4.0",
     "qrcode": "^1.5.4",
