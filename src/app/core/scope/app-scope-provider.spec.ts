@@ -42,8 +42,10 @@ describe('AppScopeProvider (S3)', () => {
     expect(req.request.params.get('search')).toBe('café');
     expect(req.request.params.get('limit')).toBe('10');
     expect(req.request.params.get('cursor')).toBe('t_2');
+    // Forma real de `GET /super/tenants`: `TenantRecord {id, name, status,
+    // createdAt}` — NO trae `label` (el contrato es del adaptador, no del API).
     req.flush({
-      items: [{ id: 't_3', label: 'Café del Centro' }],
+      items: [{ id: 't_3', name: 'Café del Centro', status: 'active', createdAt: '2026-01-01' }],
       nextCursor: 't_3',
       total: 2,
     });
@@ -53,6 +55,35 @@ describe('AppScopeProvider (S3)', () => {
       items: [{ id: 't_3', label: 'Café del Centro' }],
       nextCursor: 't_3',
     } as ScopePage);
+  });
+
+  it('list() maps TenantRecord.name to ScopeOption.label (switcher contract)', async () => {
+    setup();
+    const promise = provider.list('', { limit: 50 });
+
+    const req = httpMock.expectOne((r: unknown) => {
+      const url = (r as { url: string }).url;
+      return url.startsWith('/api/super/tenants');
+    });
+    req.flush({
+      items: [
+        { id: 't_1', name: 'Café Sol', status: 'active', createdAt: '2026-01-01' },
+        { id: 't_2', name: '  ', status: 'active', createdAt: '2026-01-01' },
+      ],
+      total: 2,
+    });
+
+    const page = await promise;
+    // `monogram()` del switcher hace `option.label.split(...)`: un `label`
+    // undefined reventaba al cambiar de tenant. Nombre vacío → fallback al id.
+    expect(page.items).toEqual([
+      { id: 't_1', label: 'Café Sol' },
+      { id: 't_2', label: 't_2' },
+    ] as ScopeOption[]);
+    for (const option of page.items) {
+      expect(typeof option.label).toBe('string');
+      expect(option.label.split(/\s+/)[0]).toBeTruthy();
+    }
   });
 
   it('list() sends Authorization: Bearer with the session token (R3-SCOPE-BEARER)', async () => {
@@ -108,7 +139,7 @@ describe('AppScopeProvider (S3)', () => {
       return url.startsWith('/api/super/tenants');
     });
     req.flush({
-      items: [{ id: 't_1', label: 'Café Sol', monogram: 'CS' }],
+      items: [{ id: 't_1', name: 'Café Sol', status: 'active', createdAt: '2026-01-01' }],
       total: 1,
     });
     await promise;
@@ -117,7 +148,6 @@ describe('AppScopeProvider (S3)', () => {
     expect(provider.active()).toEqual({
       id: 't_1',
       label: 'Café Sol',
-      monogram: 'CS',
     } as ScopeOption);
   });
 

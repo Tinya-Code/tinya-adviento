@@ -48,14 +48,23 @@ export class AppScopeProvider implements ScopeProvider {
     const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
     const res = await firstValueFrom(
       this.http.get<{
-        items: ScopeOption[];
+        items: TenantRecord[];
         nextCursor?: string;
         total: number;
       }>(`${base}/super/tenants`, { params, headers }),
     );
 
-    this._options.set(res.items);
-    return { items: res.items, nextCursor: res.nextCursor };
+    // El backend devuelve `TenantRecord {id, name, ...}`; el contrato del
+    // switcher es `ScopeOption {id, label, monogram?}`. Sin este mapeo
+    // `option.label` llegaba undefined y `monogram()` reventaba con
+    // `Cannot read properties of undefined (reading 'split')` al cambiar
+    // de tenant. Nombre ausente/vacío → fallback al id (nunca undefined).
+    const items: ScopeOption[] = res.items.map((tenant) => ({
+      id: tenant.id,
+      label: tenant.name?.trim() || tenant.id,
+    }));
+    this._options.set(items);
+    return { items, nextCursor: res.nextCursor };
   }
 
   active(): ScopeOption | null {
@@ -76,6 +85,14 @@ export class AppScopeProvider implements ScopeProvider {
 }
 
 const STORAGE_KEY = 'gas.admin.activeTenantId';
+
+/** Forma cruda de `GET /super/tenants` (super-tenants.service.TenantRecord). */
+interface TenantRecord {
+  id: string;
+  name?: string;
+  status?: string;
+  createdAt?: string;
+}
 
 // ── Handle de módulo (multitenant-scope R2-DI-CONTEXT) ──────────────────
 // `provideGasAdmin({ scope: { provider } })` se evalúa a nivel de módulo,
