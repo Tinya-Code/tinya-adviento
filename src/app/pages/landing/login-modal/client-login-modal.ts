@@ -39,7 +39,9 @@ export class ClientLoginModalComponent {
   async onSubmit(event: Event): Promise<void> {
     event.preventDefault();
     if (this.loading()) return;
-    const p = this.phone();
+    // S1/S4: se envía tal cual (solo trim). La normalización a dígitos vive
+    // únicamente en la API, que también resuelve los documentos con `+`.
+    const p = this.phone().trim();
     if (!p) {
       this.error.set('Ingresá tu número de teléfono.');
       return;

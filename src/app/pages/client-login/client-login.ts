@@ -65,6 +65,8 @@ export class ClientLoginComponent {
   readonly error = signal<string | null>(null);
 
   setPhone(value: string): void {
+    // S1/S4: se envía tal cual (solo trim). La normalización a dígitos vive
+    // únicamente en la API, que también resuelve los documentos con `+`.
     this.phone.set(value.trim());
     this.error.set(null);
   }

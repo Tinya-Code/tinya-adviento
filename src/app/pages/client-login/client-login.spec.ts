@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { API_URL } from '@tinya-code/gas-admin-ui';
 import { ClientLoginComponent } from './client-login';
+import { vi } from 'vitest';
 
 describe('ClientLoginComponent', () => {
   let component: ClientLoginComponent;
@@ -35,5 +36,26 @@ describe('ClientLoginComponent', () => {
 
   it('should have no error initially', () => {
     expect(component.error()).toBeNull();
+  });
+
+  it('transmits the phone as typed in the login body (S1)', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ token: 'tok' }), { status: 200 }),
+    ) as ReturnType<typeof vi.spyOn>;
+
+    component.setPhone('  +51 999 888 777  ');
+    fixture.detectChanges();
+
+    await component.submit(new Event('submit') as Event);
+    await fixture.whenStable();
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const call = fetchSpy.mock.calls[0];
+    const body = JSON.parse(call[1].body as string);
+    // The front trims only: the API is the single place that normalizes to
+    // digits and resolves legacy `+` documents, so `+` must still travel.
+    expect(body.phone).toBe('+51 999 888 777');
+
+    vi.restoreAllMocks();
   });
 });
