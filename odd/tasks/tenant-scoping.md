@@ -26,7 +26,7 @@ S7 — Calendar redirect after client login ("iniciando secion como usuario no m
 - T1 (S1, S4) API: `register()` writes session `tenantId`; `listUsers` filters by session tenant (superadmin explicit `?tenantId=`); `updateUser`/`deleteUser` ownership check. Route: inline, RED→GREEN. **DONE** — commit `2e75fc0` (API), 114→ tests green + build. Risk: item 3.
 - T2 (S3) API: coupon `redeem`/read bound to `caller.id` (+ tenant consistency on client coupon endpoints). Route: inline, RED→GREEN. **DONE** — commit `4116cb9` (API), 117 tests green + build. Risk: item 3.
 - T3 (S6) Front scope: `AppScopeProvider` pins a normal admin's scope to their session tenant (switcher is superadmin-only; without this every `scope:'tenant'` request failed loud). Package needed NO change — mechanism is sound, gap was app-level. Route: inline, RED→GREEN. **DONE** — commit `2df905b` (front), 322 tests green + build. Risk: item 2.
-- T4 (S5) Deliver audit findings report to user (no code). Route: inline. PENDING.
+- T4 (S5) Deliver audit findings report to user (no code). Route: inline. **DONE** — report delivered in-chat.
 
 ## Log
 
@@ -39,3 +39,9 @@ L3 (2026-12-14): Explorer findings (path:line): `auth.service.ts:112-131` regist
 L4 (2026-12-15): T1–T3 implemented test-first (RED observed per unit: T1 16 failures/4 files, T2 3 failures, T3 3 failures). Premises verified before delivery: admin docs carry `tenantId` (`super-admins.service.ts:85`), sessions copy it (`session.service.ts:42`), spoofed query ignored for normal admins (tested), `scopedPrefixes()` includes `/auth/register` so superadmin create sends explicit `?tenantId=`. Staff redemption confirmed on tenant-scoped admin routes (`dashboard.schema.ts:33`), so client endpoints are owner-only. User confirmed model: superadmin = supervisor, admin = business owner, users belong to the business.
 
 L5 (2026-12-15, verbatim): "osea el superadmin es un desarrollado el solo es supervisor nada mas . el admin es el dueño de negocio el tiene o representa al tenant no? entonces cada admin puede crear usuarios que esto solo pertenencen al negocio no al superadmin ."
+
+L6 (2026-12-15): Independent verifier (gentle-ai-verify) verdict **PASS, 0 blockers** on T1+T2+T3: API scratch @ `4116cb9` 26 files/117 passed + build 0 (baseline @ `380d94a` 100 passed + build 0); front scratch @ `2df905b` 48 files/322 passed + build 0 (baseline @ `dd656b0` 318 passed + build 0). RED/GREEN reproduced: T1 overlay 16 failed, T2 3 failed, T3 3 failed exactly on new tenant/ownership assertions. All changed existing assertions classified INTENTIONAL (S1/S3/S4 contract); superadmin/global paths behavior-identical. Invariants held: both workspaces byte-identical, no package.json/lock change, gas-admin-ui WIP untouched. Advisories: raw tenant id shown as scope label; legacy tenant-less user rows remain in superadmin global list (owner will delete them per S2); client coupon read/redeem now 403 for non-owners (staff use admin routes).
+
+## Status
+
+CLOSED (2026-12-15): T1 `2e75fc0` (API), T2 `4116cb9` (API), T3 `2df905b` (front), T4 report delivered. Verifier PASS 0 blockers. RDD front boundary `dd656b0`, last assess `medium/under_budget` over `dd656b0..3307310`. Push/PR user-owned decisions pending.
