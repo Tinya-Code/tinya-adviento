@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { API_URL } from '@tinya-code/gas-admin-ui';
 import { environment } from '../../../environments/environment';
 import { AuthOrchestratorService } from '../orchestrators/auth-orchestrator.service';
 
@@ -10,19 +11,54 @@ import { AuthOrchestratorService } from '../orchestrators/auth-orchestrator.serv
  * Two authenticated identities may pass:
  * - the CLIENT phone session (`session_token` written by `POST /auth/login/phone`);
  *   the package AuthService only knows `admin.session.token` and can never
- *   see this session, so the guard checks it directly;
- * - the package's admin session (orchestrator delegation), preserving the
- *   access admins had before the client session existed.
+ *   see this session, so the guard checks it directly. S9: a non-empty token
+ *   is NOT trusted blindly — it is confirmed with `GET /auth/me` (Bearer);
+ *   a rejected token (401/403) is cleared and the visitor is redirected to
+ *   the campaign root. A network failure is not proof of invalidity: the
+ *   token is kept and the visitor passes (the page needs the API anyway).
+ * - the package's admin session (orchestrator delegation): already validated
+ *   by `AuthService.restore()` on boot, so it passes without an extra trip.
+ *
+ * Mock mode (`environment.useMocks`) has no backend to ask: local check only.
  */
-export const publicAuthGuard: CanActivateFn = (route) => {
+export const publicAuthGuard: CanActivateFn = async (route) => {
   const auth = inject(AuthOrchestratorService);
-  if (sessionStorage.getItem('session_token') || auth.isAuthenticated()) {
-    return true;
-  }
+  const router = inject(Router);
 
   const slug =
     route.paramMap.get('slug') ??
     route.parent?.paramMap.get('slug') ??
     environment.campaignSlug;
-  return inject(Router).createUrlTree(['/c', slug]);
+  const redirect = () => router.createUrlTree(['/c', slug]);
+
+  // Admin session: validated at restore() — no extra trip (S9).
+  if (auth.isAuthenticated()) {
+    return true;
+  }
+
+  const token = sessionStorage.getItem('session_token');
+  if (!token) {
+    return redirect();
+  }
+
+  // Mock mode: no backend to ask — keep the local check.
+  if (environment.useMocks) {
+    return true;
+  }
+
+  try {
+    const res = await fetch(`${inject(API_URL)}/auth/me`, {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    if (res.ok) {
+      return true;
+    }
+  } catch {
+    // Unreachable API: no proof the token is invalid — keep the session.
+    return true;
+  }
+
+  // Rejected by the API: the session is dead — clear it and re-prompt.
+  sessionStorage.removeItem('session_token');
+  return redirect();
 };

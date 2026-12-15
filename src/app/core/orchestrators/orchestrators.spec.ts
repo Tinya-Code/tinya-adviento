@@ -168,7 +168,12 @@ describe('AuthOrchestratorService (single auth implementation)', () => {
     expect(deniedSession instanceof UrlTree).toBe(true);
     expect(router.serializeUrl(deniedSession)).toBe(`/c/${environment.campaignSlug}`);
 
-    const deniedPublic = runGuard(publicAuthGuard, slugRoute(environment.campaignSlug)) as UrlTree;
+    // S9: publicAuthGuard is async (confirms session_token via /auth/me in
+    // real mode; mock mode resolves locally) — await its decision.
+    const deniedPublic = (await runGuard(
+      publicAuthGuard,
+      slugRoute(environment.campaignSlug),
+    )) as UrlTree;
     expect(deniedPublic instanceof UrlTree).toBe(true);
     expect(router.serializeUrl(deniedPublic)).toBe(`/c/${environment.campaignSlug}`);
 
@@ -177,7 +182,7 @@ describe('AuthOrchestratorService (single auth implementation)', () => {
     await orchestrator.login(admin.email, admin.password);
 
     expect(runGuard(sessionAuthGuard)).toBe(true);
-    expect(runGuard(publicAuthGuard, slugRoute(environment.campaignSlug))).toBe(true);
+    expect(await runGuard(publicAuthGuard, slugRoute(environment.campaignSlug))).toBe(true);
     expect(runGuard(rolesGuard(['admin', 'superadmin']))).toBe(true);
 
     const deniedRole = runGuard(rolesGuard(['superadmin'])) as UrlTree;
