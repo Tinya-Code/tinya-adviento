@@ -158,6 +158,20 @@ describe('AppScopeProvider (S3)', () => {
     expect(sessionStorage.getItem('gas.admin.activeTenantId')).toBeNull();
     expect(provider.active()).toBeNull();
   });
+
+  it('clears persisted tenant selection when the session ends', () => {
+    sessionStorage.setItem('admin.session.token', 'tok-abc');
+    sessionStorage.setItem('gas.admin.activeTenantId', 't_1');
+    setup();
+    expect(provider.active()?.id).toBe('t_1');
+
+    const auth = TestBed.inject(AuthService);
+    (auth as unknown as { clear: () => void }).clear();
+    TestBed.flushEffects();
+
+    expect(provider.active()).toBeNull();
+    expect(sessionStorage.getItem('gas.admin.activeTenantId')).toBeNull();
+  });
 });
 
 /**

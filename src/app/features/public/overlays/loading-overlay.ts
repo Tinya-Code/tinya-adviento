@@ -5,12 +5,15 @@ import {
   computed,
   effect,
   inject,
+  input,
+  signal,
 } from '@angular/core';
 import { CampaignStore } from '../../../core/state/campaign.store';
 import { SNOW_DEFAULT } from '../../../domain/campaign.constants';
 import { LoadingScreenService } from '../services/loading-screen.service';
-import { DecorationLayerComponent } from '../shell/decoration-layer';
-import { SnowComponent } from '../shell/snow';
+import { DecorationLayerComponent } from '../components/decoration-layer';
+import { SnowComponent } from '../components/snow';
+import { UiButtonComponent } from '../shared/ui/atoms';
 import {
   ArbolAnimationComponent,
   AvionAnimationComponent,
@@ -35,6 +38,7 @@ import {
     AvionAnimationComponent,
     RegaloAnimationComponent,
     ArbolAnimationComponent,
+    UiButtonComponent,
   ],
   templateUrl: './loading-overlay.html',
   styleUrls: ['./loading-overlay.css'],
@@ -42,16 +46,14 @@ import {
 export class LoadingOverlayComponent {
   readonly service = inject(LoadingScreenService);
   readonly campaign = inject(CampaignStore);
+  /** Shows the overlay while the host is still fetching the campaign. */
+  readonly forceVisible = input(false);
 
   readonly animacion = this.service.animacion;
   readonly santa = computed(() => this.animacion() === 'santa');
 
-  /**
-   * Snow shown on top of the overlay (its own layer sits above the loading
-   * screen's z-30). Falls back to the default so the intro is never snowless
-   * while the campaign config is still loading.
-   */
-  readonly snowConfig = computed(() => this.campaign.config()?.nieve ?? SNOW_DEFAULT);
+  /** Frontend-configured snow settings shown on top of the overlay. */
+  readonly snowConfig = signal(SNOW_DEFAULT).asReadonly();
 
   /** Business name split into balanced lines for the traced SVG text. */
   readonly lineas = computed(() => this.dividir(this.campaign.config()?.negocio.nombre ?? ''));

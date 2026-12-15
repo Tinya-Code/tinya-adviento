@@ -99,6 +99,7 @@ export const superAdminsSchema: ResourceSchema = {
       type: 'boolean',
       label: 'Activo',
       default: true,
+      hiddenOn: 'create',
       width: 4,
     },
   ],

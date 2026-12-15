@@ -4,7 +4,8 @@ import { CampaignStore } from '../../../core/state/campaign.store';
 import { CAMPAIGN_API } from '../../../core/tokens';
 import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
 import { ANIMACIONES } from '../../../domain/campaign.constants';
-import { DecorationLayerComponent } from '../shell/decoration-layer';
+import { DecorationLayerComponent } from '../components/decoration-layer';
+import { TinyaCreditSignComponent } from '../components/tinya-credit-sign';
 import { EffectsService } from '../services/effects.service';
 import { LoadingOverlayComponent } from './loading-overlay';
 import { LoadingScreenService } from '../services/loading-screen.service';
@@ -172,10 +173,10 @@ describe('LoadingScreens & Atmosphere (Fase C + Pulido)', () => {
 
   it('keeps the prototype white dots on the bottom-right gift and the stocking', () => {
     TestBed.configureTestingModule({
-      imports: [DecorationLayerComponent],
+      imports: [TinyaCreditSignComponent],
       providers: [EffectsService],
     });
-    const fixture = TestBed.createComponent(DecorationLayerComponent);
+    const fixture = TestBed.createComponent(TinyaCreditSignComponent);
     fixture.detectChanges();
     const svgs = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('svg'));
 

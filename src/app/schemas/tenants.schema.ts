@@ -71,7 +71,7 @@ export const tenantsSchema: ResourceSchema = {
     },
     {
       key: 'createdAt',
-      type: 'date',
+      type: 'readonly-text',
       label: 'Fecha de creación',
       readonly: true,
       hiddenOn: 'create',

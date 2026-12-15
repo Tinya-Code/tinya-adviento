@@ -9,9 +9,9 @@ import { CAMPAIGN_API } from '../../core/tokens';
 import { MockCampaignApi } from '../../data/mocks/mock-campaign-api';
 import { LANDING_CONFIG } from '../../data/landing.config';
 import { LoadingScreenService } from '../../features/public/services/loading-screen.service';
-import { LandingHeaderComponent } from './landing-header/landing-header';
-import { LandingPageComponent } from './landing-page/landing-page';
-import { LoginModalComponent } from './login-modal/login-modal';
+import { LandingHeaderComponent } from '../../features/public/landing/landing-header/landing-header';
+import { LandingPageComponent } from './landing-page';
+import { LoginModalComponent } from '../../features/public/landing/login-modal/login-modal';
 
 describe('Landing & LoginModal (Fase B)', () => {
   it('LandingHeaderComponent renders logo and emits loginClick on Ingresar', () => {

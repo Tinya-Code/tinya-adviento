@@ -21,7 +21,7 @@ export interface LandingConfig {
 
 /** The landing's own config — independent from any campaign served by the API. */
 export const LANDING_CONFIG: LandingConfig = {
-  negocio: { nombre: 'Peluquería Estilo Norte', logo: '✂️', direccion: 'Av. Los Pinos 123' },
+  negocio: { nombre: 'Peluquería Estilo Norte', logo: '🎁', direccion: 'Av. Los Pinos 123' },
   pagina: { titulo: 'Calendario de Adviento', subtitulo: 'Cada día una sorpresa para ti' },
   calendario: { fechaInicio: '2026-12-01', totalDias: 24 },
   contacto: { horario: 'Lun a Sáb, 9 a. m. – 8 p. m.' },

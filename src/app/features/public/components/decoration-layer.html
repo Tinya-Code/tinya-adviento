@@ -1,0 +1,23 @@
+<div
+  class="pointer-events-none absolute inset-0 z-1 overflow-hidden"
+  aria-hidden="true"
+  (click)="tocar($event)"
+>
+  <!-- Top-left and top-right hanging light garlands -->
+  @for (side of ['left', 'right']; track side) {
+    <app-garland-shape
+      [garlandPath]="garlandPath"
+      [garlandBulbs]="garlandBulbs"
+      [side]="side"
+    />
+    <!-- Top pine branches -->
+    <app-pine-shape [side]="side" />
+  }
+
+  <!-- Swaying mistletoe -->
+  <app-mistletoe-shape />
+
+  <!-- Swaying ornaments -->
+  <app-ornament-left-shape />
+  <app-ornament-right-shape />
+</div>

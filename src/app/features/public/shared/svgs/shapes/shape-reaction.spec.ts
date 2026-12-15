@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { EffectsService } from '../../../services/effects.service';
-import { DecorationLayerComponent } from '../../../shell/decoration-layer';
+import { DecorationLayerComponent } from '../../../components/decoration-layer';
+import { TinyaCreditSignComponent } from '../../../components/tinya-credit-sign';
 import { SHAPE_REACTIONS, reaccionar, wobble } from './shape-reaction';
 
 const setup = () => {
@@ -109,10 +110,16 @@ describe('shape reactions (port of `Deco.tocar`)', () => {
     );
   });
 
-  it('brings Santa for a gift tapped inside the layer', () => {
-    const { effects, root } = setup();
+  it('brings Santa for a gift tapped inside the footer', () => {
+    TestBed.configureTestingModule({
+      imports: [TinyaCreditSignComponent],
+      providers: [EffectsService],
+    });
+    const effects = TestBed.inject(EffectsService);
+    const fixture = TestBed.createComponent(TinyaCreditSignComponent);
+    fixture.detectChanges();
 
-    tap(root.querySelector('[data-shape="regalo2"]'));
+    tap((fixture.nativeElement as HTMLElement).querySelector('[data-shape="regalo2"]'));
 
     expect(kinds(effects)).toContain('santa');
     expect(effects.effects().find((e) => e.kind === 'santa')?.texto).toBe('🎁 ¡Sorpresa!');

@@ -80,7 +80,7 @@ export const campaignSchema: ResourceSchema = {
       })),
     },
 
-    // 3. Business — only `nombre` and `logo` are editable (S10)
+    // 3. Business — only `nombre` and `logo` are editable (S10), plus `status`
     {
       key: 'negocio',
       type: 'group',
@@ -91,6 +91,20 @@ export const campaignSchema: ResourceSchema = {
       fields: [
         { key: 'nombre', type: 'text', label: 'Nombre del negocio', required: true, width: 6 },
         { key: 'logo', type: 'text', label: 'Logo (emoji o URL)', width: 6 },
+      ],
+    },
+    {
+      key: 'status',
+      type: 'select',
+      label: 'Estado de la campaña',
+      required: true,
+      default: 'draft',
+      section: 'business',
+      width: 6,
+      options: [
+        { value: 'draft', label: 'Borrador (oculta al público)' },
+        { value: 'live', label: 'Activa (visible al público)' },
+        { value: 'paused', label: 'Pausada' },
       ],
     },
   ],

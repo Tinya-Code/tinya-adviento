@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type { DayType } from '../../../domain/campaign.types';
 import { EffectsService } from './effects.service';
-import { EffectsLayerComponent } from '../shell/effects-layer';
+import { EffectsLayerComponent } from '../components/effects-layer';
 
 const makeMatchMedia = (matches: boolean) =>
   (({

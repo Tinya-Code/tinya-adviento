@@ -29,11 +29,11 @@ export class CalendarOrchestratorService {
       isAvailable(config.calendario, dia, this.campaign.today()) &&
       !this.calendar.abiertos().includes(dia);
 
-    await this.calendar.abrir(dia);
-
     if (nueva) {
       this.effects.dia(contentOf(config, dia).tipo);
     }
+
+    await this.calendar.abrir(dia);
     this.modal.open({ kind: 'dia', dia });
   }
 }

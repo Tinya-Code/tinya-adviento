@@ -22,6 +22,8 @@ export class CalendarStore {
 
   /** Days opened by this client on top of what the API already reported. */
   private readonly localOpened = signal<ReadonlySet<number>>(new Set());
+  /** Prevents duplicate concurrent openDay calls while the first request is in flight. */
+  private readonly openingDays = new Set<number>();
 
   readonly dias = computed(() => {
     const config = this.campaignStore.config();
@@ -77,9 +79,22 @@ export class CalendarStore {
     const campaign = this.campaignStore.campaign();
     if (!config || !campaign) return;
     if (!isAvailable(config.calendario, dia, this.campaignStore.today())) return;
-    if (this.abiertos().includes(dia)) return;
+    if (this.abiertos().includes(dia) || this.openingDays.has(dia)) return;
 
-    const opened = await this.api.openDay(campaign.id, dia);
-    this.localOpened.set(new Set(opened));
+    this.openingDays.add(dia);
+    const previous = this.localOpened();
+    const optimistic = new Set(previous);
+    optimistic.add(dia);
+    this.localOpened.set(optimistic);
+
+    try {
+      const opened = await this.api.openDay(campaign.id, dia);
+      this.localOpened.set(new Set(opened));
+    } catch (err) {
+      this.localOpened.set(previous);
+      throw err;
+    } finally {
+      this.openingDays.delete(dia);
+    }
   }
 }

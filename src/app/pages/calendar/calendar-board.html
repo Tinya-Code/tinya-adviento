@@ -1,23 +1,148 @@
-@switch (config()?.diseno.tipo) {
-  @case ('clasico') {
-    <app-classic-grid (abrir)="abrir($event)" />
-  }
-  @case ('mosaico') {
-    <app-mosaic-grid (abrir)="abrir($event)" />
-  }
-  @case ('arbol') {
-    <app-tree-grid (abrir)="abrir($event)" />
-  }
-  @case ('rompecabezas') {
-    <app-puzzle-grid (abrir)="abrir($event)" />
-  }
-  @case ('tetris') {
-    <app-tetris-grid (abrir)="abrir($event)" />
-  }
-  @case ('mapa') {
-    <app-hand-map-grid (abrir)="abrir($event)" />
-  }
-  @default {
-    <app-classic-grid (abrir)="abrir($event)" />
+<ng-template #dayCell let-dia="dia" let-color="color" let-square="square" let-extraStyle="extraStyle">
+  <button
+    type="button"
+    class="casilla group relative flex h-full w-full min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-(--radio) bg-(--color) text-white shadow-lg inset-ring-2 inset-ring-white/20 transition before:absolute before:inset-y-0 before:left-[16%] before:w-2 before:bg-acento/55 after:absolute after:inset-x-0 after:top-[18%] after:h-2 after:bg-acento/55 hover:-translate-y-1 hover:-rotate-1 data-[estado=abierta]:bg-papel data-[estado=abierta]:text-(--color) data-[estado=abierta]:inset-ring-(--color) data-[estado=abierta]:before:hidden data-[estado=abierta]:after:hidden data-[estado=bloqueada]:brightness-70 data-[estado=bloqueada]:saturate-50 data-hoy:z-2 data-hoy:animate-latido data-hoy:drop-shadow-[0_0_10px_var(--acento)]"
+    [class.aspect-square]="square"
+    [ngStyle]="extraStyle ?? { '--color': color }"
+    [attr.data-dia]="dia"
+    [attr.data-estado]="estado(dia)"
+    [attr.data-hoy]="esHoy(dia) ? '' : null"
+    [attr.aria-label]="etiqueta(dia)"
+    (click)="abrir(dia)"
+  >
+    <span
+      class="num relative z-1 font-navidad text-[clamp(1.3rem,4.5vw,2.4rem)] leading-none font-bold [text-shadow:0_2px_3px_#0009] group-data-[estado=abierta]:[text-shadow:none]"
+      >{{ dia }}</span
+    >
+    <span class="estado relative z-1 text-[clamp(.85rem,2.5vw,1.3rem)] leading-none">{{
+      glifo(dia)
+    }}</span>
+  </button>
+</ng-template>
+
+<ng-template #shapeCell let-pieza="pieza" let-aspectSquare="aspectSquare">
+  <button
+    type="button"
+    class="casilla group pointer-events-none relative min-w-0 text-white data-[estado=abierta]:text-(--color) data-[estado=bloqueada]:brightness-70 data-[estado=bloqueada]:saturate-50 data-hoy:z-2 data-hoy:animate-latido data-hoy:drop-shadow-[0_0_10px_var(--acento)]"
+    [ngStyle]="{ '--color': pieza.color }"
+    [style.gridArea]="pieza.gridArea || null"
+    [style.aspect-ratio]="aspectSquare ? 1 : null"
+    [attr.data-dia]="pieza.dia"
+    [attr.data-estado]="estado(pieza.dia)"
+    [attr.data-hoy]="esHoy(pieza.dia) ? '' : null"
+    [attr.aria-label]="etiqueta(pieza.dia)"
+    (click)="abrir(pieza.dia)"
+  >
+    <svg
+      class="absolute inset-0 size-full overflow-visible"
+      preserveAspectRatio="none"
+      [attr.viewBox]="pieza.viewBox"
+    >
+      <path
+        class="pointer-events-auto cursor-pointer fill-(--color) transition group-hover:brightness-125 group-data-[estado=abierta]:fill-papel"
+        [attr.d]="pieza.relleno"
+      />
+      <path
+        class="fill-none stroke-white/50 [stroke-linecap:round] group-data-[estado=abierta]:stroke-(--color)"
+        [attr.d]="pieza.borde"
+        [attr.stroke-width]="5"
+      />
+    </svg>
+    <span
+      class="rotulo pointer-events-none absolute flex flex-col items-center justify-center"
+      [ngStyle]="pieza.labelStyle"
+    >
+      <span
+        class="num relative z-1 font-navidad text-[clamp(1.3rem,4.5vw,2.4rem)] leading-none font-bold [text-shadow:0_2px_3px_#0009] group-data-[estado=abierta]:[text-shadow:none]"
+        >{{ pieza.dia }}</span
+      >
+      <span class="estado relative z-1 text-[clamp(.85rem,2.5vw,1.3rem)] leading-none">{{
+        glifo(pieza.dia)
+      }}</span>
+    </span>
+  </button>
+</ng-template>
+
+@if (config()?.diseno.tipo === 'tetris' || config()?.diseno.tipo === 'mapa') {
+  <div class="tablero mx-auto grid gap-0">
+    @for (pieza of shapePieces(); track $index) {
+      <ng-container *ngTemplateOutlet="shapeCell; context: { pieza: pieza, aspectSquare: false }" />
+    }
+  </div>
+} @else {
+  @switch (config()?.diseno.tipo) {
+    @case ('mosaico') {
+      <div
+        class="tablero grid grid-flow-dense gap-(--sep)"
+        [style.gridTemplateColumns]="'repeat(' + gridCols() + ',1fr)'"
+        [style.gridAutoRows.px]="mosaicRowSize()"
+      >
+        @for (celda of mosaicCells(); track celda.dia) {
+          <ng-container
+            *ngTemplateOutlet="
+              dayCell;
+              context: {
+                dia: celda.dia,
+                color: celda.color,
+                square: false,
+                extraStyle: {
+                  '--color': celda.color,
+                  'grid-column': 'span ' + celda.span.w,
+                  'grid-row': 'span ' + celda.span.h
+                }
+              }
+            "
+          />
+        }
+      </div>
+    }
+    @case ('arbol') {
+      <div class="tablero flex flex-col items-center gap-(--sep)">
+        <span class="estrella text-5xl leading-none text-acento">★</span>
+        @for (fila of treeRows(); track $index) {
+          <div class="fila flex w-full justify-center gap-(--sep)">
+            @for (dia of fila; track dia) {
+              <ng-container
+                *ngTemplateOutlet="
+                  dayCell;
+                  context: {
+                    dia: dia,
+                    color: 'var(--primario)',
+                    square: true,
+                    extraStyle: {
+                      '--color': 'var(--primario)',
+                      width: 'calc((100% - var(--sep) * ' + (treeMaxCols() - 1) + ') / ' + treeMaxCols() + ')'
+                    }
+                  }
+                "
+              />
+            }
+          </div>
+        }
+        <div class="tronco h-15 w-[14%] rounded-b-xl bg-[#6b4226]"></div>
+      </div>
+    }
+    @case ('rompecabezas') {
+      <div class="tablero grid gap-0 p-[6%]">
+        @for (pieza of puzzleCells(); track pieza.dia) {
+          <ng-container *ngTemplateOutlet="shapeCell; context: { pieza: pieza, aspectSquare: true }" />
+        }
+      </div>
+    }
+    @default {
+      <div
+        class="tablero grid gap-(--sep)"
+        [style.gridTemplateColumns]="'repeat(' + gridCols() + ',1fr)'"
+      >
+        @for (celda of classicCells(); track celda.dia) {
+          <ng-container
+            *ngTemplateOutlet="
+              dayCell;
+              context: { dia: celda.dia, color: celda.color, square: true }
+            "
+          />
+        }
+      </div>
+    }
   }
 }

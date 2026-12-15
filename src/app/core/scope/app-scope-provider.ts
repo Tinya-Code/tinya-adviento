@@ -1,8 +1,8 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { effect, inject, Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
-import { API_URL, AuthService } from '@tinya-code/gas-admin-ui';
+import { API_URL, AuthService, ScopeState } from '@tinya-code/gas-admin-ui';
 import type { ScopeOption, ScopePage, ScopeProvider } from '@tinya-code/gas-admin-ui';
 
 /**
@@ -22,13 +22,34 @@ export class AppScopeProvider implements ScopeProvider {
   private readonly apiUrl = inject(API_URL);
   /** Sesión del admin: única dueña del token (Bearer contra `/super/*`). */
   private readonly auth = inject(AuthService);
+  private readonly scopeState = inject(ScopeState);
 
   private readonly _activeId = signal<string | null>(null);
   private readonly _options = signal<ScopeOption[]>([]);
 
   constructor() {
     const stored = sessionStorage.getItem(STORAGE_KEY);
-    if (stored) this._activeId.set(stored);
+    if (stored && this.auth.token()) {
+      this._activeId.set(stored);
+    } else if (stored) {
+      sessionStorage.removeItem(STORAGE_KEY);
+    }
+
+    // Clear persisted tenant selection when the admin session ends (logout or expiration)
+    // so a subsequent login starts clean without a stale locked scope.
+    let hadSession = Boolean(this.auth.token()) || this.auth.isAuthenticated();
+    effect(() => {
+      const hasSession = Boolean(this.auth.token()) || this.auth.isAuthenticated();
+      if (hasSession) {
+        hadSession = true;
+      } else if (hadSession) {
+        hadSession = false;
+        this._activeId.set(null);
+        this._options.set([]);
+        sessionStorage.removeItem(STORAGE_KEY);
+        this.scopeState.bump();
+      }
+    });
   }
 
   /**

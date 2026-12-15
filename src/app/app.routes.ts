@@ -27,7 +27,7 @@ export const routes: Routes = [
         path: '',
         pathMatch: 'full',
         loadComponent: () =>
-          import('./pages/landing/landing-page/landing-page').then(
+          import('./pages/landing/landing-page').then(
             (m) => m.LandingPageComponent,
           ),
       },
@@ -35,7 +35,7 @@ export const routes: Routes = [
         path: '',
         canActivate: [campaignLiveGuard, publicAuthGuard],
         loadComponent: () =>
-          import('./pages/public-layout').then((m) => m.PublicLayoutComponent),
+          import('./features/public/layout/public-layout').then((m) => m.PublicLayoutComponent),
         children: [
           {
             path: 'calendario',
@@ -56,18 +56,6 @@ export const routes: Routes = [
     path: 'v/:code',
     loadComponent: () =>
       import('./pages/cashier/coupon-view').then((m) => m.CouponViewComponent),
-  },
-  {
-    path: 'login',
-    loadComponent: () => import('@tinya-code/gas-admin-ui').then((m) => m.Login),
-  },
-  // Login dedicado del cliente: solo teléfono.
-  {
-    path: 'cliente/login',
-    loadComponent: () =>
-      import('./pages/client-login/client-login').then(
-        (m) => m.ClientLoginComponent,
-      ),
   },
   // Admin shell (dueño/superadmin): outside the public layout on purpose.
   {

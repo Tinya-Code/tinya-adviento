@@ -5,6 +5,8 @@ import { COUPON_API } from '../../core/tokens';
 import { CampaignStore } from '../../core/state/campaign.store';
 import { CouponStatusPipe } from '../../features/public/shared/pipes/coupon-status.pipe';
 import { DaysLeftPipe } from '../../features/public/shared/pipes/days-left.pipe';
+import { UiButtonComponent } from '../../features/public/shared/ui/atoms';
+import { TinyaCreditSignComponent } from '../../features/public/components/tinya-credit-sign';
 import {
   AlreadyRedeemedError,
   CouponExpiredError,
@@ -30,7 +32,7 @@ function mensajeDeCanje(err: unknown): string {
  */
 @Component({
   selector: 'app-coupon-view',
-  imports: [CouponStatusPipe, DaysLeftPipe],
+  imports: [CouponStatusPipe, DaysLeftPipe, UiButtonComponent, TinyaCreditSignComponent],
   templateUrl: './coupon-view.html',
 })
 export class CouponViewComponent {

@@ -3,6 +3,7 @@ import { COUPON_API } from '../../core/tokens';
 import { CampaignStore } from '../../core/state/campaign.store';
 import { ModalService } from '../../features/public/overlays/modal';
 import { CouponStatusPipe } from '../../features/public/shared/pipes/coupon-status.pipe';
+import { UiButtonComponent } from '../../features/public/shared/ui/atoms';
 import type { Coupon } from '../../domain/contracts';
 
 /**
@@ -13,7 +14,7 @@ import type { Coupon } from '../../domain/contracts';
 @Component({
   selector: 'app-wallet',
   standalone: true,
-  imports: [CouponStatusPipe],
+  imports: [CouponStatusPipe, UiButtonComponent],
   templateUrl: './wallet.html',
 })
 export class WalletComponent {
