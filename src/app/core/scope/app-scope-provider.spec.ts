@@ -217,6 +217,31 @@ describe('AppScopeProvider (normal admin = own tenant)', () => {
     expect(provider.active()).toEqual({ id: 't_own', label: 't_own' });
   });
 
+  it('labels the owner option with the business NAME from the session (S8)', async () => {
+    setupWithSession({ ...OWNER, tenantName: 'Café Sol' });
+
+    const page = await provider.list('', { limit: 50 });
+
+    // S8: the switcher must show the business name, not the raw tenant id.
+    expect(page.items).toEqual([{ id: 't_own', label: 'Café Sol' }]);
+    expect(provider.active()).toEqual({ id: 't_own', label: 'Café Sol' });
+    httpMock.expectNone((r: unknown) =>
+      (r as { url: string }).url.startsWith('/api/super/tenants'),
+    );
+  });
+
+  it('falls back to the tenant id when the session has no business name (pre-existing admin)', async () => {
+    setupWithSession(OWNER);
+
+    expect(provider.active()).toEqual({ id: 't_own', label: 't_own' });
+  });
+
+  it('trims a blank tenantName down to the id fallback', async () => {
+    setupWithSession({ ...OWNER, tenantName: '   ' });
+
+    expect(provider.active()).toEqual({ id: 't_own', label: 't_own' });
+  });
+
   it('select() cannot move a normal admin off their own tenant', () => {
     setupWithSession(OWNER);
 

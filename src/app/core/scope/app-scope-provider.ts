@@ -39,23 +39,35 @@ export class AppScopeProvider implements ScopeProvider {
    * `null` → flujo switcher normal (superadmin o sesión sin tenant).
    */
   private get ownTenantId(): string | null {
+    return this.ownTenant?.id ?? null;
+  }
+
+  /**
+   * Opción del dueño con label = nombre del negocio (S8): las respuestas de
+   * auth traen `tenants/{tenantId}.name` como `tenantName`; sin él (docs
+   * pre-existentes) se cae al id crudo. El switcher nunca muestra el id
+   * cuando la sesión trae el nombre.
+   */
+  private get ownTenant(): ScopeOption | null {
     if (this.auth.role() === 'superadmin') return null;
     const user = this.auth.user() as
-      | (Record<string, unknown> & { tenantId?: string })
+      | (Record<string, unknown> & { tenantId?: string; tenantName?: string })
       | null;
     const tenantId = typeof user?.tenantId === 'string' ? user.tenantId.trim() : '';
-    return tenantId || null;
+    if (!tenantId) return null;
+    const name =
+      typeof user?.tenantName === 'string' ? user.tenantName.trim() : '';
+    return { id: tenantId, label: name || tenantId };
   }
 
   async list(
     query: string,
     { cursor, limit }: { cursor?: string; limit: number },
   ): Promise<ScopePage> {
-    const own = this.ownTenantId;
+    const own = this.ownTenant;
     if (own) {
-      const option: ScopeOption = { id: own, label: own };
-      this._options.set([option]);
-      return { items: [option] };
+      this._options.set([own]);
+      return { items: [own] };
     }
 
     const params: { [key: string]: string } = {};
@@ -91,8 +103,8 @@ export class AppScopeProvider implements ScopeProvider {
   }
 
   active(): ScopeOption | null {
-    const own = this.ownTenantId;
-    if (own) return { id: own, label: own };
+    const own = this.ownTenant;
+    if (own) return own;
     const id = this._activeId();
     if (!id) return null;
     const found = this._options().find((o) => o.id === id);
