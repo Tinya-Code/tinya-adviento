@@ -20,6 +20,7 @@
     "@angular/forms": "^22.0.0",
     "@angular/platform-browser": "^22.0.0",
     "@angular/router": "^22.0.0",
+    "@angular/service-worker": "^22.3.2",
     "@lucide/angular": "^1.92.0",
     "@tinya-code/gas-admin-ui": "^0.2.0-alpha.47",
     "firebase": "^13.4.0",

@@ -1,4 +1,4 @@
-import { inject, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { inject, provideBrowserGlobalErrorListeners, isDevMode } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import {
@@ -23,6 +23,7 @@ import { mockAdminInterceptor } from './data/mocks/mock-admin-http.interceptor';
 import { MockCampaignApi } from './data/mocks/mock-campaign-api';
 import { MockCouponApi } from './data/mocks/mock-coupon-api';
 import { environment } from '../environments/environment';
+import { provideServiceWorker } from '@angular/service-worker';
 
 // App Check activates at startup only with real credentials (Fase 4);
 // with empty keys `initAppCheck()` no-ops and tokens stay null.
@@ -84,6 +85,9 @@ export const appConfig = {
       provide: COUPON_API,
       useFactory: () =>
         environment.useMocks ? new MockCouponApi() : inject(RestCouponApi),
-    },
+    }, provideServiceWorker('ngsw-worker.js', {
+            enabled: !isDevMode(),
+            registrationStrategy: 'registerWhenStable:30000'
+          }),
   ],
 };
