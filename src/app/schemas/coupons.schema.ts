@@ -52,7 +52,7 @@ export const couponsSchema: ResourceSchema = {
     {
       id: 'openValidation',
       type: 'navigate',
-      label: 'Abrir vista QR',
+      label: 'Validar / Canjear',
       urlTemplate: '/v/{code}',
       variant: 'outline',
     },

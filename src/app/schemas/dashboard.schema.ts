@@ -26,8 +26,8 @@ export const dashboardSchema: ResourceSchema = {
       key: 'scanRedeem',
       label: 'Escanear y Canjear Cupón',
       help: 'Apunta la cámara al QR del cliente para validar y canjear el cupón',
-      width: 3,
-      mobileWidth: 6,
+      width: 12,
+      mobileWidth: 12,
       request: {
         method: 'POST',
         endpoint: '/admin/campaigns/current/coupons/{code}/redeem',

@@ -1,33 +1,73 @@
 /* Cashier coupon-view card (port of `tpl-caja` validation card). */
 .ticket {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
   text-align: center;
-  padding: 1rem;
-  border: 1px solid var(--color-tinta, currentColor);
-  border-radius: var(--radio, 0.5rem);
+  padding: 1.75rem 1.5rem;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: var(--radio, 1rem);
   background: var(--color-papel, #ffffff);
-  color: var(--color-tinta, #000);
-  max-width: 22rem;
+  color: var(--color-tinta, #18181b);
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.14);
+  max-width: 26rem;
   margin: 0 auto;
 }
 
 .code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 1.25rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
-  margin-bottom: 0.5rem;
+  letter-spacing: 0.06em;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: rgba(0, 0, 0, 0.04);
+  margin-bottom: 0.25rem;
+  word-break: break-word;
+}
+
+.negocio {
+  font-size: 0.875rem;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.beneficio {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.titulo {
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .aviso {
   color: var(--color-acento, #b3202a);
   font-weight: 700;
+  margin-top: 0.25rem;
 }
 
 .condiciones {
-  font-size: 0.9rem;
-  opacity: 0.85;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  opacity: 0.8;
 }
 
 .estado {
   font-weight: 700;
+  margin-top: 0.25rem;
+}
+
+.fechas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
   margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed rgba(0, 0, 0, 0.15);
+  font-size: 0.8125rem;
+  opacity: 0.75;
 }

@@ -34,6 +34,7 @@ function mensajeDeCanje(err: unknown): string {
   selector: 'app-coupon-view',
   imports: [CouponStatusPipe, DaysLeftPipe, UiButtonComponent, TinyaCreditSignComponent],
   templateUrl: './coupon-view.html',
+  styleUrl: './coupon-view.css',
 })
 export class CouponViewComponent {
   private readonly route = inject(ActivatedRoute);
