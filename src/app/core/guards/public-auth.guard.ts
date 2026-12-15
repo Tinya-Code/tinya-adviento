@@ -53,12 +53,16 @@ export const publicAuthGuard: CanActivateFn = async (route) => {
     if (res.ok) {
       return true;
     }
+    if (res.status === 401 || res.status === 403) {
+      // Rejected by the API: the session is dead — clear it and re-prompt.
+      sessionStorage.removeItem('session_token');
+      return redirect();
+    }
+    // 5xx/429/other: the API answered, but this is not proof the token is
+    // invalid — keep the session (same as the unreachable case).
+    return true;
   } catch {
     // Unreachable API: no proof the token is invalid — keep the session.
     return true;
   }
-
-  // Rejected by the API: the session is dead — clear it and re-prompt.
-  sessionStorage.removeItem('session_token');
-  return redirect();
 };

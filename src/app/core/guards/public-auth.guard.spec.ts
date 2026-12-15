@@ -107,6 +107,22 @@ describe('publicAuthGuard', () => {
     expect(sessionStorage.getItem('session_token')).toBe('SESSION-1');
   });
 
+  it('keeps the token and passes on a server error (5xx/429 is not proof of invalidity)', async () => {
+    sessionStorage.setItem('session_token', 'SESSION-1');
+    fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ statusCode: 500, message: 'boom' }), {
+          status: 500,
+        }),
+    );
+    (globalThis as any).fetch = fetchMock;
+
+    // A reachable-but-failing API must not log the client out: only a
+    // rejected token (401/403) proves the session is dead.
+    await expect(runGuard()).resolves.toBe(true);
+    expect(sessionStorage.getItem('session_token')).toBe('SESSION-1');
+  });
+
   it('keeps letting an admin session past without a client session or an extra trip', async () => {
     orchestratorAuthenticated = true;
 
