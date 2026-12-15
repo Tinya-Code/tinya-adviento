@@ -114,16 +114,31 @@ describe('RestCampaignApi', () => {
     expect(headers['x-firebase-appcheck']).toBeUndefined();
   });
 
-  it('getBySlug sends app-check but never Authorization, and never calls Google auth', async () => {
+  it('getBySlug sends app-check and no Authorization without a session, and never calls Google auth', async () => {
     authPresent();
     fetchMock = vi.fn(async () => bodyOf({ id: 'c1', slug: 'aviento', config: {} }));
     (globalThis as any).fetch = fetchMock;
 
     await api().getBySlug('aviento');
     const headers = lastInit().headers;
-    // Ruta pública: sin Authorization la API no exige token, así que el front
-    // no debe disparar signInAnonymously (signUp 400 en consola del usuario).
+    // Ruta pública: sin sesión no se manda token, así que el front no debe
+    // disparar signInAnonymously (signUp 400 en consola del usuario).
     expect(headers['authorization']).toBeUndefined();
+    expect(headers['x-firebase-appcheck']).toBe('APP-CHECK');
+    expect(signInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it('getBySlug sends the API session token when present (S11b openedDays)', async () => {
+    authPresent();
+    sessionStorage.setItem('session_token', 'SESSION-1');
+    fetchMock = vi.fn(async () => bodyOf({ id: 'c1', slug: 'aviento', config: {} }));
+    (globalThis as any).fetch = fetchMock;
+
+    await api().getBySlug('aviento');
+    const headers = lastInit().headers;
+    // With a session the API resolves the caller and returns THAT client's
+    // openedDays (OptionalSessionGuard); invalid/absent token stays 200.
+    expect(headers['authorization']).toBe('Bearer SESSION-1');
     expect(headers['x-firebase-appcheck']).toBe('APP-CHECK');
     expect(signInAnonymously).not.toHaveBeenCalled();
   });

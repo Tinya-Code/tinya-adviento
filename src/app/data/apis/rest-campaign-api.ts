@@ -35,17 +35,10 @@ interface OpenDayResponse {
 export class RestCampaignApi implements CampaignApi {
   private readonly baseUrl = inject(API_URL);
 
-  /** Rutas públicas: sólo App Check — sin identidad, sin Google auth. */
-  private async publicHeaders(): Promise<HeadersInit> {
-    const headers: HeadersInit = {};
-    const appCheck = await getAppCheckToken();
-    if (appCheck) headers['x-firebase-appcheck'] = appCheck;
-    return headers;
-  }
-
   /**
    * Sesión del cliente (loginByPhone) como Bearer + App Check. Sin sesión
-   * no se manda Authorization: la API responde 401 con su envelope propio.
+   * no se manda Authorization: la API responde 401 con su envelope propio,
+   * y en la ruta pública (S11b) degrada a anónimo sin bloquear.
    */
   private async sessionHeaders(): Promise<HeadersInit> {
     const headers: HeadersInit = {};
@@ -59,7 +52,9 @@ export class RestCampaignApi implements CampaignApi {
   async getBySlug(slug: string): Promise<Campaign> {
     const response = await fetch(
       `${this.baseUrl}/public/campaigns/${encodeURIComponent(slug)}`,
-      { headers: await this.publicHeaders() },
+      // S11b: optional session — with a token the API resolves the caller and
+      // returns that client's openedDays; without one it stays 200 anonymous.
+      { headers: await this.sessionHeaders() },
     );
     if (response.status === 404) throw new CampaignNotFoundError(slug);
     if (!response.ok) throw new Error(`Campaign request failed: ${response.status}`);
