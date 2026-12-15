@@ -26,6 +26,8 @@ export const usersSchema: ResourceSchema = {
   },
   endpoint: {
     list: '/admin/users',
+    // Edit mode loads the record with api.get() before showing the form.
+    get: '/admin/users/{key}',
     create: '/auth/register',
     update: '/admin/users/{key}',
     remove: '/admin/users/{key}',

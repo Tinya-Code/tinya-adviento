@@ -99,6 +99,9 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     });
     expect(usersSchema.endpoint).toEqual({
       list: '/admin/users',
+      // Edit mode loads the record through `api.get()` (form-view load());
+      // without it the edit form fails with "No se pudo cargar el registro".
+      get: '/admin/users/{key}',
       create: '/auth/register',
       update: '/admin/users/{key}',
       remove: '/admin/users/{key}',
