@@ -56,6 +56,12 @@ export class SnowComponent implements AfterViewInit {
   }
 
   private tick(canvas: HTMLCanvasElement): void {
+    // Schedule the next frame first: the loop must survive even when there is
+    // nothing to draw yet. The campaign config arrives asynchronously, so a
+    // `return` before rescheduling killed the canvas permanently (the calendar
+    // never got its snow).
+    this.frame = requestAnimationFrame(() => this.tick(canvas));
+
     const context = this.context;
     const snow = this.nieve();
     if (!context || !snow) return;
@@ -87,7 +93,5 @@ export class SnowComponent implements AfterViewInit {
       context.arc(flake.x, flake.y, flake.r * snow.tamano, 0, 7);
       context.fill();
     }
-
-    this.frame = requestAnimationFrame(() => this.tick(canvas));
   }
 }

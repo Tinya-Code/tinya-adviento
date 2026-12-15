@@ -6,6 +6,13 @@ import type { IntroAnimation } from '../../../domain/campaign.types';
 const STORAGE_KEY = 'adv:intro';
 
 /**
+ * Floor for the auto-dismiss timer. A short `intro.duracion` (or a missing
+ * one) would flash the screen away before it can be read, so every timed
+ * opening lasts at least this long. The manual `open()` has no timer.
+ */
+const MIN_DURATION_MS = 2000;
+
+/**
  * Orchestrates the loading / welcome screens (`santa`, `galleta`, `avion`,
  * `regalo`, `arbol`).
  */
@@ -38,7 +45,7 @@ export class LoadingScreenService {
     const config = this.campaign.config();
     if (config && !config.intro.activa) return;
     if (this.reloj) clearTimeout(this.reloj);
-    const durationMs = (config?.intro.duracion ?? 4) * 1000;
+    const durationMs = Math.max((config?.intro.duracion ?? 4) * 1000, MIN_DURATION_MS);
     this.reloj = setTimeout(() => this.close(), durationMs);
     this.recordDay();
     this.visible.set(true);
@@ -66,7 +73,10 @@ export class LoadingScreenService {
         /* proceed: private mode should not block */
       }
     }
-    this.reloj = setTimeout(() => this.close(), config.intro.duracion * 1000);
+    this.reloj = setTimeout(
+      () => this.close(),
+      Math.max(config.intro.duracion * 1000, MIN_DURATION_MS),
+    );
     this.visible.set(true);
   }
 

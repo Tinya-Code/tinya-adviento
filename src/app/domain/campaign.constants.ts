@@ -1,4 +1,4 @@
-import type { DayType, DesignKind, IntroAnimation, ThemeColors } from './campaign.types';
+import type { DayType, DesignKind, IntroAnimation, SnowConfig, ThemeColors } from './campaign.types';
 
 /** Ready-made color themes (admin presets). */
 export const TEMAS: Record<string, ThemeColors> = {
@@ -45,3 +45,17 @@ export const CELL_COLORS: readonly string[] = [
   'color-mix(in srgb,var(--primario) 60%,#000)',
   'color-mix(in srgb,var(--secundario) 65%,var(--acento))',
 ];
+
+/**
+ * Snow used when the campaign config carries no `nieve` block (or has not
+ * loaded yet), so the snow never silently disappears. An explicit
+ * `nieve.activa: false` still wins: this only fills in a missing value.
+ */
+export const SNOW_DEFAULT: SnowConfig = {
+  activa: true,
+  cantidad: 140,
+  velocidad: 1,
+  tamano: 2.5,
+  viento: 0.3,
+  color: '#ffffff',
+};

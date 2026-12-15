@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { afterEach, vi } from 'vitest';
 import { CampaignStore } from '../../../core/state/campaign.store';
 import { CAMPAIGN_API } from '../../../core/tokens';
 import { MockCampaignApi } from '../../../data/mocks/mock-campaign-api';
@@ -16,7 +17,16 @@ describe('LoadingScreens & Atmosphere (Fase C + Pulido)', () => {
     localStorage.clear();
   });
 
-  const setup = async (animacion: string = 'galleta', activa = true, frecuencia: 'siempre' | 'dia' = 'siempre') => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const setup = async (
+    animacion: string = 'galleta',
+    activa = true,
+    frecuencia: 'siempre' | 'dia' = 'siempre',
+    duracion = 5,
+  ) => {
     await TestBed.configureTestingModule({
       imports: [LoadingOverlayComponent],
       providers: [
@@ -29,7 +39,7 @@ describe('LoadingScreens & Atmosphere (Fase C + Pulido)', () => {
               activa,
               animacion,
               globo: '¡Jo, jo, jo!',
-              duracion: 5,
+              duracion,
               frecuencia,
               mensajes: {
                 antes: 'Antes',
@@ -97,6 +107,34 @@ describe('LoadingScreens & Atmosphere (Fase C + Pulido)', () => {
     fixture.detectChanges();
     expect(service.visible()).toBe(false);
     expect(localStorage.getItem(STORAGE_KEY)).toBe(hoy());
+  });
+
+  it('holds the loading screen for at least 2s even when duracion is shorter', async () => {
+    await setup('galleta', true, 'siempre', 1);
+    const service = TestBed.inject(LoadingScreenService);
+
+    vi.useFakeTimers();
+    service.show();
+    expect(service.visible()).toBe(true);
+
+    vi.advanceTimersByTime(1000);
+    expect(service.visible()).toBe(true);
+
+    vi.advanceTimersByTime(1000);
+    expect(service.visible()).toBe(false);
+  });
+
+  it('renders snow on the loading overlay while it is visible', async () => {
+    await setup('galleta');
+    const service = TestBed.inject(LoadingScreenService);
+    const fixture = TestBed.createComponent(LoadingOverlayComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-snow')).toBeNull();
+
+    service.show();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-snow')).not.toBeNull();
   });
 
   it('openAuto respects activa, frecuencia "dia", and #canje= hash guard', async () => {

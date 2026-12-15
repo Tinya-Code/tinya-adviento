@@ -7,8 +7,10 @@ import {
   inject,
 } from '@angular/core';
 import { CampaignStore } from '../../../core/state/campaign.store';
+import { SNOW_DEFAULT } from '../../../domain/campaign.constants';
 import { LoadingScreenService } from '../services/loading-screen.service';
 import { DecorationLayerComponent } from '../shell/decoration-layer';
+import { SnowComponent } from '../shell/snow';
 import {
   ArbolAnimationComponent,
   AvionAnimationComponent,
@@ -27,6 +29,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DecorationLayerComponent,
+    SnowComponent,
     SantaAnimationComponent,
     GalletaAnimationComponent,
     AvionAnimationComponent,
@@ -42,6 +45,13 @@ export class LoadingOverlayComponent {
 
   readonly animacion = this.service.animacion;
   readonly santa = computed(() => this.animacion() === 'santa');
+
+  /**
+   * Snow shown on top of the overlay (its own layer sits above the loading
+   * screen's z-30). Falls back to the default so the intro is never snowless
+   * while the campaign config is still loading.
+   */
+  readonly snowConfig = computed(() => this.campaign.config()?.nieve ?? SNOW_DEFAULT);
 
   /** Business name split into balanced lines for the traced SVG text. */
   readonly lineas = computed(() => this.dividir(this.campaign.config()?.negocio.nombre ?? ''));

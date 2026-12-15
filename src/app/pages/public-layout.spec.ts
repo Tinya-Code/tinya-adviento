@@ -5,6 +5,7 @@ import { CampaignStore } from '../core/state/campaign.store';
 import { CalendarStore } from '../core/state/calendar.store';
 import { CAMPAIGN_API } from '../core/tokens';
 import { MockCampaignApi } from '../data/mocks/mock-campaign-api';
+import { SNOW_DEFAULT } from '../domain/campaign.constants';
 import { PublicLayoutComponent } from './public-layout';
 
 describe('PublicLayoutComponent', () => {
@@ -38,6 +39,23 @@ describe('PublicLayoutComponent', () => {
     expect(root.querySelector('app-campaign-header')).not.toBeNull();
     expect(root.querySelector('app-calendar-actions')).not.toBeNull();
     expect(root.querySelector('app-house-footer')).not.toBeNull();
+  });
+
+  it('falls back to the default snow when the campaign carries no nieve block', async () => {
+    await setup();
+    TestBed.overrideProvider(CAMPAIGN_API, {
+      useValue: new MockCampaignApi({ nieve: undefined }),
+    });
+    const harness = await RouterTestingHarness.create('/c/aviento');
+    const root = harness.routeDebugElement?.nativeElement as HTMLElement;
+    for (let i = 0; i < 40 && !root.querySelector('app-campaign-header'); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      harness.detectChanges();
+    }
+
+    const component = harness.routeDebugElement
+      ?.componentInstance as PublicLayoutComponent;
+    expect(component.snowConfig()).toEqual(SNOW_DEFAULT);
   });
 
   it('shows the not-found state for an unknown slug', async () => {

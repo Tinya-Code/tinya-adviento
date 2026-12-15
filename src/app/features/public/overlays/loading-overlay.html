@@ -5,6 +5,9 @@
   class="fixed inset-0 z-30 flex flex-col items-center justify-center gap-2.5 overflow-hidden bg-[radial-gradient(circle_at_50%_35%,var(--fondo1),var(--fondo2)_75%)] p-5 text-center transition-all duration-600 data-[santa]:max-md:justify-start data-[santa]:max-md:pt-[7vh] data-[santa]:md:pr-[36vw]"
   [class.hidden]="!service.visible()"
 >
+  @if (service.visible()) {
+    <app-snow [nieve]="snowConfig()" />
+  }
   <app-decoration-layer [santa]="santa()" />
   <div class="contents">
     @if (santa()) {

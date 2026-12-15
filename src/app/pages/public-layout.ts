@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterOutlet } from '@angular/router';
 import { CampaignStore } from '../core/state/campaign.store';
 import { todayInLima } from '../domain/dates';
-import { TEMAS } from '../domain/campaign.constants';
+import { SNOW_DEFAULT, TEMAS } from '../domain/campaign.constants';
 import { applyCampaignTheme } from '../features/public/shared/campaign-theme';
 import { CampaignHeaderComponent } from '../features/public/shell/campaign-header';
 import { HouseFooterComponent } from '../features/public/shell/house-footer';
@@ -42,7 +42,9 @@ export class PublicLayoutComponent {
   private readonly campaignStore = inject(CampaignStore);
 
   /** Snow config of the loaded campaign, supplied to `app-snow`. */
-  readonly snowConfig = computed(() => this.campaignStore.config()?.nieve ?? null);
+  readonly snowConfig = computed(
+    () => this.campaignStore.config()?.nieve ?? SNOW_DEFAULT,
+  );
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly paramMap = toSignal(
