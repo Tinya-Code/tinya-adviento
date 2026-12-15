@@ -31,10 +31,33 @@ export class AppScopeProvider implements ScopeProvider {
     if (stored) this._activeId.set(stored);
   }
 
+  /**
+   * Scope fijo del admin normal (dueño): su `tenantId` de sesión. El
+   * switcher es superadmin-only (`GET /super/tenants` → 403), así que sin
+   * esto el dueño nunca puede establecer scope y `withScopeAttach` falla
+   * ruidoso en todo recurso `scope: 'tenant'` (tenant-scoping S6).
+   * `null` → flujo switcher normal (superadmin o sesión sin tenant).
+   */
+  private get ownTenantId(): string | null {
+    if (this.auth.role() === 'superadmin') return null;
+    const user = this.auth.user() as
+      | (Record<string, unknown> & { tenantId?: string })
+      | null;
+    const tenantId = typeof user?.tenantId === 'string' ? user.tenantId.trim() : '';
+    return tenantId || null;
+  }
+
   async list(
     query: string,
     { cursor, limit }: { cursor?: string; limit: number },
   ): Promise<ScopePage> {
+    const own = this.ownTenantId;
+    if (own) {
+      const option: ScopeOption = { id: own, label: own };
+      this._options.set([option]);
+      return { items: [option] };
+    }
+
     const params: { [key: string]: string } = {};
     if (query) params['search'] = query;
     if (cursor) params['cursor'] = cursor;
@@ -68,6 +91,8 @@ export class AppScopeProvider implements ScopeProvider {
   }
 
   active(): ScopeOption | null {
+    const own = this.ownTenantId;
+    if (own) return { id: own, label: own };
     const id = this._activeId();
     if (!id) return null;
     const found = this._options().find((o) => o.id === id);
@@ -75,6 +100,8 @@ export class AppScopeProvider implements ScopeProvider {
   }
 
   select(id: string | null): void {
+    // Scope fijo del dueño: no se puede mover a otro negocio.
+    if (this.ownTenantId) return;
     this._activeId.set(id);
     if (id) {
       sessionStorage.setItem(STORAGE_KEY, id);

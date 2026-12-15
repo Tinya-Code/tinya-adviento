@@ -159,3 +159,83 @@ describe('AppScopeProvider (S3)', () => {
     expect(provider.active()).toBeNull();
   });
 });
+
+/**
+ * A normal admin (business owner) cannot use the switcher: `GET
+ * /super/tenants` is superadmin-only, so without a fixed scope every
+ * `scope: 'tenant'` request fails loud in `withScopeAttach`. The owner's
+ * scope IS their session tenant (tenant-scoping S6).
+ */
+describe('AppScopeProvider (normal admin = own tenant)', () => {
+  let provider: AppScopeProvider;
+  let httpMock: HttpTestingController;
+
+  function setupWithSession(user: Record<string, unknown> | null) {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: API_URL, useValue: '/api' },
+        {
+          provide: AuthService,
+          useValue: {
+            role: () => (user?.['role'] ?? 'usuario'),
+            user: () => user,
+            token: () => 'tok-abc',
+            isAuthenticated: () => user !== null,
+          },
+        },
+      ],
+    });
+    provider = TestBed.inject(AppScopeProvider);
+    httpMock = TestBed.inject(HttpTestingController);
+  }
+
+  const OWNER = { id: 'a1', name: 'Dueño', role: 'admin', tenantId: 't_own' };
+
+  afterEach(() => {
+    sessionStorage.clear();
+  });
+
+  it('list() returns the own tenant as the only option without calling /super/tenants', async () => {
+    setupWithSession(OWNER);
+
+    const page = await provider.list('', { limit: 50 });
+
+    expect(page.items).toEqual([{ id: 't_own', label: 't_own' }]);
+    httpMock.expectNone((r: unknown) =>
+      (r as { url: string }).url.startsWith('/api/super/tenants'),
+    );
+  });
+
+  it('active() returns the own tenant even with a stale foreign selection', () => {
+    sessionStorage.setItem('gas.admin.activeTenantId', 't_other');
+    setupWithSession(OWNER);
+
+    expect(provider.active()).toEqual({ id: 't_own', label: 't_own' });
+  });
+
+  it('select() cannot move a normal admin off their own tenant', () => {
+    setupWithSession(OWNER);
+
+    provider.select('t_other');
+
+    expect(provider.active()).toEqual({ id: 't_own', label: 't_own' });
+    expect(sessionStorage.getItem('gas.admin.activeTenantId')).toBeNull();
+  });
+
+  it('falls back to the switcher flow when the session has no tenant (superadmin)', async () => {
+    setupWithSession({ id: 's1', name: 'Super', role: 'superadmin' });
+
+    const promise = provider.list('', { limit: 50 });
+    const req = httpMock.expectOne((r: unknown) =>
+      (r as { url: string }).url.startsWith('/api/super/tenants'),
+    );
+    req.flush({ items: [{ id: 't_1', name: 'Café' }], total: 1 });
+
+    const page = await promise;
+    expect(page.items).toEqual([{ id: 't_1', label: 'Café' }]);
+  });
+});
