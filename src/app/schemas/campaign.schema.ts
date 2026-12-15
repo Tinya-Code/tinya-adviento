@@ -1,5 +1,5 @@
 import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
-import { DISENOS, TEMAS } from '../domain/campaign.constants';
+import { DISENOS, PRESENTACIONES, TEMAS } from '../domain/campaign.constants';
 
 /**
  * Campaign configuration singleton (PLAN-FASES §7.1).
@@ -91,6 +91,28 @@ export const campaignSchema: ResourceSchema = {
       fields: [
         { key: 'nombre', type: 'text', label: 'Nombre del negocio', required: true, width: 6 },
         { key: 'logo', type: 'text', label: 'Logo (emoji o URL)', width: 6 },
+      ],
+    },
+    {
+      key: 'calendario',
+      type: 'group',
+      label: 'Duración de la campaña',
+      display: 'inline',
+      section: 'business',
+      width: 12,
+      fields: [
+        {
+          key: 'preset',
+          type: 'select',
+          label: 'Paquete de días',
+          required: true,
+          default: '12-navidad',
+          width: 6,
+          options: Object.entries(PRESENTACIONES).map(([value, spec]) => ({
+            value,
+            label: spec.nombre,
+          })),
+        },
       ],
     },
     {

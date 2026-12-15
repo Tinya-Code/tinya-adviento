@@ -10,11 +10,10 @@ export const TEMAS: Record<string, ThemeColors> = {
 
 /** Duration presets (admin). */
 export const PRESENTACIONES: Record<string, { nombre: string; totalDias: number; fechaInicio: string }> = {
-  '24': { nombre: 'Adviento (24 días)', totalDias: 24, fechaInicio: '2026-12-01' },
-  '25': { nombre: 'Hasta Navidad (25 días)', totalDias: 25, fechaInicio: '2026-12-01' },
-  '31': { nombre: 'Todo diciembre (31 días)', totalDias: 31, fechaInicio: '2026-12-01' },
-  '12': { nombre: '12 días de Navidad (13–24)', totalDias: 12, fechaInicio: '2026-12-13' },
-  '7': { nombre: 'Semana navideña (18–24)', totalDias: 7, fechaInicio: '2026-12-18' },
+  '7-navidad': { nombre: '7 días hasta Navidad (18 dic – 24 dic)', totalDias: 7, fechaInicio: '2026-12-18' },
+  '12-navidad': { nombre: '12 días hasta Navidad (13 dic – 24 dic)', totalDias: 12, fechaInicio: '2026-12-13' },
+  '14-reyes': { nombre: 'Navidad a Bajada de Reyes — 14 días (24 dic – 6 ene)', totalDias: 14, fechaInicio: '2026-12-24' },
+  '20-reyes': { nombre: '7 días antes de Navidad a Reyes — 20 días (18 dic – 6 ene)', totalDias: 20, fechaInicio: '2026-12-18' },
 };
 
 /** Fields and icon per day content type. */
