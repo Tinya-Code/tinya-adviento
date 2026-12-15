@@ -21,12 +21,34 @@ S6 — Package corrections where evidence shows a real gap ("tendrias que hacer 
 
 S7 — Calendar redirect after client login ("iniciando secion como usuario no me deja entrar al calendario"): ALREADY FIXED in `dd656b0` and reproduced in a real browser this session — login → `FINAL_URL http://localhost:4200/c/aviento/calendario`, calendar rendered, `session_token` present, 0 console errors. No further work unless a new failure is reported.
 
+S8 — Switcher label shows the business NAME, not the raw tenant id ("Label del switcher muestra el tenantId crudo en vez del nombre del negocio"): the owner's scope option label resolves to the tenant's `name`. Source of truth: `tenants/{tenantId}.name`, delivered to the front through the auth responses (`login`, `/auth/me`) as `tenantName` for admin sessions; front falls back to the id only when absent (pre-existing admin docs).
+
+S9 — Client route guard validates the session against the API ("Guard del front acepta cualquier session_token no vacío sin validar contra la API"): `public-auth.guard` must confirm a non-empty `session_token` with `GET /auth/me` (Bearer) before allowing `/c/**` routes; invalid/expired → clear `session_token` and redirect to the campaign home. Admin sessions already validated by `AuthService.restore()` keep passing without an extra trip. Mock mode (`environment.useMocks`) keeps the local check — no backend to ask.
+
+S10 — Legacy tenant-less users leave the global list ("Usuarios legacy sin tenant siguen visibles en el listado global del superadmin"): `listUsers` excludes rows with no `tenantId` from results; the owner deletes the rows themselves (S2), they are not tenant data and must not show as such.
+
+S11 — Remaining audit items, fixed with real criteria ("Pendientes de la auditoría sin decisión ... dale correccion a esos"):
+  - S11a `openDay` enforces caller-tenant vs campaign-tenant: when both the session and the campaign carry a `tenantId` and they differ, the campaign is invisible (404, no existence leak). Caller without tenant (legacy, transitional) and superadmin are not blocked.
+  - S11b `openedDays` on the public read: `GET /public/campaigns/:slug` accepts an optional session (custom optional-auth resolution) and returns that client's opened days; the front sends its `session_token` when present. Without a session the response keeps `openedDays: []`.
+  - S11c `ValidationPipe({ whitelist: true })` gains `forbidNonWhitelisted: true`: unknown properties are rejected with 400 instead of silently stripped (contract drift fails loud).
+  - S11d `CampaignConfig` typing is consistent with runtime reality: the service defends against a missing `config` (`config?.`) while at least one path dereferences it unguarded (`campaigns.service.ts:131`); make the type and every use agree (config optional + guarded, or defaulted at read).
+
+S12 — Edit form loads its record ("en la edicion del usuario me aprece esto No se pudo cargar el registro"): the users resource had no `get` endpoint on either side — form-view `load()` resolved `withKey(undefined, key)` to `undefined` and errored. Fixed: API serves `GET /admin/users/:key` (404 missing / 403 cross-tenant via `assertCanManage`) and the schema declares `get: '/admin/users/{key}'`. Phone updates were never blocked (`UpdateAdminUserDto` accepts `phone`, digits-only); the load failed before save was reachable.
+
 ## Tasks
 
 - T1 (S1, S4) API: `register()` writes session `tenantId`; `listUsers` filters by session tenant (superadmin explicit `?tenantId=`); `updateUser`/`deleteUser` ownership check. Route: inline, RED→GREEN. **DONE** — commit `2e75fc0` (API), 114→ tests green + build. Risk: item 3.
 - T2 (S3) API: coupon `redeem`/read bound to `caller.id` (+ tenant consistency on client coupon endpoints). Route: inline, RED→GREEN. **DONE** — commit `4116cb9` (API), 117 tests green + build. Risk: item 3.
 - T3 (S6) Front scope: `AppScopeProvider` pins a normal admin's scope to their session tenant (switcher is superadmin-only; without this every `scope:'tenant'` request failed loud). Package needed NO change — mechanism is sound, gap was app-level. Route: inline, RED→GREEN. **DONE** — commit `2df905b` (front), 322 tests green + build. Risk: item 2.
 - T4 (S5) Deliver audit findings report to user (no code). Route: inline. **DONE** — report delivered in-chat.
+- T5 (S8) Label: API enriches admin auth responses with `tenantName`; front `AppScopeProvider` uses it as the owner's option label. Route: inline, RED→GREEN. API **DONE** — commit `bb9abde`; front PENDING. Risk: item 3.
+- T6 (S9) Front guard: `public-auth.guard` validates `session_token` via `GET /auth/me`, clears and redirects on failure. Route: inline, RED→GREEN. PENDING. Risk: item 2.
+- T7 (S10) API: `listUsers` excludes tenant-less legacy rows. Route: inline, RED→GREEN. **DONE** — commit `bb9abde` (with T5/T8/T10/T11 batch), 140 tests green + build. Risk: item 3 (global list output changes).
+- T8 (S11a) API: `openDay` 404 on caller/campaign tenant mismatch. Route: inline, RED→GREEN. **DONE** — commit `bb9abde`, controller passes full caller. Risk: item 3 (write contract on openDay).
+- T9 (S11b) API+front: optional session on `GET /public/campaigns/:slug` serving `openedDays`; front sends Bearer when present. Route: inline, RED→GREEN. PENDING. Risk: item 3.
+- T10 (S11c) API: `forbidNonWhitelisted: true` on the global ValidationPipe. Route: inline, RED→GREEN. **DONE** — commit `bb9abde` (extracted `common/validation/global-validation.pipe.ts`). Risk: item 3 (request contract: 400 instead of strip).
+- T11 (S11d) API: `CampaignConfig` typing consistency in `campaigns.service.ts`. Route: inline, RED→GREEN. **DONE** — commit `bb9abde` (optional types + sanitize defaults + 400 on missing fechaInicio). Risk: item 3 (response shape of public campaign normalized).
+- T12 (S12) Edit-form bug: API `GET /admin/users/:key` + schema `get`. Route: inline, RED→GREEN. **DONE** — commits API `46119f3`, front `b8a0926`; API 122 tests + build, front 322 + build; route verified live (401 unauthenticated, was 404); API server restarted with new build. Risk: none (additive).
 
 ## Log
 
@@ -42,6 +64,12 @@ L5 (2026-12-15, verbatim): "osea el superadmin es un desarrollado el solo es sup
 
 L6 (2026-12-15): Independent verifier (gentle-ai-verify) verdict **PASS, 0 blockers** on T1+T2+T3: API scratch @ `4116cb9` 26 files/117 passed + build 0 (baseline @ `380d94a` 100 passed + build 0); front scratch @ `2df905b` 48 files/322 passed + build 0 (baseline @ `dd656b0` 318 passed + build 0). RED/GREEN reproduced: T1 overlay 16 failed, T2 3 failed, T3 3 failed exactly on new tenant/ownership assertions. All changed existing assertions classified INTENTIONAL (S1/S3/S4 contract); superadmin/global paths behavior-identical. Invariants held: both workspaces byte-identical, no package.json/lock change, gas-admin-ui WIP untouched. Advisories: raw tenant id shown as scope label; legacy tenant-less user rows remain in superadmin global list (owner will delete them per S2); client coupon read/redeem now 403 for non-owners (staff use admin routes).
 
+L7 (2026-12-15, verbatim): "Label del switcher muestra el tenantId crudo en vez del nombre del negocio. 2. Guard del front acepta cualquier session_token no vacío sin validar contra la API (severidad baja; endurecer si querés). 3. Usuarios legacy sin tenant siguen visibles en el listado global del superadmin — vos dijiste que los borrás (S2). 4. Pendientes de la auditoría sin decisión: openDay sin chequeo caller-tenant vs campaign-tenant (campaigns.service.ts), forbidNonWhitelisted, openedDays, typing de CampaignConfig.  dale correccion a esos"
+
+L8 (2026-12-15, verbatim): "en la edicion del usuario me aprece esto No se pudo cargar el registro Revisa tu conexión e intenta de nuevo. . parece que los datos no coinciden o la api no esta habilitada para poder realizar cambios de numeros y demas del usuario"
+
+L9 (2026-12-15): Edit-form bug diagnosed and fixed same session (T12): users schema had no `endpoint.get` (every other resource does) and the API had no `GET /admin/users/:key` — form-view `load()` → `withKey(undefined, key)` → `undefined` (api.service.ts:409-414) → error state. Create mode skipped load (form-view.ts:838-842), which is why register worked. `UpdateAdminUserDto` accepts `phone` (IsOptional/IsString, digits-normalized) — phone updates were never blocked, the load failed first. Verified live: `GET /api/v1/admin/users/probe-key` went 404 → 401 (route exists, guard active); global prefix is `api/v1` (main.ts:11). API server was running stale `node dist/main` under `nest start` — restarted via `npm run start`, Firebase re-initialized from `.env` environment credentials.
+
 ## Status
 
-CLOSED (2026-12-15): T1 `2e75fc0` (API), T2 `4116cb9` (API), T3 `2df905b` (front), T4 report delivered. Verifier PASS 0 blockers. RDD front boundary `dd656b0`, last assess `medium/under_budget` over `dd656b0..3307310`. Push/PR user-owned decisions pending.
+REOPENED (2026-12-15): user requested corrections for all four audit advisories (L7) → S8–S11, tasks T5–T11 pending. Edit-form bug (S12/T12) fixed mid-flight: API `46119f3`, front `b8a0926`, assess `medium/under_budget` over `dd656b0..b8a0926`. Earlier CLOSED record for T1–T4 stands (verifier PASS 0 blockers). Push/PR user-owned decisions pending.
