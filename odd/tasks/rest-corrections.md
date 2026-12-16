@@ -1,0 +1,73 @@
+# Feature: REST corrections — PATCH adoption
+
+> Objective: apply the approved REST corrections across `adviento-api`, `gas-admin-ui` and `tinya-adviento`, adopting PATCH for partial updates ("usar el patch").
+> Branches: `adviento-api` @ main · `gas-admin-ui` @ feat/multitenant-scope · `tinya-adviento` @ feat/migracion-angular
+> Delivery: ask-on-risk, per-repo forecast: API ~250 lines, package ~150, front ~160 (each under the 400 budget).
+> Test runners: API `npm test` · package `npx ng test --watch=false` + `npm run build` · front `npx ng test --watch=false` + `npx ng build`.
+> Engram mirror: **pending** (`mem_save` fails with `foreign-project` this session; local file is the source of truth).
+
+## Specs
+
+S1 — PATCH for every partial update (user: "vamos con las correcciones y usar el patch" / "PUT con semántica de PATCH en todo el API (merge profundo); cero PATCH en el proyecto."):
+- `adviento-api` exposes `PATCH` on every partial-update route, reusing the same handler, DTO and validation as its `PUT` twin: `PATCH /admin/campaigns/current`, `PATCH /admin/campaigns/current/days/:key`, `PATCH /admin/users/:key`, `PATCH /super/admins/:key`, `PATCH /super/tenants/:key`, `PATCH /admin/campaigns/current/coupons/:key`.
+- `PUT` keeps working unchanged during the transition (front and API deploy independently; removing PUT now would break whichever ships first). Documented as deprecated in `docs/rest-contract.md`.
+- `gas-admin-ui` gains an opt-in per schema: `endpoint.updateMethod?: 'PUT' | 'PATCH'`, default `'PUT'` (no silent breakage for other package consumers). `ApiService.update()` sends the declared method.
+- `tinya-adviento` declares `updateMethod: 'PATCH'` on every schema that has an `update` endpoint (campaign, days, users, super-admins, tenants).
+- Tests first (RED → GREEN) on all three repos; existing PUT behavior stays pinned by a test on each side.
+
+S2 — Login status (user: "POST /auth/login devuelve 201"):
+- `POST /auth/login` returns **200** instead of 201 (login creates no resource representation). `POST /auth/login/phone` already returns 200 and must not change. Front mock already answers 200 → this aligns mock and real API.
+
+S3 — Redundant `uid` (user: "uid redundante whitelisted en el DTO"):
+- The admin form stops sending `uid` on update, and `UpdateSuperAdminDto` drops the whitelisted `uid` field (with it, the `forbidNonWhitelisted` hack). Order: front first, API second, so no request 400s in between. `:key` path param remains the only identity.
+- Mechanism (implemented): the front marks both identity fields `hiddenOn: 'always'` (`super-admins.uid`, `tenants.id`) — `hidden()` keeps them out of validation and `buildPayload`, so no update body carries them. The edit form no longer displays those rows (the identity stays visible in the `:key` URL). API side: `uid`/`id` removed from the DTOs, the S11c pipe characterization inverted to pin the new 400, plus `identity-key.rejected.probe.spec.ts`. Only these two schemas declare their `keyField` as a form field (campaign/users don't; `days.day` and `coupons.code` are declared in their DTOs by design and coupons has no edit form).
+
+S4 — `status` draft trap (user: "status draft forzado en el primer guardado"):
+- Saving the campaign form without the operator touching the status field must not change the campaign's status. Reproduce the current behavior first (RED), then fix (GREEN). Exact mechanism chosen during reproduction; must keep the explicit status selector working when the operator does change it.
+
+S5 — Tenant resolution (user claim: "superadmin con limit(1) arbitrario"):
+- **Verified 2026-12-16 — claim does not hold on current code.** `resolveTenantCampaign` resolves `requested ?? session tenantId` for superadmins (session tenant = deterministic), throws 400 `tenantId is required` when neither exists, and ignores the query param for plain admins. The `limit(1)` only picks *the* campaign of an already-known tenant (one campaign per tenant by provisioning). The original arbitrary-tenant fallback predates `7295586`, which added the isolation.
+- The front attaches `?tenantId=` via `provideGasAdmin({ scope: { attach: 'query' } })` for every schema with `scope: 'tenant'`.
+- Delivered as characterization pins (no behavior change): explicit superadmin tenantId wins, session fallback, 400 before any query, admin pinned to session tenant. Logged as L3.
+
+Blocked on user decision (see Log L2) — no acceptance criteria until decided:
+
+S6 — `DELETE /super/tenants/:key` dead by construction (user: "DELETE /super/tenants/:key muerto por construcción: devuelve 409 siempre…").
+S7 — Three list shapes (user: "Tres formas de lista distintas: {items,nextCursor,total} (solo tenants), arrays crudos, y objeto agregado (dashboard).").
+S8 — Delete semantics divergence (user: "Mismo verbo, tres significados: users = hard delete, super-admins = soft delete (active:false), tenant = hard bloqueado.").
+S9 — Two name stores (user: "dos stores de nombre nunca sincronizados") — options A–D still unchosen.
+
+## Tasks
+
+| ID | Specs | Route | Status | Commit |
+|----|-------|-------|--------|--------|
+| T1 | S1 (API side) | inline | done — GREEN 191/191, lint 0 | `14c51b0` (adviento-api) |
+| T2 | S1 (package side, incl. release) | inline | done — GREEN 756/756 + build 0; published `0.2.0-alpha.55` (tag alpha, commit-first `d3fa792`) and pushed | `e1e04ba` + `d3fa792` (gas-admin-ui) |
+| T3 | S1 (front side: bump + schemas) | inline | done — RED 1 / GREEN 327/330 (3 preexistentes landing) + build 0; pushed | `bf416cf` (tinya-adviento) |
+| T4 | S2 | inline | done — RED 1 / GREEN 194/194, lint 0 | `98e80f7` (adviento-api) |
+| T5 | S3 | inline | done — RED 3 / GREEN: front 326/329 (3 preexistentes landing) + build 0, API 202/202 + lint 0 | `0e49581` (front) → `87021fd` (adviento-api) |
+| T6 | S4 | inline | pending | |
+| T7 | S5 | inline | done — characterization GREEN 198/198, lint 0 (claim disproved, behavior pinned) | `7c6288b` (adviento-api) |
+| T8 | S6 | — | blocked — needs user decision (L2) | |
+| T9 | S7 | — | blocked — needs user decision (L2) | |
+| T10 | S8 | — | blocked — needs user decision (L2) | |
+| T11 | S9 | — | blocked — needs user decision (options A–D, L2) | |
+
+## Log
+
+L1 — User request verbatim:
+> 15 inconsistencias/malas prácticas REST, las más duras:
+> - DELETE /super/tenants/:key muerto por construcción: devuelve 409 siempre porque todo tenant nace con campaña y no hay endpoint para borrar campañas — pero el front igual ofrece el botón de borrar.
+> - PUT con semántica de PATCH en todo el API (merge profundo); cero PATCH en el proyecto.
+> - Tres formas de lista distintas: {items,nextCursor,total} (solo tenants), arrays crudos, y objeto agregado (dashboard).
+> - Mismo verbo, tres significados: users = hard delete, super-admins = soft delete (active:false), tenant = hard bloqueado.
+> - Creación de usuarios vía POST /auth/register (namespace de auth para CRUD de entidades), y POST /auth/login devuelve 201.
+> - status draft forzado en el primer guardado, dos stores de nombre nunca sincronizados, superadmin con limit(1) arbitrario, uid redundante whitelisted en el DTO.  vamos con las correcciones y usar el patch
+
+L2 — Open product decisions (asked one at a time, before T8–T11): S6 tenant deletion redesign (cascade delete is destructive and irreversible — explicit consent required), S7 list shape unification (cursor everywhere vs arrays everywhere), S8 delete semantics (which resource gets hard vs soft), S9 name sync (options A–D from the earlier analysis).
+
+L3 — 2026-12-16, T7 verification evidence: the S5 premise ("superadmin sin tenantId → limit(1) arbitrario") was disproved against current code. `src/admin/admin-campaign.helper.ts:16-43` resolves `requestedTenantId ?? user.tenantId` (superadmin) / `user.tenantId` (admin, param ignored), throws 400 `tenantId is required` before any query, added by commit `7295586`. Front sends `?tenantId=` through `provideGasAdmin({ scope: { provider: appScopeHandle, attach: 'query' } })` (`src/app/app.config.ts:60`) for the six schemas with `scope: 'tenant'`. Delivered instead as characterization tests in `admin-campaign.helper.spec.ts` (4 pins); no behavior change needed.
+
+L4 — 2026-12-16, T5 done both sides. Front `0e49581`: `hiddenOn: 'always'` on `super-admins.uid` and `tenants.id` (RED 1 in schemas.spec → GREEN 326/329, 3 pre-existing landing failures, build 0). API `87021fd`: `uid`/`id` removed from `UpdateSuperAdminDto`/`UpdateTenantDto`, new `identity-key.rejected.probe.spec.ts` (RED 2 → GREEN), S11c pipe characterization inverted from "accepts the redundant record key" to "rejects" (those two tests pinned the hack and now pin the fix; GREEN 202/202, lint 0). Deploy order constraint: front must ship before the API or edits 400 on old front builds. Engram mirror still pending (`foreign-project`).
+
+L5 — 2026-12-16, release + T3. User consented to publish + push of all three repos. Findings: npm already had `0.2.0-alpha.54` (published by the user at 13:19 local from `144103d`, WITHOUT `updateMethod` — verified by grepping the published tarball), so the release needed the next number. Followed the repo convention: bump `projects/gas-admin-ui/package.json` first (`chore(release)` `d3fa792`, commit-first so npm records gitHead), build, `npm publish --tag alpha` from `dist/gas-admin-ui` (publishing from the repo root fails: npm parses `dist/...` as a git spec) → `0.2.0-alpha.55` live (registry propagation took ~20 min; npm's cached packument made an immediate `npm install` fail with ETARGET — `--prefer-online` fixed it). Pushed all three branches (`feat/user-registration-phone-login` new, `feat/multitenant-scope` fast-forward, `feat/migracion-angular` new). T3 `bf416cf`: bump to `^0.2.0-alpha.55`, `updateMethod: 'PATCH'` on the five schemas with an `update` endpoint (campaign/days/users/super-admins/tenants — verified only those five declare `update:`), RED 1 → GREEN 327/330 (3 pre-existing landing failures) + build 0; the exact-shape users endpoint test gained `updateMethod: 'PATCH'`. Pushed with the same consent. Both assesses `medium/under_budget`. `docs/rest-contract.md` updated: §1.3, §2.1/2.2/2.6/2.7/2.8 rows, and resolution notes on §3.1 (PUT deprecated), §3.6 (login 200), §3.7 (login statuses aligned, error envelope still open), §3.9 (status trap), §3.12 (identity fields gone).
