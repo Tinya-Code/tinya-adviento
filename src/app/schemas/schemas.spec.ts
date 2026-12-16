@@ -9,6 +9,7 @@ import {
   type QrScanWidget,
   type ResourceAction,
 } from '@tinya-code/gas-admin-ui';
+import { ANIMACIONES } from '../domain/campaign.constants';
 import { schemas } from './registry';
 import { campaignSchema } from './campaign.schema';
 import { dashboardSchema } from './dashboard.schema';
@@ -195,9 +196,24 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     expect(updateOnly?.label).toBe('Nueva contraseña');
   });
 
+  it('declares the loading-screen animation selector on campaignSchema (restored intro.animacion)', () => {
+    const sectionIds = campaignSchema.layout?.sections?.map((s) => s.id);
+    expect(sectionIds).toContain('intro');
+
+    const intro = campaignSchema.fields.find((f) => f.key === 'intro');
+    expect(intro).toMatchObject({ type: 'group', section: 'intro' });
+
+    const anim = (intro as Extract<FieldSchema, { type: 'group' }>).fields.find(
+      (f) => f.key === 'animacion',
+    );
+    expect(anim).toMatchObject({ type: 'rich-select', default: 'galleta' });
+    const options = (anim as Extract<FieldSchema, { type: 'rich-select' }>).options ?? [];
+    expect(options.map((o) => o.value)).toEqual([...ANIMACIONES]);
+  });
+
   it('defines the design, theme and business sections on campaignSchema without exposing pin, secret, or fechaSimulada', () => {
     const sectionIds = campaignSchema.layout?.sections?.map((s) => s.id);
-    expect(sectionIds).toEqual(['design', 'theme', 'business']);
+    expect(sectionIds).toEqual(['intro', 'design', 'theme', 'business']);
 
     const allKeys = collectFieldKeys(campaignSchema.fields);
     expect(allKeys).not.toContain('pin');

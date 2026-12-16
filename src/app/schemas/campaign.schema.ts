@@ -1,14 +1,15 @@
 import type { ResourceSchema } from '@tinya-code/gas-admin-ui';
-import { DISENOS, PRESENTACIONES, TEMAS } from '../domain/campaign.constants';
+import { ANIMACIONES, DISENOS, PRESENTACIONES, TEMAS } from '../domain/campaign.constants';
 
 /**
  * Campaign configuration singleton (PLAN-FASES §7.1).
  *
- * Shrunk to the three editable sections (S1–S10): `diseno.tipo` (design),
- * `tema` (theme/colors) and `negocio` (name + logo). The `calendario`,
- * `intro`, `pagina`, `nieve`, `colores`, `redes`, `contacto` and `canje`
- * groups are fixed product defaults written by the API template and are no
- * longer declared in the admin form.
+ * Shrunk to the editable sections (S1–S10): `diseno.tipo` (design),
+ * `tema` (theme/colors), `intro.animacion` (loading screen) and `negocio`
+ * (name + logo). The `calendario` (except `preset`), `pagina`, `nieve`,
+ * `colores`, `redes`, `contacto` and `canje` groups are fixed product
+ * defaults written by the API template and are no longer declared in the
+ * admin form.
  * Security invariants:
  * - No `fechaSimulada` or `modo: 'simulada'` (L5) — only `unlockMode: 'fecha' | 'todo'` (L6).
  * - No `pin` or `secreto` in `canje` (L8) — secrets live exclusively on the API.
@@ -34,12 +35,40 @@ export const campaignSchema: ResourceSchema = {
   layout: {
     mode: 'sections',
     sections: [
+      { id: 'intro', label: 'Pantalla de carga' },
       { id: 'design', label: 'Diseño del tablero' },
       { id: 'theme', label: 'Tema y colores' },
       { id: 'business', label: 'Negocio' },
     ],
   },
   fields: [
+    // 0. Intro — the loading-screen animation selector (restored: the
+    //    public overlay still consumes `intro.animacion`, falling back
+    //    to 'galleta' when it is missing or unknown).
+    {
+      key: 'intro',
+      type: 'group',
+      label: 'Animación de pantalla de carga',
+      display: 'inline',
+      section: 'intro',
+      width: 12,
+      fields: [
+        {
+          key: 'animacion',
+          type: 'rich-select',
+          label: 'Animación',
+          default: 'galleta',
+          cardWidth: 2,
+          width: 12,
+          options: ANIMACIONES.map((anim) => ({
+            value: anim,
+            label: anim.charAt(0).toUpperCase() + anim.slice(1),
+            preview: `<span class="text-xs font-medium uppercase">${anim}</span>`,
+          })),
+        },
+      ],
+    },
+
     // 1. Design — only `tipo` is editable; the rest of `diseno` is fixed (S2)
     {
       key: 'diseno',
