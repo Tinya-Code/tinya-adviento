@@ -26,6 +26,7 @@ export const daysSchema: ResourceSchema = {
     get: '/admin/campaigns/current/days/{key}',
     create: '/admin/campaigns/current/days',
     update: '/admin/campaigns/current/days/{key}',
+    updateMethod: 'PATCH',
     remove: '/admin/campaigns/current/days/{key}',
   },
   customEndpoints: {

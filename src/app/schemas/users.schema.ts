@@ -30,6 +30,7 @@ export const usersSchema: ResourceSchema = {
     get: '/admin/users/{key}',
     create: '/auth/register',
     update: '/admin/users/{key}',
+    updateMethod: 'PATCH',
     remove: '/admin/users/{key}',
   },
   keyField: 'id',

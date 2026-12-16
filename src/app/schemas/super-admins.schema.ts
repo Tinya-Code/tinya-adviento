@@ -21,6 +21,7 @@ export const superAdminsSchema: ResourceSchema = {
     get: '/super/admins/{key}',
     create: '/super/admins',
     update: '/super/admins/{key}',
+    updateMethod: 'PATCH',
     remove: '/super/admins/{key}',
   },
   keyField: 'uid',

@@ -27,6 +27,7 @@ export const campaignSchema: ResourceSchema = {
   endpoint: {
     get: '/admin/campaigns/current',
     update: '/admin/campaigns/current',
+    updateMethod: 'PATCH',
     responseUnwrap: { dataKey: 'config' },
   },
   keyField: 'id',

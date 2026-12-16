@@ -19,6 +19,7 @@ export const tenantsSchema: ResourceSchema = {
     get: '/super/tenants/{key}',
     create: '/super/tenants',
     update: '/super/tenants/{key}',
+    updateMethod: 'PATCH',
     remove: '/super/tenants/{key}',
   },
   keyField: 'id',

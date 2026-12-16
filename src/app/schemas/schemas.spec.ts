@@ -105,6 +105,9 @@ describe('Admin schemas (Fase 5 & 6)', () => {
       get: '/admin/users/{key}',
       create: '/auth/register',
       update: '/admin/users/{key}',
+      // S1: partial updates ride PATCH; PUT stays server-side for the
+      // deploy transition (deprecated in docs/rest-contract.md).
+      updateMethod: 'PATCH',
       remove: '/admin/users/{key}',
     });
     expect(usersSchema.keyField).toBe('id');
@@ -206,6 +209,25 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     // The `:key` route param remains the only identity.
     expect(uid?.hiddenOn).toBe('always');
     expect(tenantId?.hiddenOn).toBe('always');
+  });
+
+  it('declares PATCH as the update verb on every resource with an update endpoint (S1)', () => {
+    const withUpdate = [
+      campaignSchema,
+      daysSchema,
+      usersSchema,
+      superAdminsSchema,
+      tenantsSchema,
+    ];
+
+    for (const schema of withUpdate) {
+      expect(schema.endpoint?.update, schema.id).toBeDefined();
+      expect(schema.endpoint?.updateMethod, schema.id).toBe('PATCH');
+    }
+
+    // Resources without an update endpoint carry no verb declaration.
+    expect(couponsSchema.endpoint?.update).toBeUndefined();
+    expect(couponsSchema.endpoint?.updateMethod).toBeUndefined();
   });
 
   it('declares the loading-screen animation selector on campaignSchema (restored intro.animacion)', () => {
