@@ -20,6 +20,7 @@ const MSG_REQUIRED = 'Debes iniciar sesión para continuar.';
 const MSG_INVALID_CREDENTIALS = 'Email o contraseña incorrectos.';
 const MSG_FORBIDDEN = 'No tienes permisos para realizar esta acción.';
 const MSG_FORBIDDEN_FIELDS = 'La solicitud contiene campos no permitidos.';
+const MSG_INVALID_STATUS = 'Estado de campaña inválido. Usa draft, live o paused.';
 const MSG_DAY_RANGE = 'El día debe estar entre 1 y 31.';
 const MSG_DAY_DUPLICATE = 'Ya existe un día con ese número.';
 const MSG_TENANT_DUPLICATE = 'Ya existe un tenant con ese nombre.';
@@ -151,8 +152,11 @@ const ROUTES: Route[] = [
     pattern: ['admin', 'campaigns', 'current'],
     handle: (ctx) => {
       const result = ctx.store.updateCampaign(ctx.body);
-      return result.ok
-        ? { kind: 'response', status: 200, body: result.value }
+      if (result.ok) {
+        return { kind: 'response', status: 200, body: result.value };
+      }
+      return result.error === 'invalid_status'
+        ? envelope(400, MSG_INVALID_STATUS, ctx.path, 'BAD_REQUEST')
         : envelope(400, MSG_FORBIDDEN_FIELDS, ctx.path, 'BAD_REQUEST');
     },
   },

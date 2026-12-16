@@ -177,27 +177,46 @@ export class MockAdminStore {
    */
   getCampaign(): Record<string, unknown> {
     const { id, slug, status, config } = this.campaign;
-    return { id, slug, status, config: clone(config) };
+    // The real API injects the document status into `config` on read
+    // (admin-campaign.service.getCurrentCampaign): the admin form reads
+    // `config.status`, never the top-level one — without this injection the
+    // form's `default: 'draft'` fires on the first save (S4).
+    return { id, slug, status, config: { ...clone(config), status } };
   }
 
   updateCampaign(
     patch: Record<string, unknown>,
-  ): StoreOk<Record<string, unknown>> | StoreErr<'forbidden_fields'> {
+  ): StoreOk<Record<string, unknown>> | StoreErr<'forbidden_fields' | 'invalid_status'> {
     // Same contract as the real API: `{ config, status? }` wrapper or a
-    // direct config body (`body.config ?? body`).
-    const candidate = (
+    // direct config body (`body.config ?? body`), with `status` pulled out
+    // of the candidate, validated and written at the top level — the
+    // persisted config never carries a status key (S4).
+    const rawCandidate = (
       isPlainObject(patch['config']) ? patch['config'] : patch
     ) as Record<string, unknown>;
-    if (this.hasForbiddenFields(candidate)) {
+    if (this.hasForbiddenFields(rawCandidate)) {
       return { ok: false, error: 'forbidden_fields' };
+    }
+    const { status: candidateStatus, ...configCandidate } = rawCandidate;
+    const rawStatus = patch['status'] ?? candidateStatus;
+    if (
+      rawStatus !== undefined &&
+      rawStatus !== 'draft' &&
+      rawStatus !== 'live' &&
+      rawStatus !== 'paused'
+    ) {
+      return { ok: false, error: 'invalid_status' };
     }
     // S14: deep merge (body leaf wins, omitted nested keys survive, arrays
     // replaced wholesale, `null` is a value). A shallow spread would wipe the
     // fixed `diseno` and `negocio.prefijo` on the first save.
-    const merged = mergeDeepConfig(this.campaign.config, candidate);
+    const merged = mergeDeepConfig(this.campaign.config, configCandidate);
     for (const [key, value] of Object.entries(merged)) {
       if (IDENTITY_KEYS.includes(key)) continue;
       this.campaign.config[key] = clone(value);
+    }
+    if (rawStatus !== undefined) {
+      this.campaign.status = rawStatus;
     }
     return { ok: true, value: this.getCampaign() };
   }

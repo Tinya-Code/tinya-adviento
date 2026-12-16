@@ -166,6 +166,58 @@ describe('Mock admin HTTP layer', () => {
     expect(after).toBe(snapshot);
   });
 
+  it('injects config.status from the campaign status like the real API (S4)', async () => {
+    const body = await firstValueFrom(
+      get<Record<string, any>>('/admin/campaigns/current', asAdmin),
+    );
+    expect(body['status']).toBe('live');
+    const config = body['config'] as Record<string, unknown>;
+    // The admin form reads `config.status` (campaign schema), never the
+    // top-level one. Without this injection the field's `default: 'draft'`
+    // fires and the first save silently flips a live campaign to draft.
+    expect(config['status']).toBe('live');
+  });
+
+  it('persists status at the top level and keeps it out of config (S4)', async () => {
+    const before = await firstValueFrom(
+      get<Record<string, any>>('/admin/campaigns/current', asAdmin),
+    );
+    const config = before['config'] as Record<string, any>;
+
+    const updated = await firstValueFrom(
+      http.put<Record<string, any>>(
+        `${API}/admin/campaigns/current`,
+        { ...config, status: 'paused' },
+        asAdmin,
+      ),
+    );
+    expect(updated['status']).toBe('paused');
+    expect(updated['config']['status']).toBe('paused');
+
+    const after = await firstValueFrom(
+      get<Record<string, any>>('/admin/campaigns/current', asAdmin),
+    );
+    expect(after['status']).toBe('paused');
+    expect(after['config']['status']).toBe('paused');
+  });
+
+  it('rejects an unknown campaign status like the real API (S4)', async () => {
+    const before = await firstValueFrom(
+      get<Record<string, any>>('/admin/campaigns/current', asAdmin),
+    );
+    const config = before['config'] as Record<string, any>;
+
+    const err = await expectApiError(
+      http.put(`${API}/admin/campaigns/current`, { ...config, status: 'borrador' }, asAdmin),
+    );
+    expect(err.status).toBe(400);
+
+    const after = await firstValueFrom(
+      get<Record<string, any>>('/admin/campaigns/current', asAdmin),
+    );
+    expect(after['status']).toBe('live');
+  });
+
   it('lists days as { items, total, hasMore }', async () => {
     const body = await firstValueFrom(
       get<{ items: any[]; total: number; hasMore: boolean }>(
