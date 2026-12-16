@@ -54,7 +54,7 @@ export class ClientLoginModalComponent {
       const response = await fetch(`${this.baseUrl}/auth/login/phone`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: p }),
+        body: JSON.stringify({ phone: p, campaignSlug: this.slug() }),
       });
 
       if (!response.ok) {

@@ -74,12 +74,12 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     expect(superAdminsSchema.access).toEqual({ roles: ['superadmin'] });
   });
 
-  it('declares scope tenant on exactly campaign, days, coupons, redemptions and users (S5)', () => {
+  it('declares scope tenant on campaign, dashboard, days, coupons, redemptions and users (S5)', () => {
     const scoped = schemas
       .filter((s) => (s as { scope?: string }).scope === 'tenant')
       .map((s) => s.id)
       .sort();
-    expect(scoped).toEqual(['campaign', 'coupons', 'days', 'redemptions', 'users']);
+    expect(scoped).toEqual(['campaign', 'coupons', 'dashboard', 'days', 'redemptions', 'users']);
     // The superadmin's own views never declare it.
     expect((tenantsSchema as { scope?: string }).scope).toBeUndefined();
     expect((superAdminsSchema as { scope?: string }).scope).toBeUndefined();

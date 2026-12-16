@@ -10,6 +10,7 @@ export const dashboardSchema: ResourceSchema = {
   label: 'Panel',
   labelPlural: 'Panel',
   kind: 'dashboard',
+  scope: 'tenant',
   uiViews: {
     overview: { type: 'dashboard' },
   },

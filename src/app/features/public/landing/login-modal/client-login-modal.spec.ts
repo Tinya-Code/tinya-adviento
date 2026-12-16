@@ -44,6 +44,7 @@ describe('ClientLoginModalComponent', () => {
     // The front trims only: the API is the single place that normalizes to
     // digits and resolves legacy `+` documents, so `+` must still travel.
     expect(body.phone).toBe('+51 999 888 777');
+    expect(body.campaignSlug).toBe(environment.campaignSlug);
 
     vi.restoreAllMocks();
   });
