@@ -41,7 +41,10 @@ export const superAdminsSchema: ResourceSchema = {
       type: 'readonly-text',
       label: 'UID de usuario',
       readonly: true,
-      hiddenOn: 'create',
+      // S3: hidden in every mode — `hidden()` keeps it out of buildPayload,
+      // so an update body never re-sends the identity the `:key` path
+      // already carries (the API DTO rejects it with forbidNonWhitelisted).
+      hiddenOn: 'always',
       width: 6,
     },
     {

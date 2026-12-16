@@ -196,6 +196,18 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     expect(updateOnly?.label).toBe('Nueva contraseña');
   });
 
+  it('hides the record identity fields in every form mode — the key travels in the path, never in the body (S3)', () => {
+    const uid = superAdminsSchema.fields.find((f) => f.key === 'uid');
+    const tenantId = tenantsSchema.fields.find((f) => f.key === 'id');
+
+    // `hidden()` keeps them out of validation AND out of buildPayload
+    // (the form model skips hidden fields): an update body can no longer
+    // carry the redundant `uid`/`id` the API DTOs used to whitelist.
+    // The `:key` route param remains the only identity.
+    expect(uid?.hiddenOn).toBe('always');
+    expect(tenantId?.hiddenOn).toBe('always');
+  });
+
   it('declares the loading-screen animation selector on campaignSchema (restored intro.animacion)', () => {
     const sectionIds = campaignSchema.layout?.sections?.map((s) => s.id);
     expect(sectionIds).toContain('intro');
