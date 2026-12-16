@@ -177,6 +177,11 @@ export const daysSchema: ResourceSchema = {
           label: 'Valor (% o S/)',
           min: 0,
           width: 4,
+          // percent | fixed: neither NxM nor free applies (array = AND).
+          visibleWhen: [
+            { field: 'type', operator: 'ne', value: 'nxm' },
+            { field: 'type', operator: 'ne', value: 'free' },
+          ],
         },
         {
           key: 'buy',
@@ -184,6 +189,7 @@ export const daysSchema: ResourceSchema = {
           label: 'Comprar (N)',
           min: 2,
           width: 2,
+          visibleWhen: { field: 'type', operator: 'eq', value: 'nxm' },
         },
         {
           key: 'pay',
@@ -191,6 +197,7 @@ export const daysSchema: ResourceSchema = {
           label: 'Pagar (M)',
           min: 1,
           width: 2,
+          visibleWhen: { field: 'type', operator: 'eq', value: 'nxm' },
         },
       ],
     },

@@ -235,6 +235,28 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     });
   });
 
+  it('shows each discount subfield only for the discount types it applies to', () => {
+    const discount = daysSchema.fields.find((f) => f.key === 'discount');
+    const subfields = (discount as Extract<FieldSchema, { type: 'group' }>).fields;
+
+    // Valor: percent | fixed — i.e. NOT nxm AND NOT free (array AND).
+    expect(subfields.find((f) => f.key === 'value')?.visibleWhen).toEqual([
+      { field: 'type', operator: 'ne', value: 'nxm' },
+      { field: 'type', operator: 'ne', value: 'free' },
+    ]);
+    // Comprar (N) / Pagar (M): only NxM.
+    expect(subfields.find((f) => f.key === 'buy')?.visibleWhen).toEqual({
+      field: 'type',
+      operator: 'eq',
+      value: 'nxm',
+    });
+    expect(subfields.find((f) => f.key === 'pay')?.visibleWhen).toEqual({
+      field: 'type',
+      operator: 'eq',
+      value: 'nxm',
+    });
+  });
+
   it('offers the video day type with its provider and video URL (S4)', () => {
     const tipoField = daysSchema.fields.find((f) => f.key === 'tipo');
     const options = (tipoField as Extract<FieldSchema, { type: 'select' }>).options ?? [];
