@@ -42,12 +42,11 @@ describe('AppScopeProvider (S3)', () => {
     expect(req.request.params.get('search')).toBe('café');
     expect(req.request.params.get('limit')).toBe('10');
     expect(req.request.params.get('cursor')).toBe('t_2');
-    // Forma real de `GET /super/tenants`: `TenantRecord {id, name, status,
-    // createdAt}` — NO trae `label` (el contrato es del adaptador, no del API).
+    // Forma real de `GET /super/tenants`: sobre `{ data, meta:{ total, nextCursor } }`
+    // (S7). El adaptador mapea `data` a `ScopeOption[]` y expone `meta.nextCursor`.
     req.flush({
-      items: [{ id: 't_3', name: 'Café del Centro', status: 'active', createdAt: '2026-01-01' }],
-      nextCursor: 't_3',
-      total: 2,
+      data: [{ id: 't_3', name: 'Café del Centro', status: 'active', createdAt: '2026-01-01' }],
+      meta: { total: 2, nextCursor: 't_3' },
     });
 
     const page = await promise;
@@ -66,11 +65,11 @@ describe('AppScopeProvider (S3)', () => {
       return url.startsWith('/api/super/tenants');
     });
     req.flush({
-      items: [
+      data: [
         { id: 't_1', name: 'Café Sol', status: 'active', createdAt: '2026-01-01' },
         { id: 't_2', name: '  ', status: 'active', createdAt: '2026-01-01' },
       ],
-      total: 2,
+      meta: { total: 2, nextCursor: null },
     });
 
     const page = await promise;
@@ -96,7 +95,7 @@ describe('AppScopeProvider (S3)', () => {
       return url.startsWith('/api/super/tenants');
     });
     expect(req.request.headers.get('Authorization')).toBe('Bearer tok-abc');
-    req.flush({ items: [], total: 0 });
+    req.flush({ data: [], meta: { total: 0, nextCursor: null } });
 
     await promise;
   });
@@ -112,7 +111,7 @@ describe('AppScopeProvider (S3)', () => {
     expect(req.request.params.get('search')).toBeNull();
     expect(req.request.params.get('limit')).toBe('50');
     expect(req.request.params.get('cursor')).toBeNull();
-    req.flush({ items: [], total: 0 });
+    req.flush({ data: [], meta: { total: 0, nextCursor: null } });
 
     const page = await promise;
     expect(page).toEqual({ items: [], nextCursor: undefined });
@@ -139,8 +138,8 @@ describe('AppScopeProvider (S3)', () => {
       return url.startsWith('/api/super/tenants');
     });
     req.flush({
-      items: [{ id: 't_1', name: 'Café Sol', status: 'active', createdAt: '2026-01-01' }],
-      total: 1,
+      data: [{ id: 't_1', name: 'Café Sol', status: 'active', createdAt: '2026-01-01' }],
+      meta: { total: 1, nextCursor: null },
     });
     await promise;
 
@@ -272,7 +271,7 @@ describe('AppScopeProvider (normal admin = own tenant)', () => {
     const req = httpMock.expectOne((r: unknown) =>
       (r as { url: string }).url.startsWith('/api/super/tenants'),
     );
-    req.flush({ items: [{ id: 't_1', name: 'Café' }], total: 1 });
+    req.flush({ data: [{ id: 't_1', name: 'Café' }], meta: { total: 1, nextCursor: null } });
 
     const page = await promise;
     expect(page.items).toEqual([{ id: 't_1', label: 'Café' }]);

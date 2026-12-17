@@ -88,8 +88,8 @@ function transportError(status: number, statusText: string): MockResult {
   return { kind: 'transport-error', status, statusText };
 }
 
-function page<T>(items: T[]): { items: T[]; total: number; hasMore: boolean } {
-  return { items, total: items.length, hasMore: false };
+function page<T>(items: T[]): { data: T[]; meta: { total: number; nextCursor: string | null } } {
+  return { data: items, meta: { total: items.length, nextCursor: null } };
 }
 
 function text(body: Record<string, unknown>, key: string): string {
@@ -139,12 +139,12 @@ const ROUTES: Route[] = [
   {
     method: 'GET',
     pattern: ['admin', 'dashboard'],
-    handle: (ctx) => ({ kind: 'response', status: 200, body: ctx.store.getDashboard() }),
+    handle: (ctx) => ({ kind: 'response', status: 200, body: { data: ctx.store.getDashboard() } }),
   },
   {
     method: 'GET',
     pattern: ['admin', 'campaigns', 'current'],
-    handle: (ctx) => ({ kind: 'response', status: 200, body: ctx.store.getCampaign() }),
+    handle: (ctx) => ({ kind: 'response', status: 200, body: { data: ctx.store.getCampaign() } }),
   },
   {
     method: 'PUT',
@@ -152,7 +152,7 @@ const ROUTES: Route[] = [
     handle: (ctx) => {
       const result = ctx.store.updateCampaign(ctx.body);
       if (result.ok) {
-        return { kind: 'response', status: 200, body: result.value };
+        return { kind: 'response', status: 200, body: { data: result.value } };
       }
       return result.error === 'invalid_status'
         ? envelope(400, MSG_INVALID_STATUS, ctx.path, 'BAD_REQUEST')
@@ -171,7 +171,7 @@ const ROUTES: Route[] = [
     pattern: ['admin', 'campaigns', 'current', 'days'],
     handle: (ctx) => {
       const result = ctx.store.createDay(ctx.body);
-      if (result.ok) return { kind: 'response', status: 201, body: result.value };
+      if (result.ok) return { kind: 'response', status: 201, body: { data: result.value } };
       if (result.error === 'invalid_day') {
         return envelope(422, MSG_DAY_RANGE, ctx.path, 'VALIDATION_FAILED', [
           { path: 'day', message: MSG_DAY_RANGE },
@@ -186,7 +186,7 @@ const ROUTES: Route[] = [
     handle: (ctx) => {
       const day = ctx.store.getDay(numberKey(ctx));
       return day
-        ? { kind: 'response', status: 200, body: day }
+        ? { kind: 'response', status: 200, body: { data: day } }
         : envelope(404, MSG_NOT_FOUND, ctx.path, 'NOT_FOUND');
     },
   },
@@ -196,7 +196,7 @@ const ROUTES: Route[] = [
     handle: (ctx) => {
       const result = ctx.store.updateDay(numberKey(ctx), ctx.body);
       return result.ok
-        ? { kind: 'response', status: 200, body: result.value }
+        ? { kind: 'response', status: 200, body: { data: result.value } }
         : envelope(404, MSG_NOT_FOUND, ctx.path, 'NOT_FOUND');
     },
   },
@@ -232,7 +232,7 @@ const ROUTES: Route[] = [
     handle: (ctx) => {
       const coupon = ctx.store.getCoupon(ctx.captures['key']);
       return coupon
-        ? { kind: 'response', status: 200, body: coupon }
+        ? { kind: 'response', status: 200, body: { data: coupon } }
         : envelope(404, MSG_NOT_FOUND, ctx.path, 'NOT_FOUND');
     },
   },
@@ -258,7 +258,7 @@ const ROUTES: Route[] = [
     handle: (ctx) => {
       const redemption = ctx.store.getRedemption(ctx.captures['key']);
       return redemption
-        ? { kind: 'response', status: 200, body: redemption }
+        ? { kind: 'response', status: 200, body: { data: redemption } }
         : envelope(404, MSG_NOT_FOUND, ctx.path, 'NOT_FOUND');
     },
   },
@@ -286,12 +286,16 @@ const ROUTES: Route[] = [
       const limit = ctx.query['limit'] ? Number(ctx.query['limit']) : filtered.length;
       const page = filtered.slice(0, limit);
 
-      const nextCursor =
+      const nextCursor: string | null =
         page.length === limit && startIndex + page.length < total
-          ? page[page.length - 1]?.id
-          : undefined;
+          ? page[page.length - 1]?.id ?? null
+          : null;
 
-      return { kind: 'response', status: 200, body: { items: page, nextCursor, total } };
+      return {
+        kind: 'response',
+        status: 200,
+        body: { data: page, meta: { total, nextCursor } },
+      };
     },
   },
   {
@@ -300,7 +304,7 @@ const ROUTES: Route[] = [
     handle: (ctx) => {
       const result = ctx.store.createTenant(ctx.body);
       return result.ok
-        ? { kind: 'response', status: 201, body: result.value }
+        ? { kind: 'response', status: 201, body: { data: result.value } }
         : envelope(409, MSG_TENANT_DUPLICATE, ctx.path, 'CONFLICT');
     },
   },
@@ -310,7 +314,7 @@ const ROUTES: Route[] = [
     handle: (ctx) => {
       const tenant = ctx.store.getTenant(ctx.captures['key']);
       return tenant
-        ? { kind: 'response', status: 200, body: tenant }
+        ? { kind: 'response', status: 200, body: { data: tenant } }
         : envelope(404, MSG_NOT_FOUND, ctx.path, 'NOT_FOUND');
     },
   },
@@ -320,7 +324,7 @@ const ROUTES: Route[] = [
     handle: (ctx) => {
       const result = ctx.store.updateTenant(ctx.captures['key'], ctx.body);
       return result.ok
-        ? { kind: 'response', status: 200, body: result.value }
+        ? { kind: 'response', status: 200, body: { data: result.value } }
         : envelope(404, MSG_NOT_FOUND, ctx.path, 'NOT_FOUND');
     },
   },
@@ -346,7 +350,7 @@ const ROUTES: Route[] = [
     pattern: ['super', 'admins'],
     handle: (ctx) => {
       const result = ctx.store.createSuperAdmin(ctx.body);
-      if (result.ok) return { kind: 'response', status: 201, body: result.value };
+      if (result.ok) return { kind: 'response', status: 201, body: { data: result.value } };
       if (result.error === 'invalid_tenant') {
         return envelope(422, MSG_TENANT_MISSING, ctx.path, 'VALIDATION_FAILED', [
           { path: 'tenantId', message: MSG_TENANT_MISSING },
@@ -361,7 +365,7 @@ const ROUTES: Route[] = [
     handle: (ctx) => {
       const row = ctx.store.getSuperAdmin(ctx.captures['key']);
       return row
-        ? { kind: 'response', status: 200, body: row }
+        ? { kind: 'response', status: 200, body: { data: row } }
         : envelope(404, MSG_NOT_FOUND, ctx.path, 'NOT_FOUND');
     },
   },
@@ -371,7 +375,7 @@ const ROUTES: Route[] = [
     handle: (ctx) => {
       const result = ctx.store.updateSuperAdmin(ctx.captures['key'], ctx.body);
       return result.ok
-        ? { kind: 'response', status: 200, body: result.value }
+        ? { kind: 'response', status: 200, body: { data: result.value } }
         : envelope(404, MSG_NOT_FOUND, ctx.path, 'NOT_FOUND');
     },
   },

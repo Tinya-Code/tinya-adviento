@@ -75,46 +75,49 @@ describe('Mock admin HTTP layer', () => {
 
   // ── S1 · coverage: dashboard, campaign, days, coupons, redemptions ──────
 
-  it('serves the dashboard widget keys with AC-4.1 coherent numbers', async () => {
-    const body = await firstValueFrom(get<Record<string, number>>('/admin/dashboard', asAdmin));
+  it('serves the dashboard widget keys with AC-4.1 coherent numbers (S7 aggregate envelope)', async () => {
+    const body = await firstValueFrom(
+      get<{ data: Record<string, number> }>('/admin/dashboard', asAdmin),
+    );
     for (const key of ['totalOpens', 'totalRedemptions', 'redeemedToday', 'redemptionRate']) {
-      expect(typeof body[key]).toBe('number');
+      expect(typeof body['data'][key]).toBe('number');
     }
     const expected =
-      body['totalOpens'] > 0
-        ? Math.round((body['totalRedemptions'] / body['totalOpens']) * 1000) / 10
+      body['data']['totalOpens'] > 0
+        ? Math.round((body['data']['totalRedemptions'] / body['data']['totalOpens']) * 1000) / 10
         : 0;
-    expect(body['redemptionRate']).toBe(expected);
+    expect(body['data']['redemptionRate']).toBe(expected);
   });
 
-  it('serves the campaign as identity + nested config (API CampaignDocument)', async () => {
+  it('serves the campaign as identity + nested config (API CampaignDocument) (S7 singleton envelope)', async () => {
     const body = await firstValueFrom(
-      get<Record<string, unknown>>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
     );
-    expect(body['id']).toBeTruthy();
-    expect(body['slug']).toBe('aviento');
-    expect(typeof body['status']).toBe('string');
-    const config = body['config'] as Record<string, unknown>;
+    const data = body['data'] as Record<string, unknown>;
+    expect(data['id']).toBeTruthy();
+    expect(data['slug']).toBe('aviento');
+    expect(typeof data['status']).toBe('string');
+    const config = data['config'] as Record<string, unknown>;
     expect(typeof config).toBe('object');
     expect(config).not.toBeNull();
     expect(typeof config['calendario']).toBe('object');
     // No flat leakage: config keys live only under `config`.
-    expect(body['calendario']).toBeUndefined();
+    expect(data['calendario']).toBeUndefined();
   });
 
-  it('updates the campaign by shallow merge, keeping identity fields', async () => {
+  it('updates the campaign by shallow merge, keeping identity fields (S7 update envelope)', async () => {
     const before = await firstValueFrom(
-      get<Record<string, any>>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
-    const config = before['config'] as Record<string, any>;
+    const config = before['data']['config'] as Record<string, any>;
     config['redes'] = { ...(config['redes'] as object), whatsapp: 'https://wa.me/5411' };
 
     // Contract branch 1: `{ config }` wrapper (as the real API accepts).
     const updated = await firstValueFrom(
-      http.put<Record<string, any>>(`${API}/admin/campaigns/current`, before, asAdmin),
+      http.put<Record<string, any>>(`${API}/admin/campaigns/current`, before['data'], asAdmin),
     );
-    expect(updated['config']['redes']).toEqual(config['redes']);
-    expect(updated['slug']).toBe('aviento');
+    expect(updated['data']['config']['redes']).toEqual(config['redes']);
+    expect(updated['data']['slug']).toBe('aviento');
 
     // Contract branch 2: direct config body (what the engine's form sends).
     const direct = await firstValueFrom(
@@ -124,15 +127,15 @@ describe('Mock admin HTTP layer', () => {
         asAdmin,
       ),
     );
-    expect(direct['config']['pagina']['titulo']).toBe('Titulo Actualizado');
+    expect(direct['data']['config']['pagina']['titulo']).toBe('Titulo Actualizado');
 
     const after = await firstValueFrom(
-      get<Record<string, unknown>>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
     );
-    const afterConfig = after['config'] as Record<string, any>;
+    const afterConfig = after['data']['config'] as Record<string, any>;
     expect(afterConfig['redes']).toEqual(config['redes']);
     expect(afterConfig['pagina']['titulo']).toBe('Titulo Actualizado');
-    expect(after['slug']).toBe('aviento');
+    expect(after['data']['slug']).toBe('aviento');
   });
 
   it('rejects PUT bodies with secrets or the simulated clock (AC-4.3) leaving data unchanged', async () => {
@@ -168,10 +171,10 @@ describe('Mock admin HTTP layer', () => {
 
   it('injects config.status from the campaign status like the real API (S4)', async () => {
     const body = await firstValueFrom(
-      get<Record<string, any>>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
-    expect(body['status']).toBe('live');
-    const config = body['config'] as Record<string, unknown>;
+    expect(body['data']['status']).toBe('live');
+    const config = body['data']['config'] as Record<string, unknown>;
     // The admin form reads `config.status` (campaign schema), never the
     // top-level one. Without this injection the field's `default: 'draft'`
     // fires and the first save silently flips a live campaign to draft.
@@ -180,9 +183,9 @@ describe('Mock admin HTTP layer', () => {
 
   it('persists status at the top level and keeps it out of config (S4)', async () => {
     const before = await firstValueFrom(
-      get<Record<string, any>>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
-    const config = before['config'] as Record<string, any>;
+    const config = before['data']['config'] as Record<string, any>;
 
     const updated = await firstValueFrom(
       http.put<Record<string, any>>(
@@ -191,21 +194,21 @@ describe('Mock admin HTTP layer', () => {
         asAdmin,
       ),
     );
-    expect(updated['status']).toBe('paused');
-    expect(updated['config']['status']).toBe('paused');
+    expect(updated['data']['status']).toBe('paused');
+    expect(updated['data']['config']['status']).toBe('paused');
 
     const after = await firstValueFrom(
-      get<Record<string, any>>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
-    expect(after['status']).toBe('paused');
-    expect(after['config']['status']).toBe('paused');
+    expect(after['data']['status']).toBe('paused');
+    expect(after['data']['config']['status']).toBe('paused');
   });
 
   it('rejects an unknown campaign status like the real API (S4)', async () => {
     const before = await firstValueFrom(
-      get<Record<string, any>>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
-    const config = before['config'] as Record<string, any>;
+    const config = before['data']['config'] as Record<string, any>;
 
     const err = await expectApiError(
       http.put(`${API}/admin/campaigns/current`, { ...config, status: 'borrador' }, asAdmin),
@@ -213,29 +216,29 @@ describe('Mock admin HTTP layer', () => {
     expect(err.status).toBe(400);
 
     const after = await firstValueFrom(
-      get<Record<string, any>>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
-    expect(after['status']).toBe('live');
+    expect(after['data']['status']).toBe('live');
   });
 
-  it('lists days as { items, total, hasMore }', async () => {
+  it('lists days as { data, meta:{ total, nextCursor } } (S7 list envelope)', async () => {
     const body = await firstValueFrom(
-      get<{ items: any[]; total: number; hasMore: boolean }>(
+      get<{ data: any[]; meta: { total: number; nextCursor: string | null } }>(
         '/admin/campaigns/current/days',
         asAdmin,
       ),
     );
-    expect(Array.isArray(body.items)).toBe(true);
-    expect(body.items.length).toBeGreaterThan(0);
-    expect(body.total).toBe(body.items.length);
-    expect(body.hasMore).toBe(false);
-    expect(typeof body.items[0]['day']).toBe('number');
-    expect(typeof body.items[0]['tipo']).toBe('string');
+    expect(Array.isArray(body.data)).toBe(true);
+    expect(body.data.length).toBeGreaterThan(0);
+    expect(body.meta.total).toBe(body.data.length);
+    expect(body.meta.nextCursor).toBeNull();
+    expect(typeof body.data[0]['day']).toBe('number');
+    expect(typeof body.data[0]['tipo']).toBe('string');
   });
 
   it('gets one day by key and answers a 404 envelope for an unknown day', async () => {
     const day = await firstValueFrom(get<any>('/admin/campaigns/current/days/1', asAdmin));
-    expect(day.day).toBe(1);
+    expect(day.data.day).toBe(1);
 
     const err = await expectApiError(get('/admin/campaigns/current/days/999', asAdmin));
     expect(err.status).toBe(404);
@@ -257,13 +260,13 @@ describe('Mock admin HTTP layer', () => {
       ),
     );
     expect(created.status).toBe(201);
-    expect(created.body.day).toBe(30);
+    expect(created.body.data.day).toBe(30);
 
     let list = await firstValueFrom(
-      get<{ items: any[]; total: number }>('/admin/campaigns/current/days', asAdmin),
+      get<{ data: any[]; meta: { total: number; nextCursor: string | null } }>('/admin/campaigns/current/days', asAdmin),
     );
-    expect(list.total).toBe(list.items.length);
-    expect(list.items.some((d) => d.day === 30)).toBe(true);
+    expect(list.meta.total).toBe(list.data.length);
+    expect(list.data.some((d) => d.day === 30)).toBe(true);
 
     const updated = await firstValueFrom(
       http.put<any>(`${API}/admin/campaigns/current/days/30`, {
@@ -271,8 +274,8 @@ describe('Mock admin HTTP layer', () => {
         titulo: 'Título cambiado',
       }, asAdmin),
     );
-    expect(updated.day).toBe(30);
-    expect(updated.titulo).toBe('Título cambiado');
+    expect(updated.data.day).toBe(30);
+    expect(updated.data.titulo).toBe('Título cambiado');
 
     const deleted = await firstValueFrom(
       http.delete(`${API}/admin/campaigns/current/days/30`, { ...asAdmin, observe: 'response' }),
@@ -280,9 +283,9 @@ describe('Mock admin HTTP layer', () => {
     expect(deleted.status).toBe(204);
 
     list = await firstValueFrom(
-      get<{ items: any[]; total: number }>('/admin/campaigns/current/days', asAdmin),
+      get<{ data: any[]; meta: { total: number; nextCursor: string | null } }>('/admin/campaigns/current/days', asAdmin),
     );
-    expect(list.items.some((d) => d.day === 30)).toBe(false);
+    expect(list.data.some((d) => d.day === 30)).toBe(false);
 
     const err = await expectApiError(get('/admin/campaigns/current/days/30', asAdmin));
     expect(err.status).toBe(404);
@@ -290,7 +293,7 @@ describe('Mock admin HTTP layer', () => {
 
   it('rejects an out-of-range day with a 422 envelope of { path, message } issues', async () => {
     const before = await firstValueFrom(
-      get<{ total: number }>('/admin/campaigns/current/days', asAdmin),
+      get<{ meta: { total: number } }>('/admin/campaigns/current/days', asAdmin),
     );
 
     const err = await expectApiError(
@@ -304,9 +307,9 @@ describe('Mock admin HTTP layer', () => {
     expect(err.issues.some((issue) => issue.path === 'day')).toBe(true);
 
     const after = await firstValueFrom(
-      get<{ total: number }>('/admin/campaigns/current/days', asAdmin),
+      get<{ meta: { total: number } }>('/admin/campaigns/current/days', asAdmin),
     );
-    expect(after.total).toBe(before.total);
+    expect(after.meta.total).toBe(before.meta.total);
   });
 
   it('rejects creating a duplicate day with a 409 envelope', async () => {
@@ -318,22 +321,22 @@ describe('Mock admin HTTP layer', () => {
 
   it('does not let callers mutate stored state through a served payload', async () => {
     const first = await firstValueFrom(
-      get<{ items: any[] }>('/admin/campaigns/current/days', asAdmin),
+      get<{ data: any[] }>('/admin/campaigns/current/days', asAdmin),
     );
-    first.items[0].titulo = 'CORRUPTED';
+    first.data[0].titulo = 'CORRUPTED';
 
     const second = await firstValueFrom(
-      get<{ items: any[] }>('/admin/campaigns/current/days', asAdmin),
+      get<{ data: any[] }>('/admin/campaigns/current/days', asAdmin),
     );
-    expect(second.items[0].titulo).not.toBe('CORRUPTED');
+    expect(second.data[0].titulo).not.toBe('CORRUPTED');
   });
 
   it('lists coupons with the admin DTO fields (never validFrom/validUntil)', async () => {
     const body = await firstValueFrom(
-      get<{ items: any[] }>('/admin/campaigns/current/coupons', asAdmin),
+      get<{ data: any[] }>('/admin/campaigns/current/coupons', asAdmin),
     );
-    expect(body.items.length).toBeGreaterThan(0);
-    const row = body.items[0];
+    expect(body.data.length).toBeGreaterThan(0);
+    const row = body.data[0];
     expect(typeof row.issuedAt).toBe('string');
     expect(typeof row.expiresAt).toBe('string');
     expect(row).toHaveProperty('usedAt');
@@ -346,16 +349,16 @@ describe('Mock admin HTTP layer', () => {
         asAdmin,
       ),
     );
-    expect(one.code).toBe(row.code);
+    expect(one.data.code).toBe(row.code);
   });
 
   it('lists redemptions shaped { id, couponId, redeemedBy, at }', async () => {
     const body = await firstValueFrom(
-      get<{ items: any[] }>('/admin/campaigns/current/redemptions', asAdmin),
+      get<{ data: any[] }>('/admin/campaigns/current/redemptions', asAdmin),
     );
-    expect(body.items.length).toBeGreaterThan(0);
+    expect(body.data.length).toBeGreaterThan(0);
     for (const key of ['id', 'couponId', 'redeemedBy', 'at']) {
-      expect(body.items[0]).toHaveProperty(key);
+      expect(body.data[0]).toHaveProperty(key);
     }
   });
 
@@ -368,9 +371,9 @@ describe('Mock admin HTTP layer', () => {
     expect(lines[0]).toBe('id,couponId,redeemedBy,at');
 
     const list = await firstValueFrom(
-      get<{ items: any[] }>('/admin/campaigns/current/redemptions', asAdmin),
+      get<{ data: any[] }>('/admin/campaigns/current/redemptions', asAdmin),
     );
-    expect(lines.length - 1).toBe(list.items.length);
+    expect(lines.length - 1).toBe(list.data.length);
   });
 
   // ── S1/S2 · tenants & super-admins CRUD ────────────────────────────────
@@ -384,12 +387,12 @@ describe('Mock admin HTTP layer', () => {
       ),
     );
     expect(created.status).toBe(201);
-    expect(created.body.id).toBeTruthy();
+    expect(created.body.data.id).toBeTruthy();
 
     const updated = await firstValueFrom(
-      http.put<any>(`${API}/super/tenants/${created.body.id}`, { name: 'Tenant Renombrado' }, asSuper),
+      http.put<any>(`${API}/super/tenants/${created.body.data.id}`, { name: 'Tenant Renombrado' }, asSuper),
     );
-    expect(updated.name).toBe('Tenant Renombrado');
+    expect(updated.data.name).toBe('Tenant Renombrado');
 
     // S6: DELETE is a logical delete — no 409 guard, even for a tenant
     // that still has admins or a campaign (nothing is destroyed).
@@ -399,15 +402,15 @@ describe('Mock admin HTTP layer', () => {
     expect(lowered.status).toBe(204);
 
     const deleted = await firstValueFrom(
-      http.delete(`${API}/super/tenants/${created.body.id}`, { ...asSuper, observe: 'response' }),
+      http.delete(`${API}/super/tenants/${created.body.data.id}`, { ...asSuper, observe: 'response' }),
     );
     expect(deleted.status).toBe(204);
 
     // The records stay in the list, flagged as suspended (reversible via
     // PATCH { status: 'active' }), never spliced out.
-    const list = await firstValueFrom(get<{ items: any[] }>('/super/tenants', asSuper));
-    expect(list.items.find((t) => t.id === created.body.id)?.status).toBe('suspended');
-    expect(list.items.find((t) => t.id === 'tenant-estilo-norte')?.status).toBe('suspended');
+    const list = await firstValueFrom(get<{ data: any[] }>('/super/tenants', asSuper));
+    expect(list.data.find((t) => t.id === created.body.data.id)?.status).toBe('suspended');
+    expect(list.data.find((t) => t.id === 'tenant-estilo-norte')?.status).toBe('suspended');
   });
 
   it('runs the super-admins CRUD roundtrip and validates tenantId (AC-7.4)', async () => {
@@ -429,16 +432,16 @@ describe('Mock admin HTTP layer', () => {
       ),
     );
     expect(created.status).toBe(201);
-    expect(created.body.uid).toBeTruthy();
+    expect(created.body.data.uid).toBeTruthy();
 
     const deleted = await firstValueFrom(
-      http.delete(`${API}/super/admins/${created.body.uid}`, { ...asSuper, observe: 'response' }),
+      http.delete(`${API}/super/admins/${created.body.data.uid}`, { ...asSuper, observe: 'response' }),
     );
     expect(deleted.status).toBe(204);
 
     // AC-7.3: the audit row is deactivated, never removed.
-    const list = await firstValueFrom(get<{ items: any[] }>('/super/admins', asSuper));
-    const row = list.items.find((a) => a.uid === created.body.uid);
+    const list = await firstValueFrom(get<{ data: any[] }>('/super/admins', asSuper));
+    const row = list.data.find((a) => a.uid === created.body.data.uid);
     expect(row).toBeTruthy();
     expect(row.active).toBe(false);
   });
@@ -455,13 +458,13 @@ describe('Mock admin HTTP layer', () => {
     expect(created.status).toBe(201);
 
     const deleted = await firstValueFrom(
-      http.delete(`${API}/super/admins/${created.body.uid}`, { ...asSuper, observe: 'response' }),
+      http.delete(`${API}/super/admins/${created.body.data.uid}`, { ...asSuper, observe: 'response' }),
     );
     expect(deleted.status).toBe(204);
 
-    const list = await firstValueFrom(get<{ items: any[] }>('/super/admins', asSuper));
-    expect(list.items.find((a) => a.uid === created.body.uid)?.active).toBe(false);
-    expect(list.items.find((a) => a.uid === 'user-super-1')?.active).toBe(true);
+    const list = await firstValueFrom(get<{ data: any[] }>('/super/admins', asSuper));
+    expect(list.data.find((a) => a.uid === created.body.data.uid)?.active).toBe(false);
+    expect(list.data.find((a) => a.uid === 'user-super-1')?.active).toBe(true);
 
     // Now deactivate the caller's own uid: the session dies with it.
     const selfDeleted = await firstValueFrom(
@@ -561,9 +564,9 @@ describe('Mock admin HTTP layer', () => {
     expect(forbidden.code).toBe('FORBIDDEN');
 
     const superOk = await firstValueFrom(
-      get<{ items: unknown[] }>('/super/tenants', asSuper),
+      get<{ data: unknown[] }>('/super/tenants', asSuper),
     );
-    expect(Array.isArray(superOk.items)).toBe(true);
+    expect(Array.isArray(superOk.data)).toBe(true);
 
     const customerBlocked = await expectApiError(get('/admin/dashboard', {
       headers: { Authorization: `Bearer ${CUSTOMER_TOKEN}` },
@@ -576,22 +579,22 @@ describe('Mock admin HTTP layer', () => {
 
   it('lists client accounts only, shaped id/name/phone/role/active', async () => {
     const body = await firstValueFrom(
-      get<{ items: any[]; total: number; hasMore: boolean }>('/admin/users', asAdmin),
+      get<{ data: any[]; meta: { total: number; nextCursor: string | null } }>('/admin/users', asAdmin),
     );
 
-    expect(Array.isArray(body.items)).toBe(true);
-    expect(body.total).toBe(body.items.length);
-    expect(body.hasMore).toBe(false);
-    expect(body.items.length).toBeGreaterThan(0);
+    expect(Array.isArray(body.data)).toBe(true);
+    expect(body.meta.total).toBe(body.data.length);
+    expect(body.meta.nextCursor).toBeNull();
+    expect(body.data.length).toBeGreaterThan(0);
 
-    const row = body.items.find((u) => u.id === 'user-cliente-1');
+    const row = body.data.find((u) => u.id === 'user-cliente-1');
     expect(row).toMatchObject({ role: 'usuario', active: true });
     expect(typeof row.name).toBe('string');
     expect(typeof row.phone).toBe('string');
 
     // Admins and superadmins have their own resource, never this one.
-    expect(body.items.some((u) => u.role === 'admin')).toBe(false);
-    expect(body.items.some((u) => u.role === 'superadmin')).toBe(false);
+    expect(body.data.some((u) => u.role === 'admin')).toBe(false);
+    expect(body.data.some((u) => u.role === 'superadmin')).toBe(false);
   });
 
   it('creates a client through POST /auth/register and shows it in the list', async () => {
@@ -608,8 +611,8 @@ describe('Mock admin HTTP layer', () => {
     expect(created.name).toBe('Alta Demo');
     expect(created.id).toBeTruthy();
 
-    const list = await firstValueFrom(get<{ items: any[] }>('/admin/users', asAdmin));
-    const row = list.items.find((u) => u.id === created.id);
+    const list = await firstValueFrom(get<{ data: any[] }>('/admin/users', asAdmin));
+    const row = list.data.find((u) => u.id === created.id);
     expect(row).toMatchObject({
       name: 'Alta Demo',
       phone: '+5491111222333',
@@ -674,16 +677,16 @@ describe('Mock admin HTTP layer', () => {
 
   it('apply-deadline sets vence on coupon days and counts only the changed ones (AC-5.3)', async () => {
     const before = await firstValueFrom(
-      get<{ items: any[] }>('/admin/campaigns/current/days', asAdmin),
+      get<{ data: any[]; meta: { total: number; nextCursor: string | null } }>('/admin/campaigns/current/days', asAdmin),
     );
     const campaign = await firstValueFrom(
-      get<{ config: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
     );
-    const calendario = campaign.config['calendario'] as CalendarConfig;
+    const calendario = (campaign.data['config'] as Record<string, unknown>)['calendario'] as CalendarConfig;
     const defaultVence = campaignEndISO(calendario);
-    const expected = before.items.filter((d) => d.tipo === 'cupon' && d.vence !== defaultVence);
+    const expected = before.data.filter((d) => d.tipo === 'cupon' && d.vence !== defaultVence);
     expect(expected.length).toBeGreaterThan(0);
-    const nonCouponsBefore = JSON.stringify(before.items.filter((d) => d.tipo !== 'cupon'));
+    const nonCouponsBefore = JSON.stringify(before.data.filter((d) => d.tipo !== 'cupon'));
 
     const result = await firstValueFrom(
       http.post<{ updated: number }>(
@@ -695,12 +698,12 @@ describe('Mock admin HTTP layer', () => {
     expect(result.updated).toBe(expected.length);
 
     const after = await firstValueFrom(
-      get<{ items: any[] }>('/admin/campaigns/current/days', asAdmin),
+      get<{ data: any[]; meta: { total: number; nextCursor: string | null } }>('/admin/campaigns/current/days', asAdmin),
     );
-    for (const day of after.items.filter((d) => d.tipo === 'cupon')) {
+    for (const day of after.data.filter((d) => d.tipo === 'cupon')) {
       expect(day.vence).toBe(defaultVence);
     }
-    expect(JSON.stringify(after.items.filter((d) => d.tipo !== 'cupon'))).toBe(nonCouponsBefore);
+    expect(JSON.stringify(after.data.filter((d) => d.tipo !== 'cupon'))).toBe(nonCouponsBefore);
 
     const again = await firstValueFrom(
       http.post<{ updated: number }>(
@@ -720,7 +723,7 @@ describe('Mock admin HTTP layer', () => {
         asAdmin,
       ),
     );
-    const config = updated['config'] as Record<string, any>;
+    const config = updated['data']['config'] as Record<string, any>;
     expect(config['diseno']['tipo']).toBe('arbol');
     // Omitted fixed keys survive the deep merge.
     expect(config['diseno']['icono']).toBe('🎁');
@@ -729,10 +732,10 @@ describe('Mock admin HTTP layer', () => {
     expect(config['negocio']['prefijo']).toBe('EN');
 
     const after = await firstValueFrom(
-      get<Record<string, unknown>>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
     );
-    expect((after['config'] as Record<string, any>)['negocio']['prefijo']).toBe('EN');
-    expect((after['config'] as Record<string, any>)['diseno']['tipo']).toBe('arbol');
+    expect((after['data']['config'] as Record<string, any>)['negocio']['prefijo']).toBe('EN');
+    expect((after['data']['config'] as Record<string, any>)['diseno']['tipo']).toBe('arbol');
   });
 
   // ── S9 · the pipeline itself ───────────────────────────────────────────

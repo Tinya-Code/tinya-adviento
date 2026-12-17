@@ -104,23 +104,25 @@ export class AppScopeProvider implements ScopeProvider {
     const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
     const res = await firstValueFrom(
       this.http.get<{
-        items: TenantRecord[];
-        nextCursor?: string;
-        total: number;
+        data: TenantRecord[];
+        meta: { total: number; nextCursor: string | null };
       }>(`${base}/super/tenants`, { params, headers }),
     );
 
-    // El backend devuelve `TenantRecord {id, name, ...}`; el contrato del
-    // switcher es `ScopeOption {id, label, monogram?}`. Sin este mapeo
+    // El backend devuelve `TenantRecord {id, name, ...}` envuelto en el sobre
+    // `{ data, meta:{ total, nextCursor } }` (S7); el contrato del switcher
+    // es `ScopeOption {id, label, monogram?}`. Sin este mapeo
     // `option.label` llegaba undefined y `monogram()` reventaba con
     // `Cannot read properties of undefined (reading 'split')` al cambiar
     // de tenant. Nombre ausente/vacío → fallback al id (nunca undefined).
-    const items: ScopeOption[] = res.items.map((tenant) => ({
+    const items: ScopeOption[] = res.data.map((tenant) => ({
       id: tenant.id,
       label: tenant.name?.trim() || tenant.id,
     }));
     this._options.set(items);
-    return { items, nextCursor: res.nextCursor };
+    // `ScopePage.nextCursor` es `string | undefined`: `null` (última página)
+    // se normaliza a `undefined` para el consumidor del paquete.
+    return { items, nextCursor: res.meta.nextCursor ?? undefined };
   }
 
   active(): ScopeOption | null {
