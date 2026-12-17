@@ -375,7 +375,7 @@ describe('Mock admin HTTP layer', () => {
 
   // ── S1/S2 · tenants & super-admins CRUD ────────────────────────────────
 
-  it('runs the tenants CRUD roundtrip and refuses to delete a tenant with admins (AC-7.5)', async () => {
+  it('runs the tenants CRUD roundtrip and lowers a tenant logically (S6)', async () => {
     const created = await firstValueFrom(
       http.post<any>(
         `${API}/super/tenants`,
@@ -391,18 +391,23 @@ describe('Mock admin HTTP layer', () => {
     );
     expect(updated.name).toBe('Tenant Renombrado');
 
-    const forbidden = await expectApiError(
-      http.delete(`${API}/super/tenants/tenant-estilo-norte`, asSuper),
+    // S6: DELETE is a logical delete — no 409 guard, even for a tenant
+    // that still has admins or a campaign (nothing is destroyed).
+    const lowered = await firstValueFrom(
+      http.delete(`${API}/super/tenants/tenant-estilo-norte`, { ...asSuper, observe: 'response' }),
     );
-    expect(forbidden.status).toBe(409);
+    expect(lowered.status).toBe(204);
 
     const deleted = await firstValueFrom(
       http.delete(`${API}/super/tenants/${created.body.id}`, { ...asSuper, observe: 'response' }),
     );
     expect(deleted.status).toBe(204);
 
+    // The records stay in the list, flagged as suspended (reversible via
+    // PATCH { status: 'active' }), never spliced out.
     const list = await firstValueFrom(get<{ items: any[] }>('/super/tenants', asSuper));
-    expect(list.items.some((t) => t.id === created.body.id)).toBe(false);
+    expect(list.items.find((t) => t.id === created.body.id)?.status).toBe('suspended');
+    expect(list.items.find((t) => t.id === 'tenant-estilo-norte')?.status).toBe('suspended');
   });
 
   it('runs the super-admins CRUD roundtrip and validates tenantId (AC-7.4)', async () => {

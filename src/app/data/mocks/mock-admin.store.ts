@@ -362,17 +362,15 @@ export class MockAdminStore {
     return { ok: true, value: clone(merged) };
   }
 
-  /** AC-7.5: refuses (conflict) while the tenant still has active admins. */
-  deleteTenant(id: string): 'deleted' | 'not_found' | 'conflict' {
-    const hasActiveAdmin =
-      MOCK_AUTH_USERS.some((user) => user.role === 'admin' && user.tenantId === id) ||
-      this.superAdmins.some(
-        (row) => row.active && row.role === 'admin' && row.tenantId === id,
-      );
-    if (hasActiveAdmin) return 'conflict';
+  /**
+   * S6 logical delete: flag the tenant as `suspended`, never splice it.
+   * Mirrors `DELETE /super/tenants/:key` on the API (data survives,
+   * reversible via PATCH status=active; no active-admin conflict guard).
+   */
+  deleteTenant(id: string): 'deleted' | 'not_found' {
     const index = this.tenants.findIndex((tenant) => tenant.id === id);
     if (index === -1) return 'not_found';
-    this.tenants.splice(index, 1);
+    this.tenants[index] = { ...this.tenants[index], status: 'suspended' };
     return 'deleted';
   }
 

@@ -24,7 +24,6 @@ const MSG_INVALID_STATUS = 'Estado de campaña inválido. Usa draft, live o paus
 const MSG_DAY_RANGE = 'El día debe estar entre 1 y 31.';
 const MSG_DAY_DUPLICATE = 'Ya existe un día con ese número.';
 const MSG_TENANT_DUPLICATE = 'Ya existe un tenant con ese nombre.';
-const MSG_TENANT_CONFLICT = 'El tenant todavía tiene administradores activos.';
 const MSG_TENANT_MISSING = 'El tenant indicado no existe.';
 
 // ── Routing model ──────────────────────────────────────────────────────────
@@ -328,14 +327,12 @@ const ROUTES: Route[] = [
   {
     method: 'DELETE',
     pattern: ['super', 'tenants', '{key}'],
-    handle: (ctx) => {
-      const outcome = ctx.store.deleteTenant(ctx.captures['key']);
-      if (outcome === 'deleted') return { kind: 'response', status: 204 };
-      if (outcome === 'conflict') {
-        return envelope(409, MSG_TENANT_CONFLICT, ctx.path, 'CONFLICT');
-      }
-      return envelope(404, MSG_NOT_FOUND, ctx.path, 'NOT_FOUND');
-    },
+    // S6 logical delete: 204 flags the tenant as suspended (no 409 guard —
+    // nothing is destroyed); 404 only for an unknown key.
+    handle: (ctx) =>
+      ctx.store.deleteTenant(ctx.captures['key']) === 'deleted'
+        ? { kind: 'response', status: 204 }
+        : envelope(404, MSG_NOT_FOUND, ctx.path, 'NOT_FOUND'),
   },
 
   // Super admins directory (endpoints 29–33)
