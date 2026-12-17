@@ -2,6 +2,7 @@ import { of } from 'rxjs';
 import {
   actionTypes,
   getAction,
+  getRenderDescriptor,
   isRenderSupported,
   setSchemaCatalog,
   validateComposition,
@@ -203,9 +204,18 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     );
   });
 
-  it('keeps only the QR-scan wallet widget on the dashboard (S6)', () => {
-    // Owner: the admin does not need KPIs, only the QR-scan wallet.
-    expect(dashboardSchema.widgets?.map((w) => w.key)).toEqual(['scanRedeem']);
+  it('includes both QR-scan wallet and downloadable campaign QR widgets on the dashboard (S6)', () => {
+    expect(dashboardSchema.widgets?.map((w) => w.key)).toEqual(['scanRedeem', 'campaignSlug']);
+    const qrWidget = dashboardSchema.widgets?.find((w) => w.key === 'campaignSlug');
+    expect(qrWidget?.type).toBe('qr-code');
+
+    registerAdminActions();
+    const descriptor = getRenderDescriptor('widget', 'qr-code') as
+      | { inputs?: (config: unknown, extras: { data?: unknown }) => Record<string, unknown> }
+      | undefined;
+    expect(descriptor?.inputs).toBeDefined();
+    const resolved = descriptor?.inputs?.(qrWidget, { data: 'aviento' });
+    expect(resolved?.['link']).toBe(`${location.origin}/c/aviento`);
   });
 
   it('drops the plan field from the business resource (S7)', () => {

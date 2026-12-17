@@ -181,8 +181,11 @@ export class MockAdminStore {
 
   // ── Dashboard & campaign ────────────────────────────────────────────────
 
-  getDashboard(): Record<string, number> {
-    return clone(this.dashboard);
+  getDashboard(): Record<string, unknown> {
+    return {
+      ...clone(this.dashboard),
+      campaignSlug: this.campaign.slug,
+    };
   }
 
   /**

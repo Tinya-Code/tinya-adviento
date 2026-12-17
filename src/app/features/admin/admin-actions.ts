@@ -1,5 +1,10 @@
 import { firstValueFrom } from 'rxjs';
-import { getSchema, registerAction, registerRenderDescriptor } from '@tinya-code/gas-admin-ui';
+import {
+  getRenderDescriptor,
+  getSchema,
+  registerAction,
+  registerRenderDescriptor,
+} from '@tinya-code/gas-admin-ui';
 import { CampaignShareFieldComponent } from './campaign-share-field/campaign-share-field';
 
 let registered = false;
@@ -21,6 +26,27 @@ export function registerAdminActions(): void {
     seed: 'string',
     surfaces: ['form', 'display'],
   });
+
+  const builtinQr = getRenderDescriptor('widget', 'qr-code');
+  if (builtinQr) {
+    registerRenderDescriptor('widget', {
+      ...builtinQr,
+      inputs: (config, extras) => {
+        const cfg = config as { link?: string; label?: string; size?: number };
+        const rawData = typeof extras?.data === 'string' ? extras.data.trim() : '';
+        const resolvedLink = rawData
+          ? /^https?:\/\//i.test(rawData)
+            ? rawData
+            : `${typeof location !== 'undefined' ? location.origin : ''}/c/${encodeURIComponent(rawData)}`
+          : (cfg.link ?? '');
+        return {
+          link: resolvedLink,
+          label: cfg.label ?? 'Código QR',
+          size: cfg.size ?? 200,
+        };
+      },
+    });
+  }
 
   registerAction({
     type: 'apply-deadline',
