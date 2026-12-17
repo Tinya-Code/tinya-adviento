@@ -201,6 +201,8 @@ The mock returns HTTP **200** for every error (wrapping the real status inside t
 
 `tenants.name` and `campaigns.config.negocio.nombre` are written independently. `buildDefaultCampaign` copies the tenant name once at provisioning; afterwards renaming a tenant does not touch the campaign (and vice versa). Two sources of truth for one business fact.
 
+**Resolved (2026-12-16, decision "sync bidireccional")**: both writers now propagate. A tenant rename (`PUT`/`PATCH /super/tenants/:key`) deep-sets `config.negocio.nombre` on that tenant's campaign (query mirrors `resolveTenantCampaign`; a tenant without a campaign still succeeds — skip silently). A campaign update that changes `negocio.nombre` writes `tenants/{tenantId}.name` (legacy campaigns without `tenantId` and missing tenants skip silently). Only `nombre` syncs — logo and every other config key stay campaign-only. Last write wins; each request propagates exactly once (neither path calls the other service). The mock mirrors both directions and gained the previously missing `PATCH` routes for campaign-tenant updates.
+
 ### 3.9 `status` draft trap on first save
 
 The campaign form field `status` reads `config.status`. The campaign factory never writes `config.status`, and the field declares `default: 'draft'`. On the **first save** the default flows into the payload, and the API persists `status: 'draft'` — the campaign silently becomes non-public even if it was live. (The public query does not filter by status today, so the bug is latent, not yet user-visible.)
