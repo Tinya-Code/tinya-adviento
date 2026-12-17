@@ -131,16 +131,28 @@ function mergeDeepConfig(
  */
 @Injectable({ providedIn: 'root' })
 export class MockAdminStore {
-  private readonly campaign: { id: string; slug: string; status: string; config: Record<string, unknown> } =
-    (() => {
-      const seed = campaignSeed as unknown as {
-        id: string;
-        slug: string;
-        status: string;
-        config: Record<string, unknown>;
-      };
-      return { id: seed.id, slug: seed.slug, status: seed.status, config: clone(seed.config) };
-    })();
+  private readonly campaign: {
+    id: string;
+    slug: string;
+    status: string;
+    tenantId: string;
+    config: Record<string, unknown>;
+  } = (() => {
+    const seed = campaignSeed as unknown as {
+      id: string;
+      slug: string;
+      status: string;
+      tenantId?: string;
+      config: Record<string, unknown>;
+    };
+    return {
+      id: seed.id,
+      slug: seed.slug,
+      status: seed.status,
+      tenantId: seed.tenantId ?? 'tenant-estilo-norte',
+      config: clone(seed.config),
+    };
+  })();
 
   private readonly dashboard = clone(dashboardSeed) as Record<string, number>;
   private readonly days: MockDay[] = clone(daysSeed) as MockDay[];
@@ -211,6 +223,7 @@ export class MockAdminStore {
     // S14: deep merge (body leaf wins, omitted nested keys survive, arrays
     // replaced wholesale, `null` is a value). A shallow spread would wipe the
     // fixed `diseno` and `negocio.prefijo` on the first save.
+    const previousNombre = this.nombreDeNegocio();
     const merged = mergeDeepConfig(this.campaign.config, configCandidate);
     for (const [key, value] of Object.entries(merged)) {
       if (IDENTITY_KEYS.includes(key)) continue;
@@ -219,7 +232,27 @@ export class MockAdminStore {
     if (rawStatus !== undefined) {
       this.campaign.status = rawStatus;
     }
+    // S9: when the merged config changes negocio.nombre, propagate to the
+    // matching tenants row (found by the campaign's tenantId). No change to
+    // nombre -> no tenants write; logo and every other key stay campaign-only.
+    const mergedNombre = this.nombreDeNegocio();
+    if (
+      typeof mergedNombre === 'string' &&
+      mergedNombre !== previousNombre &&
+      this.campaign.tenantId
+    ) {
+      const tenantIndex = this.tenants.findIndex((tenant) => tenant.id === this.campaign.tenantId);
+      if (tenantIndex !== -1) {
+        this.tenants[tenantIndex] = { ...this.tenants[tenantIndex], name: mergedNombre };
+      }
+    }
     return { ok: true, value: this.getCampaign() };
+  }
+
+  /** config.negocio.nombre as a string, or undefined when absent or not an object. */
+  private nombreDeNegocio(): string | undefined {
+    const negocio = this.campaign.config['negocio'];
+    return isPlainObject(negocio) ? (negocio['nombre'] as string | undefined) : undefined;
   }
 
   /** AC-4.3: secrets and simulated-clock fields never reach storage. */
@@ -354,12 +387,30 @@ export class MockAdminStore {
   ): StoreOk<MockTenant> | StoreErr<'not_found'> {
     const index = this.tenants.findIndex((tenant) => tenant.id === id);
     if (index === -1) return { ok: false, error: 'not_found' };
+    const previousName = this.tenants[index].name;
     const merged: MockTenant = {
       ...this.tenants[index],
       ...(clone(patch) as Partial<MockTenant>),
       id,
     };
     this.tenants[index] = merged;
+    // S9: a rename propagates to the campaign's config.negocio.nombre only
+    // when the renamed tenant is the campaign's own tenant. Deep-set the
+    // single key; never replace the whole config (logo, prefijo... survive).
+    const namePatch = patch['name'];
+    if (
+      typeof namePatch === 'string' &&
+      namePatch !== previousName &&
+      id === this.campaign.tenantId
+    ) {
+      this.campaign.config = {
+        ...this.campaign.config,
+        negocio: {
+          ...(this.campaign.config['negocio'] as Record<string, unknown>),
+          nombre: namePatch,
+        },
+      };
+    }
     return { ok: true, value: clone(merged) };
   }
 

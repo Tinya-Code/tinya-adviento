@@ -159,6 +159,19 @@ const ROUTES: Route[] = [
         : envelope(400, MSG_FORBIDDEN_FIELDS, ctx.path, 'BAD_REQUEST');
     },
   },
+  {
+    method: 'PATCH',
+    pattern: ['admin', 'campaigns', 'current'],
+    handle: (ctx) => {
+      const result = ctx.store.updateCampaign(ctx.body);
+      if (result.ok) {
+        return { kind: 'response', status: 200, body: { data: result.value } };
+      }
+      return result.error === 'invalid_status'
+        ? envelope(400, MSG_INVALID_STATUS, ctx.path, 'BAD_REQUEST')
+        : envelope(400, MSG_FORBIDDEN_FIELDS, ctx.path, 'BAD_REQUEST');
+    },
+  },
 
   // Calendar days (endpoints 13–17)
   {
@@ -320,6 +333,16 @@ const ROUTES: Route[] = [
   },
   {
     method: 'PUT',
+    pattern: ['super', 'tenants', '{key}'],
+    handle: (ctx) => {
+      const result = ctx.store.updateTenant(ctx.captures['key'], ctx.body);
+      return result.ok
+        ? { kind: 'response', status: 200, body: { data: result.value } }
+        : envelope(404, MSG_NOT_FOUND, ctx.path, 'NOT_FOUND');
+    },
+  },
+  {
+    method: 'PATCH',
     pattern: ['super', 'tenants', '{key}'],
     handle: (ctx) => {
       const result = ctx.store.updateTenant(ctx.captures['key'], ctx.body);

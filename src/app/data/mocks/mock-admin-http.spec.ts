@@ -843,6 +843,147 @@ describe('Mock admin HTTP layer', () => {
     expect((after['data']['config'] as Record<string, any>)['diseno']['tipo']).toBe('arbol');
   });
 
+  // ── S9 · bidirectional name sync (mock parity) ─────────────────────────
+
+  it('PATCH /super/tenants/:key renames the campaign tenant and syncs campaign config.negocio.nombre', async () => {
+    const renamed = await firstValueFrom(
+      http.patch<{ data: any }>(
+        `${API}/super/tenants/tenant-estilo-norte`,
+        { name: 'Nuevo Nombre' },
+        asSuper,
+      ),
+    );
+    expect(renamed.data.name).toBe('Nuevo Nombre');
+
+    const campaign = await firstValueFrom(
+      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
+    );
+    const config = campaign.data['config'] as Record<string, any>;
+    expect(config['negocio']['nombre']).toBe('Nuevo Nombre');
+    // Deep-set one key: logo and prefijo stay campaign-only, config never replaced.
+    expect(config['negocio']['logo']).toBe('✂️');
+    expect(config['negocio']['prefijo']).toBe('EN');
+  });
+
+  it('PUT /super/tenants/:key renames the campaign tenant and syncs campaign config.negocio.nombre', async () => {
+    const renamed = await firstValueFrom(
+      http.put<{ data: any }>(
+        `${API}/super/tenants/tenant-estilo-norte`,
+        { name: 'Nuevo Nombre' },
+        asSuper,
+      ),
+    );
+    expect(renamed.data.name).toBe('Nuevo Nombre');
+
+    const campaign = await firstValueFrom(
+      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
+    );
+    const config = campaign.data['config'] as Record<string, any>;
+    expect(config['negocio']['nombre']).toBe('Nuevo Nombre');
+    expect(config['negocio']['logo']).toBe('✂️');
+    expect(config['negocio']['prefijo']).toBe('EN');
+  });
+
+  it('PUT /admin/campaigns/current with a new negocio.nombre syncs the matching tenants row name', async () => {
+    const updated = await firstValueFrom(
+      http.put<{ data: any }>(
+        `${API}/admin/campaigns/current`,
+        { negocio: { nombre: 'Nuevo Nombre' } },
+        asAdmin,
+      ),
+    );
+    const config = updated.data['config'] as Record<string, any>;
+    expect(config['negocio']['nombre']).toBe('Nuevo Nombre');
+    expect(config['negocio']['logo']).toBe('✂️');
+
+    const list = await firstValueFrom(get<{ data: any[] }>('/super/tenants', asSuper));
+    const row = list.data.find((t) => t.id === 'tenant-estilo-norte');
+    expect(row?.name).toBe('Nuevo Nombre');
+    // Other tenants stay standalone.
+    expect(list.data.find((t) => t.id === 'tenant-barrio')?.name).toBe('Barrio Café');
+  });
+
+  it('unchanged tenant name writes nothing to the campaign', async () => {
+    const before = await firstValueFrom(
+      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
+    );
+    const beforeNombre = (before.data['config'] as Record<string, any>)['negocio']['nombre'];
+
+    await firstValueFrom(
+      http.put(`${API}/super/tenants/tenant-estilo-norte`, { name: 'Estilo Norte' }, asSuper),
+    );
+
+    const after = await firstValueFrom(
+      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
+    );
+    expect((after.data['config'] as Record<string, any>)['negocio']['nombre']).toBe(beforeNombre);
+  });
+
+  it('unchanged campaign negocio.nombre writes nothing to the tenants rows', async () => {
+    const before = await firstValueFrom(get<{ data: any[] }>('/super/tenants', asSuper));
+    const beforeName = before.data.find((t) => t.id === 'tenant-estilo-norte')?.name;
+
+    await firstValueFrom(
+      http.put(`${API}/admin/campaigns/current`, { pagina: { titulo: 'Otro título' } }, asAdmin),
+    );
+
+    const after = await firstValueFrom(get<{ data: any[] }>('/super/tenants', asSuper));
+    expect(after.data.find((t) => t.id === 'tenant-estilo-norte')?.name).toBe(beforeName);
+  });
+
+  it('renaming a non-campaign tenant leaves the campaign nombre unchanged', async () => {
+    const before = await firstValueFrom(
+      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
+    );
+    const beforeNombre = (before.data['config'] as Record<string, any>)['negocio']['nombre'];
+
+    await firstValueFrom(
+      http.put(`${API}/super/tenants/tenant-barrio`, { name: 'Barrio Renombrado' }, asSuper),
+    );
+
+    const after = await firstValueFrom(
+      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
+    );
+    expect((after.data['config'] as Record<string, any>)['negocio']['nombre']).toBe(beforeNombre);
+    expect((after.data['config'] as Record<string, any>)['negocio']['logo']).toBe('✂️');
+  });
+
+  it('PATCH/PUT an unknown tenant answers 404 and leaves the campaign alone', async () => {
+    const err = await expectApiError(
+      http.put(`${API}/super/tenants/tenant-inexistente`, { name: 'X' }, asSuper),
+    );
+    expect(err.status).toBe(404);
+    expect(err.code).toBe('NOT_FOUND');
+
+    const campaign = await firstValueFrom(
+      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
+    );
+    expect((campaign.data['config'] as Record<string, any>)['negocio']['nombre']).toBe(
+      'Peluquería Estilo Norte',
+    );
+  });
+
+  it('PATCH campaign rejects forbidden fields and invalid status, leaving data unchanged', async () => {
+    const snapshot = JSON.stringify(
+      await firstValueFrom(get<Record<string, unknown>>('/admin/campaigns/current', asAdmin)),
+    );
+
+    const errSecret = await expectApiError(
+      http.patch(`${API}/admin/campaigns/current`, { fechaSimulada: '2026-12-24' }, asAdmin),
+    );
+    expect(errSecret.status).toBe(400);
+
+    const errStatus = await expectApiError(
+      http.patch(`${API}/admin/campaigns/current`, { status: 'borrador' }, asAdmin),
+    );
+    expect(errStatus.status).toBe(400);
+
+    const after = JSON.stringify(
+      await firstValueFrom(get<Record<string, unknown>>('/admin/campaigns/current', asAdmin)),
+    );
+    expect(after).toBe(snapshot);
+  });
+
   // ── S9 · the pipeline itself ───────────────────────────────────────────
 
   it('never reaches the transport for apiUrl requests (mock short-circuits)', async () => {

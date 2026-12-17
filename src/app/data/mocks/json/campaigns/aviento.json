@@ -2,6 +2,7 @@
   "id": "mock-campaign",
   "slug": "aviento",
   "status": "live",
+  "tenantId": "tenant-estilo-norte",
   "config": {
     "negocio": {
       "nombre": "Peluquería Estilo Norte",
