@@ -57,10 +57,15 @@ export class PublicLayoutComponent {
     () => this.paramMap().get('slug') ?? this.route.snapshot.paramMap.get('slug') ?? '',
   );
 
-  /** Fetches through `CAMPAIGN_API`; the store keeps the result for children. */
+  /** Reuses the guard-loaded campaign for the same slug; fetches otherwise. */
   readonly campaign = resource({
     params: () => this.slug(),
-    loader: ({ params }) => this.campaignStore.load(params),
+    loader: async ({ params }) => {
+      if (!params) return this.campaignStore.load(params);
+      const existing = this.campaignStore.campaign();
+      if (existing && existing.slug === params) return existing;
+      return this.campaignStore.load(params);
+    },
   });
 
   constructor() {
@@ -73,7 +78,11 @@ export class PublicLayoutComponent {
     effect(() => {
       const config = this.campaignStore.config();
       if (!config) return;
-      applyCampaignTheme(TEMAS[config.tema ?? 'clasico'], config.diseno, this.campaignStore.tituloDocumento());
+      applyCampaignTheme(
+        TEMAS[config.tema ?? 'clasico'] ?? TEMAS['clasico'],
+        config.diseno,
+        this.campaignStore.tituloDocumento(),
+      );
     });
 
     // The page can stay open past midnight; re-resolve "today" every minute.

@@ -22,7 +22,7 @@ export class CampaignStore {
 
   readonly colores = computed<ThemeColors | null>(() => {
     const config = this.config();
-    return config ? TEMAS[config.tema ?? 'clasico'] : null;
+    return config ? (TEMAS[config.tema ?? 'clasico'] ?? TEMAS['clasico']) : null;
   });
 
   readonly saludo = computed(() => {
@@ -46,12 +46,40 @@ export class CampaignStore {
     const { nieve: _nieveLegacy, ...base } = campaign.config as typeof campaign.config & {
       nieve?: unknown;
     };
+    const negocio = base.negocio as Partial<typeof base.negocio> | undefined;
+    const pagina = base.pagina as Partial<typeof base.pagina> | undefined;
+    const calendario = base.calendario as Partial<typeof base.calendario> | undefined;
     const normalized: Campaign = {
       ...campaign,
       config: {
         ...base,
-        diseno: { ...DESIGN_DEFAULT, ...base.diseno },
-        intro: { ...INTRO_DEFAULT, ...base.intro },
+        negocio: {
+          ...negocio,
+          nombre: negocio?.nombre ?? '',
+          logo: negocio?.logo || '🎄',
+          prefijo: negocio?.prefijo || 'AV',
+        },
+        pagina: {
+          ...pagina,
+          titulo: pagina?.titulo || 'Calendario de Adviento',
+          subtitulo: pagina?.subtitulo ?? '',
+          pie: pagina?.pie ?? '',
+        },
+        calendario: {
+          ...calendario,
+          totalDias: calendario?.totalDias ?? 12,
+          fechaInicio: calendario?.fechaInicio || '2026-12-13',
+          unlockMode: calendario?.unlockMode ?? 'fecha',
+        },
+        dias: base.dias ?? {},
+        tema: base.tema && base.tema in TEMAS ? base.tema : 'clasico',
+        diseno: { ...DESIGN_DEFAULT, ...(base.diseno ?? {}) },
+        intro: {
+          ...INTRO_DEFAULT,
+          ...(base.intro ?? {}),
+          animacion: base.intro?.animacion || INTRO_DEFAULT.animacion,
+          mensajes: { ...INTRO_DEFAULT.mensajes, ...(base.intro?.mensajes ?? {}) },
+        },
       },
     };
     this.campaign.set(normalized);

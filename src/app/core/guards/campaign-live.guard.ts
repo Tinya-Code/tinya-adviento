@@ -26,8 +26,16 @@ export const campaignLiveGuard: CanActivateFn = async (route) => {
     route.paramMap.get('slug') ?? route.parent?.paramMap.get('slug');
 
   // Best-effort: a failed load must not block the route; the public layout
-  // renders "Campaña no encontrada" for that case instead.
-  if (slug) await store.ensureLoaded(slug).catch(() => {});
+  // renders "Campaña no encontrada" for that case instead. When entering
+  // straight from client login (`showIntro: true`), force a reload so the new
+  // user's `openedDays` are fetched immediately.
+  const navState = router.currentNavigation?.()?.extras?.state as
+    | { showIntro?: boolean }
+    | undefined;
+  const forceReload = Boolean(navState?.showIntro) && typeof store.load === 'function';
+  if (slug) {
+    await (forceReload ? store.load(slug) : store.ensureLoaded(slug)).catch(() => {});
+  }
 
   const campaign = store.campaign();
   if (!campaign) return true;

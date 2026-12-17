@@ -251,4 +251,40 @@ describe('LoadingScreens & Atmosphere (Fase C + Pulido)', () => {
     expect(balloon?.className).toContain('animate-globo');
     expect(balloon?.className).toContain('after:border-t-16');
   });
+
+  it('binds data-santa only for santa, binds --dur, and renders galleta cleanly when selected', async () => {
+    await setup('santa', true, 'siempre', 5);
+    const service = TestBed.inject(LoadingScreenService);
+    const santaFixture = TestBed.createComponent(LoadingOverlayComponent);
+    service.open();
+    santaFixture.detectChanges();
+
+    const santaDialog = (santaFixture.nativeElement as HTMLElement).querySelector('[role="dialog"]') as HTMLElement;
+    expect(santaDialog.hasAttribute('data-santa')).toBe(true);
+    expect(santaDialog.style.getPropertyValue('--dur')).toBe('5s');
+
+    TestBed.resetTestingModule();
+    await setup('galleta', true, 'siempre', 6);
+    const galletaService = TestBed.inject(LoadingScreenService);
+    const galletaFixture = TestBed.createComponent(LoadingOverlayComponent);
+    galletaService.open();
+    galletaFixture.detectChanges();
+
+    const galletaDialog = (galletaFixture.nativeElement as HTMLElement).querySelector('[role="dialog"]') as HTMLElement;
+    expect(galletaDialog.hasAttribute('data-santa')).toBe(false);
+    expect(galletaDialog.style.getPropertyValue('--dur')).toBe('6s');
+    expect(galletaDialog.querySelector('app-galleta-animation')).not.toBeNull();
+  });
+
+  it('hides Saltar button during forceVisible when service.visible() is false', async () => {
+    await setup('galleta');
+    const fixture = TestBed.createComponent(LoadingOverlayComponent);
+    fixture.componentRef.setInput('forceVisible', true);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const dialog = el.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog.classList.contains('hidden')).toBe(false);
+    expect(el.querySelector('.saltar')).toBeNull();
+  });
 });

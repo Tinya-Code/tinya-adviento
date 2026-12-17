@@ -3,6 +3,8 @@
   aria-modal="true"
   aria-label="Bienvenida"
   class="fixed inset-0 z-30 flex flex-col items-center justify-center gap-2.5 overflow-hidden bg-[radial-gradient(circle_at_50%_35%,var(--fondo1),var(--fondo2)_75%)] p-5 text-center transition-all duration-600 data-[santa]:max-md:justify-start data-[santa]:max-md:pt-[7vh] data-[santa]:md:pr-[36vw]"
+  [attr.data-santa]="santa() ? '' : null"
+  [style.--dur]="durationCss()"
   [class.hidden]="!service.visible() && !forceVisible()"
 >
   @if (service.visible() || forceVisible()) {
@@ -55,8 +57,10 @@
       <i class="block h-full origin-left animate-cargar bg-acento"></i>
     </div>
 
-    <app-ui-button variant="secondary" btnClass="saltar relative z-10 shrink-0" (click)="service.close()">
-      Saltar
-    </app-ui-button>
+    @if (service.visible()) {
+      <app-ui-button variant="secondary" btnClass="saltar relative z-10 shrink-0" (click)="service.close()">
+        Saltar
+      </app-ui-button>
+    }
   </div>
 </div>

@@ -56,7 +56,12 @@ export class LoadingOverlayComponent {
   readonly snowConfig = signal(SNOW_DEFAULT).asReadonly();
 
   /** Business name split into balanced lines for the traced SVG text. */
-  readonly lineas = computed(() => this.dividir(this.campaign.config()?.negocio.nombre ?? ''));
+  readonly lineas = computed(() => this.dividir(this.campaign.config()?.negocio?.nombre ?? ''));
+
+  /** Progress-bar CSS animation duration matching LoadingScreenService timer. */
+  readonly durationCss = computed(
+    () => `${Math.max(this.campaign.config()?.intro?.duracion ?? 4, 2)}s`,
+  );
 
   /** viewBox height: 20 top margin + 78 per line. */
   readonly viewBox = computed(() => `0 0 600 ${this.lineas().length * 78 + 20}`);

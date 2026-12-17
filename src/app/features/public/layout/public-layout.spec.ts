@@ -73,4 +73,71 @@ describe('PublicLayoutComponent', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Campaña no encontrada');
   });
+
+  it('reuses a campaign already loaded in CampaignStore without calling getBySlug twice', async () => {
+    const mockApi = new MockCampaignApi();
+    const getBySlugSpy = vi.spyOn(mockApi, 'getBySlug');
+    await TestBed.configureTestingModule({
+      imports: [PublicLayoutComponent],
+      providers: [
+        CampaignStore,
+        CalendarStore,
+        { provide: CAMPAIGN_API, useValue: mockApi },
+        provideRouter([{ path: 'c/:slug', component: PublicLayoutComponent }]),
+      ],
+    }).compileComponents();
+
+    await TestBed.inject(CampaignStore).load('aviento');
+    expect(getBySlugSpy).toHaveBeenCalledTimes(1);
+
+    const harness = await RouterTestingHarness.create('/c/aviento');
+    const root = harness.routeDebugElement?.nativeElement as HTMLElement;
+    for (let i = 0; i < 20 && !root.querySelector('header'); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      harness.detectChanges();
+    }
+
+    expect(root.querySelector('header')).not.toBeNull();
+    expect(getBySlugSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('normalizes an unknown tema or missing pagina/negocio without throwing', async () => {
+    await TestBed.configureTestingModule({
+      imports: [PublicLayoutComponent],
+      providers: [
+        CampaignStore,
+        CalendarStore,
+        {
+          provide: CAMPAIGN_API,
+          useValue: {
+            getBySlug: async () => ({
+              id: 'c_partial',
+              slug: 'parcial',
+              status: 'live' as const,
+              config: {
+                tema: 'desconocido',
+                calendario: { totalDias: 7, fechaInicio: '2026-12-18' },
+                dias: {},
+              } as never,
+              openedDays: [],
+            }),
+            openDay: async () => [],
+          },
+        },
+        provideRouter([{ path: 'c/:slug', component: PublicLayoutComponent }]),
+      ],
+    }).compileComponents();
+
+    const harness = await RouterTestingHarness.create('/c/parcial');
+    const root = harness.routeDebugElement?.nativeElement as HTMLElement;
+    for (let i = 0; i < 40 && !root.querySelector('header'); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      harness.detectChanges();
+    }
+
+    const store = TestBed.inject(CampaignStore);
+    expect(store.colores()?.primario).toBeDefined();
+    expect(root.querySelector('header')).not.toBeNull();
+    expect(root.textContent).toContain('Calendario de Adviento');
+  });
 });
