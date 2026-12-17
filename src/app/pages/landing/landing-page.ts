@@ -5,7 +5,12 @@ import { of } from 'rxjs';
 import { CAMPAIGN_API } from '../../core/tokens';
 import type { PublicCampaignSummary } from '../../domain/contracts';
 import { LANDING_CONFIG } from '../../data/landing.config';
+import { TEMAS } from '../../domain/campaign.constants';
 import { dayDate, formatDayMonth } from '../../domain/dates';
+
+function isImageLogoUrl(value?: string): boolean {
+  return Boolean(value && /^(https?:\/\/|\/|data:image\/)/i.test(value.trim()));
+}
 import { applyCampaignTheme } from '../../features/public/shared/campaign-theme';
 import { DecorationLayerComponent } from '../../features/public/components/decoration-layer';
 import { EffectsLayerComponent } from '../../features/public/components/effects-layer';
@@ -58,13 +63,26 @@ export class LandingPageComponent {
   readonly loginOpen = signal(false);
   readonly clientLoginOpen = signal(false);
   readonly businesses = signal<PublicCampaignSummary[]>([]);
-  readonly businessBrand = signal<{ nombre: string; logo: string } | null>(null);
+  readonly businessBrand = signal<{
+    nombre: string;
+    logo: string;
+    tema?: string;
+    subtitulo?: string;
+  } | null>(null);
   readonly displayLogo = computed(
     () => this.businessBrand()?.logo || this.config.negocio.logo,
   );
+  readonly displayLogoIsUrl = computed(() => isImageLogoUrl(this.displayLogo()));
   readonly displayBusinessName = computed(
     () => this.businessBrand()?.nombre || null,
   );
+  readonly displaySubtitle = computed(
+    () => this.businessBrand()?.subtitulo || this.config.pagina.subtitulo,
+  );
+
+  isImageLogo(logo: string): boolean {
+    return isImageLogoUrl(logo);
+  }
 
   /** The landing's own config — not the campaign config served by the API. */
   readonly config = LANDING_CONFIG;
@@ -91,9 +109,11 @@ export class LandingPageComponent {
       const currentSlug = this.slug();
       if (!currentSlug) {
         this.businessBrand.set(null);
-        if (typeof document !== 'undefined') {
-          document.title = `${this.config.pagina.titulo} · ${this.config.negocio.nombre}`;
-        }
+        applyCampaignTheme(
+          this.config.colores,
+          this.config.diseno,
+          `${this.config.pagina.titulo} · ${this.config.negocio.nombre}`,
+        );
         if (this.campaignApi?.listLive) {
           void Promise.resolve(this.campaignApi.listLive())
             .then((items) => {
@@ -114,17 +134,25 @@ export class LandingPageComponent {
             if (this.slug() !== currentSlug || !campaign) return;
             const rawName = campaign.config?.negocio?.nombre;
             const rawLogo = campaign.config?.negocio?.logo;
+            const rawTema = campaign.config?.tema;
+            const rawSub = campaign.config?.pagina?.subtitulo;
             const nombre = typeof rawName === 'string' ? rawName.trim() : '';
             const logo = typeof rawLogo === 'string' ? rawLogo.trim() : '';
-            if (nombre || logo) {
+            const tema = typeof rawTema === 'string' ? rawTema.trim() : undefined;
+            const subtitulo = typeof rawSub === 'string' ? rawSub.trim() : undefined;
+            if (nombre || logo || tema || subtitulo) {
               this.businessBrand.set({
                 nombre,
                 logo: logo || this.config.negocio.logo,
+                tema,
+                subtitulo,
               });
             }
-            if (nombre && typeof document !== 'undefined') {
-              document.title = `${this.config.pagina.titulo} · ${nombre}`;
-            }
+            const palette = (tema && TEMAS[tema]) ? TEMAS[tema] : this.config.colores;
+            const title = nombre
+              ? `${nombre} · ${this.config.pagina.titulo}`
+              : `${this.config.pagina.titulo} · ${this.config.negocio.nombre}`;
+            applyCampaignTheme(palette, this.config.diseno, title);
           })
           .catch(() => {
             if (this.slug() === currentSlug) {

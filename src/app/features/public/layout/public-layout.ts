@@ -68,6 +68,10 @@ export class PublicLayoutComponent {
     },
   });
 
+  isImageLogo(logo?: string): boolean {
+    return Boolean(logo && /^(https?:\/\/|\/|data:image\/)/i.test(logo.trim()));
+  }
+
   constructor() {
     const nav = this.router.currentNavigation() ?? this.router.lastSuccessfulNavigation();
     const navState = nav?.extras?.state as { showIntro?: boolean } | undefined;
