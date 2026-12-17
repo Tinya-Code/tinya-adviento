@@ -4,7 +4,6 @@ import type { Campaign, ThemeColors } from '../../domain/campaign.types';
 import { greetingText } from '../../domain/campaign-rules';
 import { todayInLima } from '../../domain/dates';
 import { DESIGN_DEFAULT, INTRO_DEFAULT, TEMAS } from '../../domain/campaign.constants';
-import { environment } from '../../../environments/environment';
 
 /**
  * Holds the loaded campaign and its derived, presentation-ready values.
@@ -68,12 +67,13 @@ export class CampaignStore {
    * codes with an empty config instead of crashing.
    */
   /**
-   * adviento-config-cleanup S8: loads the campaign for `slug` (defaults to
-   * the deployment slug). A campaign already loaded for ANOTHER slug does
-   * not satisfy this — the public guard needs the campaign of the URL to
-   * compare its tenant with the session tenant.
+   * adviento-config-cleanup S8 / multi-tenant-links S2: loads the campaign
+   * for `slug`. There is NO default slug — without a slug there is no
+   * tenant and nothing is loaded. A campaign already loaded for ANOTHER
+   * slug does not satisfy this — the public guard needs the campaign of
+   * the URL to compare its tenant with the session tenant.
    */
-  async ensureLoaded(slug: string = environment.campaignSlug): Promise<void> {
+  async ensureLoaded(slug: string): Promise<void> {
     const current = this.campaign();
     if (current && current.slug === slug) return;
     try {

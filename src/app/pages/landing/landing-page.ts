@@ -15,7 +15,6 @@ import { UiStepCardComponent } from '../../features/public/shared/ui/molecules';
 import { LandingHeaderComponent } from '../../features/public/landing/landing-header/landing-header';
 import { LoginModalComponent } from '../../features/public/landing/login-modal/login-modal';
 import { ClientLoginModalComponent } from '../../features/public/landing/login-modal/client-login-modal';
-import { environment } from '../../../environments/environment';
 
 /**
  * Clean campaign landing page (faithful port of `#vista-inicio`).
@@ -50,7 +49,8 @@ export class LandingPageComponent {
     initialValue: this.route.snapshot?.paramMap,
   });
 
-  readonly slug = computed(() => this.paramMap()?.get('slug') ?? environment.campaignSlug);
+  /** The business slug from the route — `null` at `/` (no business context). */
+  readonly slug = computed(() => this.paramMap()?.get('slug') ?? null);
   readonly loginOpen = signal(false);
   readonly clientLoginOpen = signal(false);
 

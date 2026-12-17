@@ -1,7 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '@tinya-code/gas-admin-ui';
-import { environment } from '../../../environments/environment';
 
 /**
  * Defense-in-depth tenant guard (PLAN-FASES §5.2).
@@ -19,7 +18,7 @@ export const tenantGuard: CanActivateFn = (route) => {
   const router = inject(Router);
 
   if (!auth.isAuthenticated()) {
-    return router.createUrlTree(['/c', environment.campaignSlug]);
+    return router.createUrlTree(['/']);
   }
 
   if (auth.role() === 'superadmin') {
@@ -29,12 +28,12 @@ export const tenantGuard: CanActivateFn = (route) => {
   const user = auth.user() as (Record<string, unknown> & { tenantId?: string }) | null;
   const userTenantId = typeof user?.tenantId === 'string' ? user.tenantId.trim() : '';
   if (!userTenantId) {
-    return router.createUrlTree(['/c', environment.campaignSlug]);
+    return router.createUrlTree(['/']);
   }
 
   const routeTenantId = route.paramMap.get('tenantId');
   if (routeTenantId && routeTenantId !== userTenantId) {
-    return router.createUrlTree(['/c', environment.campaignSlug]);
+    return router.createUrlTree(['/']);
   }
 
   return true;

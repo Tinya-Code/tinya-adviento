@@ -105,28 +105,22 @@ async function setup(
   return route.source;
 }
 
-/** The component loads the campaign itself; `ensureLoaded` is fire-and-forget. */
-async function settleCampaign(): Promise<void> {
-  const store = TestBed.inject(CampaignStore);
-  for (let i = 0; i < 40 && !store.campaign(); i++) {
-    await new Promise((resolve) => setTimeout(resolve, 5));
-  }
-}
-
 describe('CouponViewComponent', () => {
-  it('carga la campaña sin :slug para mostrar el negocio (regresión R3-cashier-routes-never-load-campaign)', async () => {
+  it('no asume un negocio sin :slug en la ruta (multi-tenant-links S1)', async () => {
+    // Supersedes R3-cashier-routes-never-load-campaign: that fix loaded the
+    // *deployment* slug, which under multi-tenant would be the wrong
+    // business. `/v/:code` has no tenant → no load, name hidden (S1).
     await setup(cupoValido.code, false);
     expect(TestBed.inject(CampaignStore).campaign()).toBeNull();
 
     const fixture = TestBed.createComponent(CouponViewComponent);
     fixture.detectChanges();
-    await settleCampaign();
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(TestBed.inject(CampaignStore).campaign()).not.toBeNull();
+    expect(TestBed.inject(CampaignStore).campaign()).toBeNull();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Peluquería Estilo Norte');
+    expect(text).not.toContain('Peluquería Estilo Norte');
     expect(text).toContain(cupoValido.code);
   });
 

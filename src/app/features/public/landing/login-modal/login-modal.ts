@@ -24,7 +24,8 @@ export class LoginModalComponent {
   readonly auth = inject(AuthOrchestratorService);
 
   readonly open = input(false);
-  readonly slug = input(environment.campaignSlug);
+  /** multi-tenant-links S1: no default business — the route supplies it. */
+  readonly slug = input<string | null>(null);
   readonly closed = output<void>();
 
   readonly mockUsers = MOCK_AUTH_USERS;
@@ -64,7 +65,7 @@ export class LoginModalComponent {
     try {
       const user = await action();
       this.closed.emit();
-      await this.auth.navigateAfterLogin(user, this.slug());
+      await this.auth.navigateAfterLogin(user, this.slug() ?? undefined);
     } catch (err) {
       const message =
         err instanceof Error && err.message

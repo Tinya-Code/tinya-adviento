@@ -1,7 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { authGuard } from '@tinya-code/gas-admin-ui';
-import { environment } from '../../../environments/environment';
 import { AuthOrchestratorService } from '../orchestrators/auth-orchestrator.service';
 
 /**
@@ -12,7 +11,7 @@ export const sessionAuthGuard: CanActivateFn = (route, state) => {
   const auth = inject(AuthOrchestratorService);
   if (auth.useMocks()) {
     if (auth.isAuthenticated()) return true;
-    return inject(Router).createUrlTree(['/c', environment.campaignSlug]);
+    return inject(Router).createUrlTree(['/']);
   }
   return authGuard(route, state);
 };

@@ -3,7 +3,6 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
 import { AuthService } from '@tinya-code/gas-admin-ui';
 import { tenantGuard } from './tenant.guard';
-import { environment } from '../../../environments/environment';
 
 describe('tenantGuard', () => {
   const isAuthenticated = signal(false);
@@ -55,7 +54,7 @@ describe('tenantGuard', () => {
     expect(runGuard('t-1')).toBe(true);
   });
 
-  it('redirects admin when tenantId is missing or mismatched', () => {
+  it('redirects to the landing when tenantId is missing or mismatched', () => {
     const router = TestBed.inject(Router);
     isAuthenticated.set(true);
     role.set('admin');
@@ -63,11 +62,11 @@ describe('tenantGuard', () => {
     user.set({ id: 'u2', role: 'admin' });
     const missing = runGuard();
     expect(missing instanceof UrlTree).toBe(true);
-    expect(router.serializeUrl(missing as UrlTree)).toBe(`/c/${environment.campaignSlug}`);
+    expect(router.serializeUrl(missing as UrlTree)).toBe('/');
 
     user.set({ id: 'u2', role: 'admin', tenantId: 't-1' });
     const mismatch = runGuard('t-2');
     expect(mismatch instanceof UrlTree).toBe(true);
-    expect(router.serializeUrl(mismatch as UrlTree)).toBe(`/c/${environment.campaignSlug}`);
+    expect(router.serializeUrl(mismatch as UrlTree)).toBe('/');
   });
 });

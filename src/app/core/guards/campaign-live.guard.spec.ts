@@ -18,7 +18,10 @@ class StubStore {
 }
 
 const routeStub = () =>
-  ({ snapshot: { paramMap: { get: () => 'aviento' } } } as unknown as ActivatedRouteSnapshot);
+  ({
+    paramMap: { get: (key: string) => (key === 'slug' ? 'aviento' : null) },
+    snapshot: { paramMap: { get: (key: string) => (key === 'slug' ? 'aviento' : null) } },
+  } as unknown as ActivatedRouteSnapshot);
 
 const stateStub = () =>
   ({ url: '/c/aviento/calendario' } as unknown as RouterStateSnapshot);
@@ -36,7 +39,7 @@ describe('campaignLiveGuard', () => {
   let store: StubStore;
   let captured: unknown[] | null;
 
-  const setup = (ensureLoaded?: () => Promise<void>) => {
+  const setup = (ensureLoaded?: (slug?: string) => Promise<void>) => {
     captured = null;
     TestBed.configureTestingModule({
       providers: [
@@ -58,6 +61,16 @@ describe('campaignLiveGuard', () => {
 
   const activate = () =>
     TestBed.runInInjectionContext(() => campaignLiveGuard(routeStub(), stateStub()));
+
+  it('loads the campaign for the slug in the route, never a default (S2)', async () => {
+    const calls: (string | undefined)[] = [];
+    setup(async (slug) => {
+      calls.push(slug);
+    });
+    store.campaign.set(campaign('live'));
+    await activate();
+    expect(calls).toEqual(['aviento']);
+  });
 
   it('lets a live campaign through and does not redirect', async () => {
     setup();

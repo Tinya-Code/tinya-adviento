@@ -3,7 +3,6 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
 import { AuthService } from '@tinya-code/gas-admin-ui';
 import { rolesGuard } from './roles.guard';
-import { environment } from '../../../environments/environment';
 
 describe('rolesGuard', () => {
   const isAuthenticated = signal(false);
@@ -42,22 +41,22 @@ describe('rolesGuard', () => {
     expect(runGuard(['admin', 'superadmin'])).toBe(true);
   });
 
-  it('redirects to the public campaign when unauthenticated', () => {
+  it('redirects to the landing when unauthenticated', () => {
     isAuthenticated.set(false);
     role.set('admin');
     const result = runGuard(['admin', 'superadmin']);
     const router = TestBed.inject(Router);
     expect(result instanceof UrlTree).toBe(true);
-    expect(router.serializeUrl(result as UrlTree)).toBe(`/c/${environment.campaignSlug}`);
+    expect(router.serializeUrl(result as UrlTree)).toBe('/');
   });
 
-  it('redirects to the public campaign when role is not allowed', () => {
+  it('redirects to the landing when role is not allowed', () => {
     isAuthenticated.set(true);
     role.set('usuario');
     const result = runGuard(['admin', 'superadmin']);
     const router = TestBed.inject(Router);
     expect(result instanceof UrlTree).toBe(true);
-    expect(router.serializeUrl(result as UrlTree)).toBe(`/c/${environment.campaignSlug}`);
+    expect(router.serializeUrl(result as UrlTree)).toBe('/');
   });
 
   it('falls back to route.data.roles when called without arguments', () => {

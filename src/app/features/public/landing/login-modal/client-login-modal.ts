@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { API_URL } from '@tinya-code/gas-admin-ui';
 import { Router } from '@angular/router';
-import { environment } from '../../../../../environments/environment';
 import { UiButtonComponent } from '../../shared/ui/atoms';
 import { UiModalShellComponent } from '../../shared/ui/molecules';
 
@@ -21,7 +20,12 @@ import { UiModalShellComponent } from '../../shared/ui/molecules';
 })
 export class ClientLoginModalComponent {
   readonly open = input(false);
-  readonly slug = input(environment.campaignSlug);
+  /**
+   * multi-tenant-links S1+S2: no default business — the route supplies it.
+   * The client login REQUIRES a slug (API scope, S7): without one the
+   * submit shows an error instead of guessing a tenant.
+   */
+  readonly slug = input<string | null>(null);
   readonly closed = output<void>();
 
   readonly phone = signal('');
@@ -46,6 +50,13 @@ export class ClientLoginModalComponent {
       this.error.set('Ingresá tu número de teléfono.');
       return;
     }
+    // multi-tenant-links S1+S2: the API requires a scope (S7) — without a
+    // business slug there is nothing to log into, so fail before the call.
+    const slug = this.slug();
+    if (!slug) {
+      this.error.set('Elegí tu negocio para iniciar sesión.');
+      return;
+    }
 
     this.loading.set(true);
     this.error.set(null);
@@ -54,7 +65,7 @@ export class ClientLoginModalComponent {
       const response = await fetch(`${this.baseUrl}/auth/login/phone`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: p, campaignSlug: this.slug() }),
+        body: JSON.stringify({ phone: p, campaignSlug: slug }),
       });
 
       if (!response.ok) {
@@ -70,7 +81,7 @@ export class ClientLoginModalComponent {
       }
 
       sessionStorage.setItem('session_token', data.token);
-      const navigated = await this.router.navigateByUrl(`/c/${this.slug()}/calendario`, {
+      const navigated = await this.router.navigateByUrl(`/c/${slug}/calendario`, {
         state: { showIntro: true },
       });
       if (navigated) {

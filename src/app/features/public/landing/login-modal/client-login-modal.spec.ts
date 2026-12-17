@@ -3,7 +3,6 @@ import { provideRouter } from '@angular/router';
 import { Router } from '@angular/router';
 import { API_URL } from '@tinya-code/gas-admin-ui';
 import { ClientLoginModalComponent } from './client-login-modal';
-import { environment } from '../../../../../environments/environment';
 import { vi } from 'vitest';
 
 describe('ClientLoginModalComponent', () => {
@@ -32,6 +31,8 @@ describe('ClientLoginModalComponent', () => {
     ) as ReturnType<typeof vi.spyOn>;
     vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
+    // The slug comes from the route (S2): bind it the way the landing does.
+    fixture.componentRef.setInput('slug', 'aviento');
     component.setPhone('  +51 999 888 777  ');
     fixture.detectChanges();
 
@@ -44,7 +45,7 @@ describe('ClientLoginModalComponent', () => {
     // The front trims only: the API is the single place that normalizes to
     // digits and resolves legacy `+` documents, so `+` must still travel.
     expect(body.phone).toBe('+51 999 888 777');
-    expect(body.campaignSlug).toBe(environment.campaignSlug);
+    expect(body.campaignSlug).toBe('aviento');
 
     vi.restoreAllMocks();
   });
@@ -58,6 +59,7 @@ describe('ClientLoginModalComponent', () => {
       .spyOn(router, 'navigateByUrl')
       .mockResolvedValue(true);
 
+    fixture.componentRef.setInput('slug', 'aviento');
     component.setPhone('924932128');
     fixture.detectChanges();
 
@@ -66,7 +68,7 @@ describe('ClientLoginModalComponent', () => {
 
     expect(sessionStorage.getItem('session_token')).toBe('tok');
     expect(navSpy).toHaveBeenCalledWith(
-      `/c/${environment.campaignSlug}/calendario`,
+      '/c/aviento/calendario',
       { state: { showIntro: true } },
     );
     sessionStorage.clear();
@@ -82,6 +84,7 @@ describe('ClientLoginModalComponent', () => {
     const closedSpy = vi.fn();
     component.closed.subscribe(closedSpy);
 
+    fixture.componentRef.setInput('slug', 'aviento');
     component.setPhone('924932128');
     fixture.detectChanges();
 
@@ -91,6 +94,23 @@ describe('ClientLoginModalComponent', () => {
     expect(closedSpy).not.toHaveBeenCalled();
     expect(component.error()).toContain('No se pudo abrir el calendario');
     sessionStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('refuses to log in without a business slug (multi-tenant-links S1)', async () => {
+    sessionStorage.clear();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    // No `slug` input bound: there is no tenant to scope the login to (S7).
+    component.setPhone('924932128');
+    fixture.detectChanges();
+
+    await component.onSubmit(new Event('submit') as Event);
+    await fixture.whenStable();
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(component.error()).toBe('Elegí tu negocio para iniciar sesión.');
+    expect(sessionStorage.getItem('session_token')).toBeNull();
     vi.restoreAllMocks();
   });
 });

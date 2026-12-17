@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { of } from 'rxjs';
 import { API_URL } from '@tinya-code/gas-admin-ui';
 import { AuthOrchestratorService } from '../../core/orchestrators/auth-orchestrator.service';
 import { CampaignStore } from '../../core/state/campaign.store';
@@ -12,6 +13,12 @@ import { LoadingScreenService } from '../../features/public/services/loading-scr
 import { LandingHeaderComponent } from '../../features/public/landing/landing-header/landing-header';
 import { LandingPageComponent } from './landing-page';
 import { LoginModalComponent } from '../../features/public/landing/login-modal/login-modal';
+
+/** ActivatedRoute stub carrying a business slug (multi-tenant-links S2). */
+const routeWithSlug = (slug: string) => ({
+  paramMap: of(convertToParamMap({ slug })),
+  snapshot: { paramMap: convertToParamMap({ slug }) },
+});
 
 describe('Landing & LoginModal (Fase B)', () => {
   it('LandingHeaderComponent renders logo and emits loginClick on Ingresar', () => {
@@ -77,6 +84,8 @@ describe('Landing & LoginModal (Fase B)', () => {
       providers: [
         provideRouter([]),
         provideHttpClient(),
+        // multi-tenant-links S1: the CTA needs a business slug from the route.
+        { provide: ActivatedRoute, useValue: routeWithSlug('aviento') },
         { provide: API_URL, useValue: 'http://localhost:3000/api/v1' },
         CampaignStore,
         { provide: CAMPAIGN_API, useValue: new MockCampaignApi() },
@@ -126,6 +135,72 @@ describe('Landing & LoginModal (Fase B)', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.clientLoginOpen()).toBe(true);
     expect(el.querySelector('app-client-login-modal dialog[open]')).not.toBeNull();
+  });
+
+  it('shows the client CTA when the route carries a business slug (S1)', async () => {
+    TestBed.configureTestingModule({
+      imports: [LandingPageComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        { provide: API_URL, useValue: 'http://localhost:3000/api/v1' },
+        { provide: ActivatedRoute, useValue: routeWithSlug('aviento') },
+        {
+          provide: AuthOrchestratorService,
+          useValue: {
+            useMocks: signal(true).asReadonly(),
+            role: signal('').asReadonly(),
+            login: vi.fn(),
+            loginWithGoogle: vi.fn(),
+          },
+        },
+      ],
+    });
+
+    await TestBed.compileComponents();
+    const fixture = TestBed.createComponent(LandingPageComponent);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const cta = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Abrir mi calendario'),
+    );
+    expect(cta).toBeDefined();
+    cta!.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.clientLoginOpen()).toBe(true);
+  });
+
+  it('hides the client CTA when the landing has no business slug (S1)', async () => {
+    // `/` renders the landing without a slug: no tenant, no client login.
+    TestBed.configureTestingModule({
+      imports: [LandingPageComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        { provide: API_URL, useValue: 'http://localhost:3000/api/v1' },
+        {
+          provide: AuthOrchestratorService,
+          useValue: {
+            useMocks: signal(true).asReadonly(),
+            role: signal('').asReadonly(),
+            login: vi.fn(),
+            loginWithGoogle: vi.fn(),
+          },
+        },
+      ],
+    });
+
+    await TestBed.compileComponents();
+    const fixture = TestBed.createComponent(LandingPageComponent);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const cta = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Abrir mi calendario'),
+    );
+    expect(cta).toBeUndefined();
+    expect(fixture.componentInstance.clientLoginOpen()).toBe(false);
   });
 
   describe('LoginModalComponent post-login delegation', () => {

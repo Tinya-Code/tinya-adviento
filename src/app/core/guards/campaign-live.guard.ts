@@ -5,8 +5,9 @@ import { CampaignStore } from '../../core/state/campaign.store';
 /**
  * Guard for the public campaign subtree (`/c/:slug/**`).
  *
- * The campaign context is loaded best-effort through `store.ensureLoaded()`
- * (the store swallows load failures). Then:
+ * The campaign context is loaded best-effort through `store.ensureLoaded(slug)`
+ * with the slug read from the route (multi-tenant-links S2: never from
+ * `environment`; the store swallows load failures). Then:
  * - campaign not found / failed to load → `true`; the public layout renders
  *   "Campaña no encontrada" for that case;
  * - loaded and `status !== 'live'` → redirect to `/` (landing);
@@ -15,13 +16,18 @@ import { CampaignStore } from '../../core/state/campaign.store';
  * `CampaignStore.campaign` is a public readonly signal, so `status` is read
  * through it — no store member was added or changed.
  */
-export const campaignLiveGuard: CanActivateFn = async () => {
+export const campaignLiveGuard: CanActivateFn = async (route) => {
   const store = inject(CampaignStore);
   const router = inject(Router);
 
+  // multi-tenant-links S2: the tenant comes from the route (this guard runs
+  // on the `''` child of `c/:slug`), never from `environment`.
+  const slug =
+    route.paramMap.get('slug') ?? route.parent?.paramMap.get('slug');
+
   // Best-effort: a failed load must not block the route; the public layout
   // renders "Campaña no encontrada" for that case instead.
-  await store.ensureLoaded().catch(() => {});
+  if (slug) await store.ensureLoaded(slug).catch(() => {});
 
   const campaign = store.campaign();
   if (!campaign) return true;

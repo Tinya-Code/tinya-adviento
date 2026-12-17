@@ -27,11 +27,12 @@ export const publicAuthGuard: CanActivateFn = async (route) => {
   const router = inject(Router);
   const store = inject(CampaignStore);
 
+  // multi-tenant-links S1+S2: the slug comes only from the route. Without
+  // a slug there is no tenant context → the landing at `/`.
   const slug =
-    route.paramMap.get('slug') ??
-    route.parent?.paramMap.get('slug') ??
-    environment.campaignSlug;
-  const redirect = () => router.createUrlTree(['/c', slug]);
+    route.paramMap.get('slug') ?? route.parent?.paramMap.get('slug');
+  const redirect = () =>
+    slug ? router.createUrlTree(['/c', slug]) : router.createUrlTree(['/']);
 
   // Admin session: validated at restore() — no extra trip (S9).
   if (auth.isAuthenticated()) {
@@ -61,13 +62,13 @@ export const publicAuthGuard: CanActivateFn = async (route) => {
         user?: { tenantId?: string };
       } | null;
       const sessionTenant = body?.user?.tenantId;
-      await store.ensureLoaded(slug).catch(() => {});
+      if (slug) await store.ensureLoaded(slug).catch(() => {});
       // Review R4: a FAILED load keeps the previous campaign (possibly
       // another slug's) in the store — comparing against that stale tenant
       // would destroy a valid session. Only THIS route's campaign counts.
       const campaign = store.campaign();
       const campaignTenant =
-        campaign?.slug === slug ? campaign.tenantId : undefined;
+        campaign && campaign.slug === slug ? campaign.tenantId : undefined;
       if (sessionTenant && campaignTenant && sessionTenant !== campaignTenant) {
         sessionStorage.removeItem('session_token');
         return redirect();

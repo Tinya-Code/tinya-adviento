@@ -41,12 +41,15 @@ export class CouponViewComponent {
   private readonly couponApi = inject(COUPON_API);
   private readonly campaign = inject(CampaignStore);
 
-  constructor() {
-    // `/v/:code` sits outside `/c/:slug/**`: load campaign context for the
-    // business name and vigencia (no-op when it is already loaded).
-    void this.campaign.ensureLoaded();
-  }
-
+  /**
+   * multi-tenant-links S1: `/v/:code` carries NO tenant in its URL, so this
+   * view never guesses a business (the old `ensureLoaded()` default resolved
+   * the deployment slug — the wrong-business class of bug). The name shows
+   * only when the store already holds the campaign (same-tab flow from
+   * `/c/:slug/**`); the template hides it otherwise.
+   * Follow-up: `campaignSlug` on `PublicCoupon` would restore it for fresh
+   * reloads (see odd/tasks/multi-tenant-links.md, Log).
+   */
   readonly config = this.campaign.config;
 
   readonly paramMap = toSignal(this.route.paramMap, {

@@ -182,36 +182,37 @@ describe('AuthOrchestratorService (single auth implementation)', () => {
     const router = TestBed.inject(Router);
     orchestrator.useMocks.set(true);
 
-    // No session: both session guards redirect to the public campaign root.
+    // No session: both session guards redirect to the landing at `/`
+    // (multi-tenant-links S1: no default business).
     const deniedSession = runGuard(sessionAuthGuard) as UrlTree;
     expect(deniedSession instanceof UrlTree).toBe(true);
-    expect(router.serializeUrl(deniedSession)).toBe(`/c/${environment.campaignSlug}`);
+    expect(router.serializeUrl(deniedSession)).toBe('/');
 
     // S9: publicAuthGuard is async (confirms session_token via /auth/me in
     // real mode; mock mode resolves locally) — await its decision.
     const deniedPublic = (await runGuard(
       publicAuthGuard,
-      slugRoute(environment.campaignSlug),
+      slugRoute('aviento'),
     )) as UrlTree;
     expect(deniedPublic instanceof UrlTree).toBe(true);
-    expect(router.serializeUrl(deniedPublic)).toBe(`/c/${environment.campaignSlug}`);
+    expect(router.serializeUrl(deniedPublic)).toBe('/c/aviento');
 
     // Admin session: session + public guards allow, roles/tenant decide by role.
     const admin = userByRole('admin');
     await orchestrator.login(admin.email, admin.password);
 
     expect(runGuard(sessionAuthGuard)).toBe(true);
-    expect(await runGuard(publicAuthGuard, slugRoute(environment.campaignSlug))).toBe(true);
+    expect(await runGuard(publicAuthGuard, slugRoute('aviento'))).toBe(true);
     expect(runGuard(rolesGuard(['admin', 'superadmin']))).toBe(true);
 
     const deniedRole = runGuard(rolesGuard(['superadmin'])) as UrlTree;
     expect(deniedRole instanceof UrlTree).toBe(true);
-    expect(router.serializeUrl(deniedRole)).toBe(`/c/${environment.campaignSlug}`);
+    expect(router.serializeUrl(deniedRole)).toBe('/');
 
     expect(runGuard(tenantGuard, tenantRoute(admin.tenantId))).toBe(true);
     const deniedTenant = runGuard(tenantGuard, tenantRoute('other-tenant')) as UrlTree;
     expect(deniedTenant instanceof UrlTree).toBe(true);
-    expect(router.serializeUrl(deniedTenant)).toBe(`/c/${environment.campaignSlug}`);
+    expect(router.serializeUrl(deniedTenant)).toBe('/');
 
     // `usuario` never enters admin routes.
     await orchestrator.logout();
@@ -219,7 +220,7 @@ describe('AuthOrchestratorService (single auth implementation)', () => {
     await orchestrator.login(customer.email, customer.password);
     const deniedCustomer = runGuard(rolesGuard(['admin', 'superadmin'])) as UrlTree;
     expect(deniedCustomer instanceof UrlTree).toBe(true);
-    expect(router.serializeUrl(deniedCustomer)).toBe(`/c/${environment.campaignSlug}`);
+    expect(router.serializeUrl(deniedCustomer)).toBe('/');
 
     // Superadmin is exempt from the tenant binding.
     await orchestrator.logout();

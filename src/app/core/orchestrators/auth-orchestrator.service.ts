@@ -70,8 +70,11 @@ export class AuthOrchestratorService {
       return this.router.navigate(['/admin/dashboard']);
     }
 
-    // Customer (`usuario`): show the loading/intro screen and enter the calendar.
+    // Customer (`usuario`): show the loading/intro screen and enter the
+    // calendar. multi-tenant-links S1: without a slug there is no tenant —
+    // land on the landing instead of inventing a default business.
+    if (!slug) return this.router.navigate(['/']);
     this.loadingScreen.show();
-    return this.router.navigate(['/c', slug ?? environment.campaignSlug, 'calendario']);
+    return this.router.navigate(['/c', slug, 'calendario']);
   }
 }

@@ -1,7 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '@tinya-code/gas-admin-ui';
-import { environment } from '../../../environments/environment';
 
 /**
  * Role-based route guard (PLAN-FASES §5.2).
@@ -26,6 +25,6 @@ export function rolesGuard(allowedRoles?: readonly string[]): CanActivateFn {
       return true;
     }
 
-    return router.createUrlTree(['/c', environment.campaignSlug]);
+    return router.createUrlTree(['/']);
   };
 }

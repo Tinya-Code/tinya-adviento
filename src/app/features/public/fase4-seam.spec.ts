@@ -3,7 +3,6 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { API_URL } from '@tinya-code/gas-admin-ui';
-import { environment } from '../../../environments/environment';
 import { routes } from '../../app.routes';
 import { AuthOrchestratorService } from '../../core/orchestrators/auth-orchestrator.service';
 import { CampaignStore } from '../../core/state/campaign.store';
@@ -23,11 +22,11 @@ import type { Campaign } from '../../domain/campaign.types';
  */
 describe('Fase 4 seam', () => {
   /**
-   * The slug is deployment config: CI generates the environments from
-   * `.env.example` placeholders, so expectations must follow the generated
-   * value instead of hardcoding the deployed campaign.
+   * multi-tenant-links S1: there is no deployment slug anymore. The seam
+   * fixture slug is the mock's own campaign (`MOCK_SLUG`), which is what
+   * every `/c/:slug` input in this file addresses.
    */
-  const slug = environment.campaignSlug;
+  const slug = MOCK_SLUG;
 
   const configure = (campaignApi: CampaignApi = new MockCampaignApi(), authenticated = true) =>
     TestBed.configureTestingModule({
@@ -67,10 +66,9 @@ describe('Fase 4 seam', () => {
     private readonly inner = new MockCampaignApi();
 
     async getBySlug(slug: string): Promise<Campaign> {
-      // The live guard loads the *configured* slug (`store.ensureLoaded`),
-      // which in CI is the `.env.example` placeholder the mock does not know.
-      // Fall back to the fixture so the draft scenario resolves whatever
-      // config generated the environments.
+      // The live guard loads the slug from the URL (`store.ensureLoaded(slug)`,
+      // multi-tenant-links S2). Fall back to the fixture if the mock does not
+      // know the requested slug.
       const campaign = await this.inner
         .getBySlug(slug)
         .catch(() => this.inner.getBySlug(MOCK_SLUG));
@@ -82,13 +80,13 @@ describe('Fase 4 seam', () => {
     }
   }
 
-  it('campaign slug comes from the generated environment', () => {
+  it('the seam slug fixture is non-empty', () => {
     // Guards the self-reference below: an empty slug would make every
     // `/c/${slug}` expectation trivially pass.
     expect(slug).toBeTruthy();
   });
 
-  it('opens the public campaign at / instead of login without calendar shell', async () => {
+  it('opens the landing at / without redirecting to a business (S1)', async () => {
     configure();
     const harness = await RouterTestingHarness.create('/');
     expect(await settle(harness, 'app-landing-page')).not.toBeNull();
@@ -97,7 +95,8 @@ describe('Fase 4 seam', () => {
     expect(root.querySelector('app-campaign-header')).toBeNull();
     expect(root.querySelector('app-public-nav')).toBeNull();
     expect(root.querySelector('app-house-footer')).toBeNull();
-    expect(TestBed.inject(Router).url).toBe(`/c/${slug}`);
+    // No default business: `/` stays on the landing (multi-tenant-links S1).
+    expect(TestBed.inject(Router).url).toBe('/');
   });
 
   it('landing header exposes "Ingresar" button and calendar actions omit prototype Entrar', async () => {
@@ -122,15 +121,16 @@ describe('Fase 4 seam', () => {
   it('redirects a non-live campaign to the landing page', async () => {
     configure(new DraftCampaignApi());
     // Input uses the mock's fixture slug (the only campaign the mock knows);
-    // the landing redirect itself is driven by the configured environment slug.
+    // the live guard reads that slug from the route (S2) and a non-live
+    // campaign falls back to the landing at `/`.
     const harness = await RouterTestingHarness.create('/c/aviento/calendario');
     expect(await settle(harness, 'app-landing-page')).not.toBeNull();
-    expect(TestBed.inject(Router).url).toBe(`/c/${slug}`);
+    expect(TestBed.inject(Router).url).toBe('/');
   });
 
-  it('falls back to the public campaign for unknown URLs, never login', async () => {
+  it('falls back to the landing at / for unknown URLs, never login', async () => {
     configure();
     await RouterTestingHarness.create('/ruta-que-no-existe');
-    expect(TestBed.inject(Router).url).toBe(`/c/${slug}`);
+    expect(TestBed.inject(Router).url).toBe('/');
   });
 });
