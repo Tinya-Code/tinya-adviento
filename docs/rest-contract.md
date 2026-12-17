@@ -107,7 +107,7 @@ Consequences:
 | List | `GET /super/tenants` → **`{ items, nextCursor, total }`** (cursor pagination, the only paginated list) |
 | Create | `POST /super/tenants` (201) — `CreateTenantDto { name, slug?, … }` |
 | Update | `PATCH /super/tenants/{key}` (front; `PUT` twin kept, deprecated §3.1) |
-| Delete | `DELETE /super/tenants/{key}` → 204 **but always 409 in practice** — see §4.2 |
+| Delete | `DELETE /super/tenants/{key}` → 204, **logical delete**: sets `status: 'suspended'`, data survives (§3.2) |
 | Firebase | `tenants/{key}`: `{ name, … }` |
 
 ### 2.8 Superadmins
@@ -154,6 +154,8 @@ Consequences:
 ### 3.2 `DELETE /super/tenants/:key` is dead by construction
 
 The service throws **409** `Tenant cannot be deleted while it has active admins or a campaign` whenever *any* active admin or campaign exists — but `POST /super/tenants` **always provisions a campaign** (seed/`ensureDefaultCampaign`), and there is no endpoint to delete a campaign. Therefore **every tenant created through the API can never be deleted**. The front nonetheless advertises `remove: '/super/tenants/{key}'` in `tenants.schema.ts`, offering a button that can only fail with 409.
+
+**Resolved (2026-12-16, decision "baja lógica")**: `DELETE /super/tenants/:key` is now a **logical delete** — it merge-writes `status: 'suspended'` on the tenant document and answers 204. No document is removed, so there is no cascade, no partial-write risk, and the active-admin/campaign 409 guard disappears by construction (data survives: users, campaign and coupons stay attached). 404 remains for unknown keys; the operation is idempotent and reversible with `PATCH :key { status: 'active' }`. The mock store/interceptor mirror it (no more 409 branch). Tenant admins can still sign in while suspended — suspension only changes the visible state.
 
 ### 3.3 Three different list response shapes
 
