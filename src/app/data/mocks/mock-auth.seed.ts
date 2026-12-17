@@ -11,8 +11,8 @@ export interface MockUserRecord {
   tenantId: string;
   /** Optional: only client accounts carry it (`POST /auth/register`). */
   phone?: string;
-  /** Optional: absent in older seeds, `true` for every live account. */
-  active?: boolean;
+  /** Optional: `active` | `suspended`; absent seeds read as `active`. */
+  status?: string;
 }
 
 /**

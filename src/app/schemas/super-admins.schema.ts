@@ -24,17 +24,33 @@ export const superAdminsSchema: ResourceSchema = {
     updateMethod: 'PATCH',
     remove: '/super/admins/{key}',
   },
+  actions: [
+    {
+      id: 'destroy',
+      type: 'trigger',
+      label: 'Eliminar definitivamente',
+      confirmMessage: 'Esta eliminación es irreversible: se borra la cuenta y su identidad de auth. ¿Continuar?',
+    },
+  ],
   keyField: 'uid',
   titleField: 'email',
   search: ['email'],
   filters: [
-    { key: 'active', label: 'Activo', type: 'boolean' },
+    {
+      key: 'status',
+      label: 'Estado',
+      type: 'select',
+      options: [
+        { value: 'active', label: 'Activo' },
+        { value: 'suspended', label: 'Suspendido' },
+      ],
+    },
   ],
   listColumns: [
     { key: 'email', label: 'Correo electrónico' },
     { key: 'role', label: 'Rol', format: 'badge' },
     { key: 'tenantId', label: 'ID del negocio' },
-    { key: 'active', label: 'Activo', format: 'boolean' },
+    { key: 'status', label: 'Estado', format: 'badge' },
   ],
   fields: [
     {
@@ -99,12 +115,17 @@ export const superAdminsSchema: ResourceSchema = {
       width: 4,
     },
     {
-      key: 'active',
-      type: 'boolean',
-      label: 'Activo',
-      default: true,
+      key: 'status',
+      type: 'select',
+      label: 'Estado',
+      required: true,
+      default: 'active',
       hiddenOn: 'create',
       width: 4,
+      options: [
+        { value: 'active', label: 'Activo' },
+        { value: 'suspended', label: 'Suspendido' },
+      ],
     },
   ],
 };

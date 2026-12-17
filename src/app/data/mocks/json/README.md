@@ -24,7 +24,7 @@ true — the exact bodies the NestJS admin endpoints will return
 | `admin/coupons.json` | `GET /admin/campaigns/current/coupons` | admin `Coupon[]` (`issuedAt`/`expiresAt`/`usedAt`; never `validFrom`/`validUntil`) |
 | `admin/redemptions.json` | `GET /admin/campaigns/current/redemptions` | `{ id, couponId, redeemedBy, at }[]` |
 | `admin/tenants.json` | `GET /super/tenants` | `Tenant[]` |
-| `admin/super-admins.json` | `GET /super/admins` | `AdminUser[]` (directory rows, `active` flag) |
+| `admin/super-admins.json` | `GET /super/admins` | `AdminUser[]` (directory rows, `status` flag) |
 
 `GET /admin/campaigns/current` is served from `campaigns/aviento.json` as
 `{ id, slug, status, ...config }` (identity at top level + the flattened

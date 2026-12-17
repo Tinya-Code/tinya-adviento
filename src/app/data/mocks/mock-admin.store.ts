@@ -53,7 +53,7 @@ export interface MockAdminDirectoryRow {
   email: string;
   role: string;
   tenantId: string;
-  active: boolean;
+  status: string;
 }
 
 /** Public shape of a session user (doc endpoint 1): never carries a password. */
@@ -71,7 +71,7 @@ export interface MockClientRow {
   name: string;
   phone: string;
   role: MockRole;
-  active: boolean;
+  status: string;
 }
 
 /** Body of `POST /auth/register`: `AuthService.register()` returns no phone. */
@@ -156,7 +156,7 @@ export class MockAdminStore {
     name: user.name,
     phone: user.phone ?? '',
     role: user.role,
-    active: user.active ?? true,
+    status: user.status ?? 'active',
   }));
 
   /** Tokens invalidated by `POST /auth/logout`. */
@@ -403,7 +403,7 @@ export class MockAdminStore {
       email,
       role: typeof payload['role'] === 'string' ? (payload['role'] as string) : 'admin',
       tenantId,
-      active: true,
+      status: 'active',
     };
     this.superAdmins.push(row);
     return { ok: true, value: clone(row) };
@@ -421,18 +421,38 @@ export class MockAdminStore {
       uid,
     };
     this.superAdmins[index] = merged;
-    if (merged.active) this.revokedUids.delete(uid);
+    if (merged.status === 'active') this.revokedUids.delete(uid);
     return { ok: true, value: clone(merged) };
   }
 
   /**
-   * AC-7.3: deactivates (the audit row stays) and revokes the target's
+   * AC-7.3: suspends (the audit row stays) and revokes the target's
    * tokens; re-activating through PUT makes the uid valid again.
    */
   deactivateSuperAdmin(uid: string): boolean {
     const row = this.superAdmins.find((entry) => entry.uid === uid);
     if (!row) return false;
-    row.active = false;
+    row.status = 'suspended';
+    this.revokedUids.add(uid);
+    return true;
+  }
+
+  /** Permanent deletion of a client account: removes the row and kills its
+   *  auth identity (revoked uid) so it can never log in again. */
+  destroyClient(id: string): boolean {
+    const index = this.clients.findIndex((row) => row.id === id);
+    if (index === -1) return false;
+    this.clients.splice(index, 1);
+    this.revokedUids.add(id);
+    return true;
+  }
+
+  /** Permanent deletion of a super admin: removes the directory row and kills
+   *  its auth identity (revoked uid) so it can never log in again. */
+  destroySuperAdmin(uid: string): boolean {
+    const index = this.superAdmins.findIndex((row) => row.uid === uid);
+    if (index === -1) return false;
+    this.superAdmins.splice(index, 1);
     this.revokedUids.add(uid);
     return true;
   }
@@ -442,6 +462,14 @@ export class MockAdminStore {
   /** Clients only (`role: 'usuario'`), sorted by name like the real API. */
   listUsers(): MockClientRow[] {
     return clone(this.clients).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /** Logical delete of a client account: flags `suspended`, never splices. */
+  suspendClient(id: string): boolean {
+    const row = this.clients.find((row) => row.id === id);
+    if (!row) return false;
+    row.status = 'suspended';
+    return true;
   }
 
   /**
@@ -455,7 +483,7 @@ export class MockAdminStore {
       sequence += 1;
     }
     const id = `user-cliente-${sequence}`;
-    this.clients.push({ id, name, phone, role: 'usuario', active: true });
+    this.clients.push({ id, name, phone, role: 'usuario', status: 'active' });
     return { id, email: '', name, role: 'usuario' };
   }
 
@@ -465,7 +493,12 @@ export class MockAdminStore {
     const record = MOCK_AUTH_USERS.find(
       (user) => user.email === email && user.password === password,
     );
-    if (!record || this.revokedUids.has(record.id)) return null;
+    if (
+      !record ||
+      this.revokedUids.has(record.id) ||
+      (record.status ?? 'active') === 'suspended'
+    )
+      return null;
     const token = mockToken(record.role, record.id);
     // A fresh login supersedes any earlier logout of the same credentials.
     this.revokedTokens.delete(token);
@@ -475,7 +508,13 @@ export class MockAdminStore {
   me(token: string | null): MockSessionUser | null {
     if (!token || this.revokedTokens.has(token)) return null;
     const record = parseMockToken(token);
-    if (!record || this.revokedUids.has(record.id)) return null;
+    if (
+      !record ||
+      this.revokedUids.has(record.id) ||
+      (MOCK_AUTH_USERS.find((u) => u.id === record.id)?.status ?? 'active') ===
+        'suspended'
+    )
+      return null;
     return publicUser(record);
   }
 

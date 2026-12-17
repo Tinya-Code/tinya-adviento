@@ -8,6 +8,7 @@ import {
   type FieldSchema,
   type QrScanWidget,
   type ResourceAction,
+  type TriggerAction,
 } from '@tinya-code/gas-admin-ui';
 import { ANIMACIONES } from '../domain/campaign.constants';
 import { schemas } from './registry';
@@ -113,7 +114,7 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     expect(usersSchema.keyField).toBe('id');
     expect(usersSchema.titleField).toBe('name');
     expect(usersSchema.search).toEqual(['name', 'phone']);
-    expect(usersSchema.listColumns.map((c) => c.key)).toEqual(['name', 'phone', 'active']);
+    expect(usersSchema.listColumns.map((c) => c.key)).toEqual(['name', 'phone', 'status']);
     // RegisterDto: "Solo nombre y teléfono, sin email ni contraseña."
     expect(usersSchema.fields.map((f) => f.key)).toEqual(['name', 'phone']);
     expect(usersSchema.fields.find((f) => f.key === 'name')).toMatchObject({
@@ -124,6 +125,35 @@ describe('Admin schemas (Fase 5 & 6)', () => {
       type: 'phone',
       required: true,
     });
+  });
+
+  it('declares the destroy trigger action on users and super-admins (S8)', () => {
+    const usersDestroy = usersSchema.actions?.find((a) => a.id === 'destroy');
+    const superDestroy = superAdminsSchema.actions?.find((a) => a.id === 'destroy');
+
+    expect(usersDestroy).toMatchObject({ id: 'destroy', type: 'trigger', label: 'Eliminar definitivamente' });
+    expect((usersDestroy as TriggerAction | undefined)?.confirmMessage).toBeTruthy();
+    expect(superDestroy).toMatchObject({ id: 'destroy', type: 'trigger', label: 'Eliminar definitivamente' });
+    expect((superDestroy as TriggerAction | undefined)?.confirmMessage).toBeTruthy();
+  });
+
+  it('uses the tenants status vocabulary on super-admins (filter, column, field) (S8)', () => {
+    const filter = superAdminsSchema.filters?.find((f) => f.key === 'status');
+    expect(filter).toMatchObject({ key: 'status', label: 'Estado', type: 'select' });
+    expect((filter as { options?: { value: string; label: string }[] })?.options?.map((o) => o.value)).toEqual([
+      'active',
+      'suspended',
+    ]);
+
+    expect(superAdminsSchema.listColumns.map((c) => c.key)).not.toContain('active');
+    expect(superAdminsSchema.listColumns.find((c) => c.key === 'status')?.format).toBe('badge');
+
+    const field = superAdminsSchema.fields.find((f) => f.key === 'status');
+    expect(field).toMatchObject({ key: 'status', type: 'select', default: 'active' });
+    expect((field as { options?: { value: string; label: string }[] })?.options?.map((o) => o.value)).toEqual([
+      'active',
+      'suspended',
+    ]);
   });
 
   it('declares a create-only password field on super-admins backed by a registered renderer', () => {

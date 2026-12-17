@@ -387,12 +387,39 @@ const ROUTES: Route[] = [
         ? { kind: 'response', status: 204 }
         : envelope(404, MSG_NOT_FOUND, ctx.path, 'NOT_FOUND'),
   },
+  {
+    method: 'POST',
+    pattern: ['super', 'admins', '{key}', 'actions', 'destroy'],
+    // S8: permanent deletion — removes the row and kills its auth identity.
+    handle: (ctx) =>
+      ctx.store.destroySuperAdmin(ctx.captures['key'])
+        ? { kind: 'response', status: 204 }
+        : envelope(404, MSG_NOT_FOUND, ctx.path, 'NOT_FOUND'),
+  },
 
   // Client accounts (users-schema S3)
   {
     method: 'GET',
     pattern: ['admin', 'users'],
     handle: (ctx) => ({ kind: 'response', status: 200, body: page(ctx.store.listUsers()) }),
+  },
+  {
+    method: 'DELETE',
+    pattern: ['admin', 'users', '{key}'],
+    // S8: DELETE is a logical delete — flag suspended, never splice.
+    handle: (ctx) =>
+      ctx.store.suspendClient(ctx.captures['key'])
+        ? { kind: 'response', status: 204 }
+        : envelope(404, MSG_NOT_FOUND, ctx.path, 'NOT_FOUND'),
+  },
+  {
+    method: 'POST',
+    pattern: ['admin', 'users', '{key}', 'actions', 'destroy'],
+    // S8: permanent deletion — removes the row and kills its auth identity.
+    handle: (ctx) =>
+      ctx.store.destroyClient(ctx.captures['key'])
+        ? { kind: 'response', status: 204 }
+        : envelope(404, MSG_NOT_FOUND, ctx.path, 'NOT_FOUND'),
   },
   {
     method: 'POST',

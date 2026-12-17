@@ -28,6 +28,11 @@ describe('mocks/json (one REST-shaped file per resource)', () => {
 
   it('auth users are served from their JSON resource', () => {
     expect(MOCK_AUTH_USERS).toEqual(usersJson);
-    expect(MOCK_AUTH_USERS.map((u) => u.role)).toEqual(['usuario', 'admin', 'superadmin']);
+    expect(MOCK_AUTH_USERS.map((u) => u.role)).toEqual([
+      'usuario',
+      'admin',
+      'superadmin',
+      'usuario',
+    ]);
   });
 });

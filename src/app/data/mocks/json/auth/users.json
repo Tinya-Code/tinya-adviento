@@ -22,5 +22,14 @@
     "name": "Superadmin Dev",
     "role": "superadmin",
     "tenantId": "tenant-root"
+  },
+  {
+    "id": "user-cliente-suspendido",
+    "email": "suspendido@tinya.test",
+    "password": "Suspendido2026!",
+    "name": "Cliente Suspendido",
+    "role": "usuario",
+    "tenantId": "tenant-estilo-norte",
+    "status": "suspended"
   }
 ]

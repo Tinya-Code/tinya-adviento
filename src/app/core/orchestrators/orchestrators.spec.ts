@@ -115,6 +115,14 @@ describe('AuthOrchestratorService (single auth implementation)', () => {
     orchestrator.useMocks.set(true);
 
     for (const seed of MOCK_AUTH_USERS) {
+      // S8: a suspended account is rejected at login (API identity-resolution
+      // parity) — the seed carries one so the rejection path stays covered.
+      if (seed.status === 'suspended') {
+        await expect(orchestrator.login(seed.email, seed.password)).rejects.toThrow();
+        expect(auth.isAuthenticated()).toBe(false);
+        continue;
+      }
+
       const user = await orchestrator.login(seed.email, seed.password);
       expect(user.role).toBe(seed.role);
 

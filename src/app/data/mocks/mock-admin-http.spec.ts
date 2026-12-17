@@ -439,11 +439,11 @@ describe('Mock admin HTTP layer', () => {
     );
     expect(deleted.status).toBe(204);
 
-    // AC-7.3: the audit row is deactivated, never removed.
+    // AC-7.3: the audit row is suspended, never removed.
     const list = await firstValueFrom(get<{ data: any[] }>('/super/admins', asSuper));
     const row = list.data.find((a) => a.uid === created.body.data.uid);
     expect(row).toBeTruthy();
-    expect(row.active).toBe(false);
+    expect(row.status).toBe('suspended');
   });
 
   it('deactivation keeps the audit row and revokes the target session (AC-7.3)', async () => {
@@ -463,8 +463,8 @@ describe('Mock admin HTTP layer', () => {
     expect(deleted.status).toBe(204);
 
     const list = await firstValueFrom(get<{ data: any[] }>('/super/admins', asSuper));
-    expect(list.data.find((a) => a.uid === created.body.data.uid)?.active).toBe(false);
-    expect(list.data.find((a) => a.uid === 'user-super-1')?.active).toBe(true);
+    expect(list.data.find((a) => a.uid === created.body.data.uid)?.status).toBe('suspended');
+    expect(list.data.find((a) => a.uid === 'user-super-1')?.status).toBe('active');
 
     // Now deactivate the caller's own uid: the session dies with it.
     const selfDeleted = await firstValueFrom(
@@ -477,6 +477,29 @@ describe('Mock admin HTTP layer', () => {
     );
     expect(err.status).toBe(401);
     expect(err.code).toBe('AUTH_EXPIRED');
+  });
+
+  it('POST /super/admins/:uid/actions/destroy removes the super admin permanently', async () => {
+    const created = await firstValueFrom(
+      http.post<any>(
+        `${API}/super/admins`,
+        { email: 'destroy-admin@tinya.test', role: 'admin', tenantId: 'tenant-estilo-norte' },
+        { ...asSuper, observe: 'response' },
+      ),
+    );
+    expect(created.status).toBe(201);
+
+    const destroyed = await firstValueFrom(
+      http.post(
+        `${API}/super/admins/${created.body.data.uid}/actions/destroy`,
+        {},
+        { ...asSuper, observe: 'response' },
+      ),
+    );
+    expect(destroyed.status).toBe(204);
+
+    const list = await firstValueFrom(get<{ data: any[] }>('/super/admins', asSuper));
+    expect(list.data.find((a) => a.uid === created.body.data.uid)).toBeUndefined();
   });
 
   // ── S1 · unknown routes & pass-through ─────────────────────────────────
@@ -516,6 +539,17 @@ describe('Mock admin HTTP layer', () => {
   it('rejects bad credentials with a 401 AUTH_INVALID envelope', async () => {
     const err = await expectApiError(
       http.post(`${API}/auth/login`, { email: 'admin@tinya.test', password: 'mala' }),
+    );
+    expect(err.status).toBe(401);
+    expect(err.code).toBe('AUTH_INVALID');
+  });
+
+  it('rejects login of a suspended account (identity-resolution parity)', async () => {
+    const err = await expectApiError(
+      http.post(`${API}/auth/login`, {
+        email: 'suspendido@tinya.test',
+        password: 'Suspendido2026!',
+      }),
     );
     expect(err.status).toBe(401);
     expect(err.code).toBe('AUTH_INVALID');
@@ -577,7 +611,7 @@ describe('Mock admin HTTP layer', () => {
 
   // ── users-schema S3 · client accounts ─────────────────────────────────
 
-  it('lists client accounts only, shaped id/name/phone/role/active', async () => {
+  it('lists client accounts only, shaped id/name/phone/role/status', async () => {
     const body = await firstValueFrom(
       get<{ data: any[]; meta: { total: number; nextCursor: string | null } }>('/admin/users', asAdmin),
     );
@@ -588,7 +622,7 @@ describe('Mock admin HTTP layer', () => {
     expect(body.data.length).toBeGreaterThan(0);
 
     const row = body.data.find((u) => u.id === 'user-cliente-1');
-    expect(row).toMatchObject({ role: 'usuario', active: true });
+    expect(row).toMatchObject({ role: 'usuario', status: 'active' });
     expect(typeof row.name).toBe('string');
     expect(typeof row.phone).toBe('string');
 
@@ -617,8 +651,50 @@ describe('Mock admin HTTP layer', () => {
       name: 'Alta Demo',
       phone: '+5491111222333',
       role: 'usuario',
-      active: true,
+      status: 'active',
     });
+  });
+
+  it('DELETE /admin/users/:key is a logical delete — record stays listed as suspended', async () => {
+    const created = await firstValueFrom(
+      http.post<{ id: string }>(
+        `${API}/auth/register`,
+        { name: 'Baja Demo', phone: '+5491111999999' },
+        asAdmin,
+      ),
+    );
+
+    const deleted = await firstValueFrom(
+      http.delete(`${API}/admin/users/${created.id}`, { ...asAdmin, observe: 'response' }),
+    );
+    expect(deleted.status).toBe(204);
+
+    const list = await firstValueFrom(get<{ data: any[] }>('/admin/users', asAdmin));
+    const row = list.data.find((u) => u.id === created.id);
+    expect(row).toBeTruthy();
+    expect(row.status).toBe('suspended');
+  });
+
+  it('POST /admin/users/:key/actions/destroy removes the client permanently', async () => {
+    const created = await firstValueFrom(
+      http.post<{ id: string }>(
+        `${API}/auth/register`,
+        { name: 'Destroy Demo', phone: '+5491111888888' },
+        asAdmin,
+      ),
+    );
+
+    const destroyed = await firstValueFrom(
+      http.post(
+        `${API}/admin/users/${created.id}/actions/destroy`,
+        {},
+        { ...asAdmin, observe: 'response' },
+      ),
+    );
+    expect(destroyed.status).toBe(204);
+
+    const list = await firstValueFrom(get<{ data: any[] }>('/admin/users', asAdmin));
+    expect(list.data.find((u) => u.id === created.id)).toBeUndefined();
   });
 
   it('gates POST /auth/register to admin and superadmin (API @Roles parity)', async () => {

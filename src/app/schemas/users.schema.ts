@@ -39,7 +39,15 @@ export const usersSchema: ResourceSchema = {
   listColumns: [
     { key: 'name', label: 'Nombre' },
     { key: 'phone', label: 'Teléfono' },
-    { key: 'active', label: 'Activo', format: 'boolean' },
+    { key: 'status', label: 'Estado', format: 'badge' },
+  ],
+  actions: [
+    {
+      id: 'destroy',
+      type: 'trigger',
+      label: 'Eliminar definitivamente',
+      confirmMessage: 'Esta eliminación es irreversible: se borra la cuenta y su identidad de auth. ¿Continuar?',
+    },
   ],
   fields: [
     {
