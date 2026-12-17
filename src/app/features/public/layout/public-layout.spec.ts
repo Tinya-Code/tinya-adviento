@@ -42,10 +42,9 @@ describe('PublicLayoutComponent', () => {
   });
 
   it('falls back to the default snow when the campaign carries no nieve block', async () => {
+    // adviento-config-cleanup S1: el config de campaña ya no trae `nieve`
+    // (ni la API lo sirve), así que el layout usa siempre SNOW_DEFAULT.
     await setup();
-    TestBed.overrideProvider(CAMPAIGN_API, {
-      useValue: new MockCampaignApi({ nieve: undefined }),
-    });
     const harness = await RouterTestingHarness.create('/c/aviento');
     const root = harness.routeDebugElement?.nativeElement as HTMLElement;
     for (let i = 0; i < 40 && !root.querySelector('header'); i++) {

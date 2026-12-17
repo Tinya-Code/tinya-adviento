@@ -3,7 +3,7 @@ import { CAMPAIGN_API } from '../tokens';
 import type { Campaign, ThemeColors } from '../../domain/campaign.types';
 import { greetingText } from '../../domain/campaign-rules';
 import { todayInLima } from '../../domain/dates';
-import { TEMAS } from '../../domain/campaign.constants';
+import { DESIGN_DEFAULT, INTRO_DEFAULT, TEMAS } from '../../domain/campaign.constants';
 import { environment } from '../../../environments/environment';
 
 /**
@@ -38,9 +38,26 @@ export class CampaignStore {
 
   async load(slug: string): Promise<Campaign> {
     const campaign = await this.api.getBySlug(slug);
-    this.campaign.set(campaign);
+    // adviento-config-cleanup S2-S4: el API sólo sirve `diseno.tipo` e
+    // `intro.animacion`; el resto de la UI es del frontend y se rellena
+    // acá, en el borde, para que todos los consumidores (calendar,
+    // loading-screen, rules) vean siempre el config completo sin `??`
+    // repartidos. `nieve` se descarta aunque un API viejo o un fixture lo
+    // traiga: la nieve vive en SNOW_DEFAULT/LANDING_CONFIG (S1).
+    const { nieve: _nieveLegacy, ...base } = campaign.config as typeof campaign.config & {
+      nieve?: unknown;
+    };
+    const normalized: Campaign = {
+      ...campaign,
+      config: {
+        ...base,
+        diseno: { ...DESIGN_DEFAULT, ...base.diseno },
+        intro: { ...INTRO_DEFAULT, ...base.intro },
+      },
+    };
+    this.campaign.set(normalized);
     this.today.set(todayInLima());
-    return campaign;
+    return normalized;
   }
 
   /**
@@ -50,10 +67,17 @@ export class CampaignStore {
    * already loaded; best-effort — on failure the caller keeps validating
    * codes with an empty config instead of crashing.
    */
-  async ensureLoaded(): Promise<void> {
-    if (this.campaign()) return;
+  /**
+   * adviento-config-cleanup S8: loads the campaign for `slug` (defaults to
+   * the deployment slug). A campaign already loaded for ANOTHER slug does
+   * not satisfy this — the public guard needs the campaign of the URL to
+   * compare its tenant with the session tenant.
+   */
+  async ensureLoaded(slug: string = environment.campaignSlug): Promise<void> {
+    const current = this.campaign();
+    if (current && current.slug === slug) return;
     try {
-      await this.load(environment.campaignSlug);
+      await this.load(slug);
     } catch {
       /* no campaign context: config-dependent UI stays empty */
     }

@@ -8,6 +8,8 @@ interface CampaignResponse {
   id: string;
   slug: string;
   status?: string;
+  /** adviento-config-cleanup S8: tenant binding for the guard comparison. */
+  tenantId?: string;
   config: CampaignConfig;
   openedDays?: number[];
 }
@@ -64,6 +66,7 @@ export class RestCampaignApi implements CampaignApi {
       id: body.id,
       slug: body.slug,
       status: (body.status ?? 'live') as CampaignStatus,
+      tenantId: body.tenantId,
       config: body.config,
       openedDays: body.openedDays ?? [],
     };

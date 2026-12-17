@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { environment } from '../../../environments/environment';
 import { publicAuthGuard } from './public-auth.guard';
 import { AuthOrchestratorService } from '../orchestrators/auth-orchestrator.service';
+import { CampaignStore } from '../state/campaign.store';
 
 /**
  * Access policy of the public shell (`/c/:slug/**`): an authenticated visitor
@@ -24,12 +25,18 @@ describe('publicAuthGuard', () => {
   const originalFetch = (globalThis as any).fetch;
   let fetchMock: any;
   let useMocksBackup: boolean;
+  // S8: campaign context stub — the guard compares the session tenant
+  // against the tenant of the campaign loaded for this URL.
+  let storeCampaign: { slug: string; tenantId?: string } | null;
+  let ensureLoadedMock: any;
 
   beforeEach(() => {
     sessionStorage.clear();
     orchestratorAuthenticated = false;
     useMocksBackup = environment.useMocks;
     environment.useMocks = false;
+    storeCampaign = null;
+    ensureLoadedMock = vi.fn(async () => {});
     fetchMock = vi.fn(
       async () =>
         new Response(JSON.stringify({ user: { id: 'u1' } }), {
@@ -45,6 +52,13 @@ describe('publicAuthGuard', () => {
         {
           provide: AuthOrchestratorService,
           useValue: { isAuthenticated: () => orchestratorAuthenticated },
+        },
+        {
+          provide: CampaignStore,
+          useValue: {
+            campaign: () => storeCampaign,
+            ensureLoaded: ensureLoadedMock,
+          },
         },
       ],
     });
@@ -144,5 +158,73 @@ describe('publicAuthGuard', () => {
 
     await expect(runGuard()).resolves.toBe(true);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  // --- adviento-config-cleanup S8: tenant de la sesión vs campaña de la URL ---
+
+  function okWithUser(user: Record<string, unknown>) {
+    fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ user }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    );
+    (globalThis as any).fetch = fetchMock;
+  }
+
+  it('clears a cross-tenant session and redirects to the campaign root', async () => {
+    sessionStorage.setItem('session_token', 'SESSION-1');
+    storeCampaign = { slug: 'aviento', tenantId: 't_aviento' };
+    okWithUser({ id: 'u1', tenantId: 't_otro' });
+
+    const result = await runGuard();
+
+    expect(result).not.toBe(true);
+    expect(redirectUrl(result)).toBe('/c/aviento');
+    expect(sessionStorage.getItem('session_token')).toBeNull();
+    expect(ensureLoadedMock).toHaveBeenCalledWith('aviento');
+  });
+
+  it('passes when the session tenant matches the campaign tenant', async () => {
+    sessionStorage.setItem('session_token', 'SESSION-1');
+    storeCampaign = { slug: 'aviento', tenantId: 't_aviento' };
+    okWithUser({ id: 'u1', tenantId: 't_aviento' });
+
+    await expect(runGuard()).resolves.toBe(true);
+    expect(sessionStorage.getItem('session_token')).toBe('SESSION-1');
+  });
+
+  it('passes when the campaign has no tenantId (legacy, both-present rule)', async () => {
+    sessionStorage.setItem('session_token', 'SESSION-1');
+    storeCampaign = { slug: 'aviento' };
+    okWithUser({ id: 'u1', tenantId: 't_aviento' });
+
+    await expect(runGuard()).resolves.toBe(true);
+    expect(sessionStorage.getItem('session_token')).toBe('SESSION-1');
+  });
+
+  it('passes when the session has no tenantId (legacy, both-present rule)', async () => {
+    sessionStorage.setItem('session_token', 'SESSION-1');
+    storeCampaign = { slug: 'aviento', tenantId: 't_aviento' };
+    okWithUser({ id: 'u1' });
+
+    await expect(runGuard()).resolves.toBe(true);
+    expect(sessionStorage.getItem('session_token')).toBe('SESSION-1');
+  });
+
+  // Review finding R4: a FAILED load keeps the previous campaign (another
+  // slug's) in the store — comparing against that stale tenant would destroy
+  // a valid session. The comparison only applies to THIS route's campaign.
+  it('keeps the session when the load fails and a stale campaign of another slug is held', async () => {
+    sessionStorage.setItem('session_token', 'SESSION-1');
+    storeCampaign = { slug: 'otro-negocio', tenantId: 't_otro' };
+    ensureLoadedMock.mockImplementation(async () => {
+      throw new TypeError('network down');
+    });
+    okWithUser({ id: 'u1', tenantId: 't_aviento' });
+
+    await expect(runGuard()).resolves.toBe(true);
+    expect(sessionStorage.getItem('session_token')).toBe('SESSION-1');
   });
 });

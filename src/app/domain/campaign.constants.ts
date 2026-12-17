@@ -1,4 +1,12 @@
-import type { DayType, DesignKind, IntroAnimation, SnowConfig, ThemeColors } from './campaign.types';
+import type {
+  DayType,
+  DesignConfig,
+  DesignKind,
+  IntroAnimation,
+  IntroConfig,
+  SnowConfig,
+  ThemeColors,
+} from './campaign.types';
 
 /** Ready-made color themes (admin presets). */
 export const TEMAS: Record<string, ThemeColors> = {
@@ -57,4 +65,51 @@ export const SNOW_DEFAULT: SnowConfig = {
   tamano: 2.5,
   viento: 0.3,
   color: '#ffffff',
+};
+
+/**
+ * Frontend-owned design values (adviento-config-cleanup S3): the API only
+ * serves `diseno.tipo` now, so every other token of the board comes from
+ * here. `CampaignStore.load` merges these under whatever the API returns.
+ */
+export const DESIGN_DEFAULT: DesignConfig = {
+  tipo: 'arbol',
+  icono: '🎁',
+  columnas: 6,
+  separacion: 12,
+  radio: 14,
+  mezclar: false,
+  semilla: 7,
+  mosaico: ['2x2', '1x1', '1x1', '1x2', '2x1', '1x1', '1x1', '1x1'],
+  tetrisColumnas: 8,
+  mapa: [
+    '...AA...',
+    '..BAAC..',
+    '..BBCC..',
+    '.DDEEFF.',
+    '.DGEEHF.',
+    'IGGJJHHK',
+    'IIIJJKKK',
+    '...LL...',
+  ],
+};
+
+/**
+ * Frontend-owned loading-screen values (adviento-config-cleanup S2): the
+ * API only serves `intro.animacion`; copy, timing and frequency live here
+ * and are merged under the API value by `CampaignStore.load`.
+ */
+export const INTRO_DEFAULT: IntroConfig = {
+  activa: true,
+  animacion: 'santa',
+  globo: '¡Jo, jo, jo!',
+  duracion: 6,
+  frecuencia: 'siempre',
+  mensajes: {
+    antes: '{negocio} está preparando tus sorpresas. ¡Empezamos el {inicio}!',
+    campana: '{negocio} tiene una sorpresa para ti hoy. Faltan {faltan} para Navidad.',
+    navidad: '¡Feliz Navidad! De parte de toda la familia de {negocio}.',
+    anioNuevo: '{negocio} te desea un próspero Año Nuevo. ¡Gracias por acompañarnos!',
+    cualquier: 'En {negocio} siempre es un buen día para consentirte. ¡Qué alegría verte!',
+  },
 };

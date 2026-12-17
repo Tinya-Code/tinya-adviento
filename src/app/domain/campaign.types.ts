@@ -150,7 +150,8 @@ export interface CampaignConfig {
   calendario: CalendarConfig;
   diseno: DesignConfig;
   intro: IntroConfig;
-  nieve: SnowConfig;
+  // `nieve` no viaja más en el config de campaña (adviento-config-cleanup
+  // S1): la nieve es UI del frontend (SNOW_DEFAULT / LANDING_CONFIG).
   dias: Record<number, DayContent>;
 }
 
@@ -158,6 +159,12 @@ export interface Campaign {
   id: string;
   slug: string;
   status: CampaignStatus;
+  /**
+   * Tenant binding of the campaign (adviento-config-cleanup S8): the
+   * public guard compares it with the session tenant so a session of
+   * another business cannot open this URL (both-present rule, S11a).
+   */
+  tenantId?: string;
   config: CampaignConfig;
   /** Days already opened by this client, as returned by the API. */
   openedDays: number[];

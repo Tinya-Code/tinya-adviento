@@ -3,6 +3,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { API_URL } from '@tinya-code/gas-admin-ui';
 import { environment } from '../../../environments/environment';
 import { AuthOrchestratorService } from '../orchestrators/auth-orchestrator.service';
+import { CampaignStore } from '../state/campaign.store';
 
 /**
  * Protects `/c/:slug/calendario` and `/c/:slug/cupones` so unauthenticated
@@ -24,6 +25,7 @@ import { AuthOrchestratorService } from '../orchestrators/auth-orchestrator.serv
 export const publicAuthGuard: CanActivateFn = async (route) => {
   const auth = inject(AuthOrchestratorService);
   const router = inject(Router);
+  const store = inject(CampaignStore);
 
   const slug =
     route.paramMap.get('slug') ??
@@ -51,6 +53,25 @@ export const publicAuthGuard: CanActivateFn = async (route) => {
       headers: { authorization: `Bearer ${token}` },
     });
     if (res.ok) {
+      // adviento-config-cleanup S8: a session of ANOTHER business must not
+      // open this URL — compare the session tenant with the tenant of the
+      // campaign loaded for this slug. Both-present rule, same semantics
+      // as the S11a gate on the API: legacy/unknown tenants never block.
+      const body = (await res.json().catch(() => null)) as {
+        user?: { tenantId?: string };
+      } | null;
+      const sessionTenant = body?.user?.tenantId;
+      await store.ensureLoaded(slug).catch(() => {});
+      // Review R4: a FAILED load keeps the previous campaign (possibly
+      // another slug's) in the store — comparing against that stale tenant
+      // would destroy a valid session. Only THIS route's campaign counts.
+      const campaign = store.campaign();
+      const campaignTenant =
+        campaign?.slug === slug ? campaign.tenantId : undefined;
+      if (sessionTenant && campaignTenant && sessionTenant !== campaignTenant) {
+        sessionStorage.removeItem('session_token');
+        return redirect();
+      }
       return true;
     }
     if (res.status === 401 || res.status === 403) {

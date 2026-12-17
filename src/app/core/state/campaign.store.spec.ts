@@ -98,4 +98,44 @@ describe('CampaignStore', () => {
 
     expect(store.campaign()).toBeNull();
   });
+
+  // adviento-config-cleanup S4: la API ya no sirve `nieve` ni los campos de
+  // UI de `diseno`/`intro`; el store rellena los defaults locales en el borde.
+  it('rellena los defaults de diseno e intro cuando el API sirve un config slim', async () => {
+    const base = new MockCampaignApi();
+    let expectedTipo!: string;
+    let expectedAnimacion!: string;
+    const slimApi = {
+      getBySlug: async (slug: string) => {
+        const campaign = await base.getBySlug(slug);
+        expectedTipo = campaign.config.diseno.tipo;
+        expectedAnimacion = campaign.config.intro.animacion;
+        return {
+          ...campaign,
+          config: {
+            ...campaign.config,
+            diseno: { tipo: campaign.config.diseno.tipo },
+            intro: { animacion: campaign.config.intro.animacion },
+          },
+        };
+      },
+      openDay: (campaignId: string, day: number) => base.openDay(campaignId, day),
+    };
+    const store = setup(slimApi as unknown as MockCampaignApi);
+
+    await store.load('aviento');
+    const config = store.config();
+
+    // El valor del API (tipo/animacion) se respeta...
+    expect(config?.diseno.tipo).toBe(expectedTipo);
+    expect(config?.intro.animacion).toBe(expectedAnimacion);
+    // ...y el resto viene de los defaults locales del frontend.
+    expect(config?.diseno.separacion).toBe(12);
+    expect(config?.diseno.columnas).toBe(6);
+    expect(config?.diseno.mapa.length).toBeGreaterThan(0);
+    expect(config?.intro.duracion).toBe(6);
+    expect(config?.intro.mensajes.campana).toBeTruthy();
+    // `nieve` ya no es parte del config de campaña: vive en el frontend.
+    expect(config).not.toHaveProperty('nieve');
+  });
 });

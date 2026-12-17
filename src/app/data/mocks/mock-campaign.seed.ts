@@ -53,7 +53,6 @@ export const CAMPAIGN_SEED: CampaignConfig = {
       cualquier: 'En {negocio} siempre es un buen día para consentirte. ¡Qué alegría verte!',
     },
   },
-  nieve: { activa: true, cantidad: 140, velocidad: 1, tamano: 2.5, viento: 0.3, color: '#ffffff' },
   dias: Object.fromEntries(
     Array.from({ length: 12 }, (_, i) => [i + 1, { ...EJEMPLOS[i % EJEMPLOS.length] }]),
   ),

@@ -35,6 +35,7 @@ import { publicAuthGuard } from '../guards/public-auth.guard';
 import { rolesGuard } from '../guards/roles.guard';
 import { sessionAuthGuard } from '../guards/session-auth.guard';
 import { tenantGuard } from '../guards/tenant.guard';
+import { CampaignStore } from '../state/campaign.store';
 import { AuthOrchestratorService } from './auth-orchestrator.service';
 
 /**
@@ -73,6 +74,16 @@ describe('AuthOrchestratorService (single auth implementation)', () => {
         // The orchestrator owns the post-login loading screen (S4); stub it so
         // this unit spec does not drag in CampaignStore/CAMPAIGN_API.
         { provide: LoadingScreenService, useValue: { show: vi.fn() } },
+        // publicAuthGuard (adviento-config-cleanup S8) reads the campaign
+        // tenant for its comparison; stub the store so this unit spec keeps
+        // the same isolation from CAMPAIGN_API.
+        {
+          provide: CampaignStore,
+          useValue: {
+            campaign: () => null,
+            ensureLoaded: vi.fn(async () => {}),
+          },
+        },
       ],
     });
   });

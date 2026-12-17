@@ -6,8 +6,8 @@ import { ANIMACIONES, DISENOS, PRESENTACIONES, TEMAS } from '../domain/campaign.
  *
  * Shrunk to the editable sections (S1–S10): `diseno.tipo` (design),
  * `tema` (theme/colors), `intro.animacion` (loading screen) and `negocio`
- * (name + logo). The `calendario` (except `preset`), `pagina`, `nieve`,
- * `colores`, `redes`, `contacto` and `canje` groups are fixed product
+ * (name + logo). The `calendario` (except `preset`), `pagina`, `colores`,
+ * `redes`, `contacto` and `canje` groups are fixed product
  * defaults written by the API template and are no longer declared in the
  * admin form.
  * Security invariants:
