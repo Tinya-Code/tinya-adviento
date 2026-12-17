@@ -39,7 +39,7 @@
   padding: 0.75rem 1.25rem;
   border-radius: 1.5rem;
   background: var(--papel, #fff8ec);
-  color: var(--texto, #2b1d14);
+  color: var(--tinta, #2b1d14);
   text-align: center;
   font-family: var(--font-navidad, 'Mountains of Christmas', cursive);
   font-size: 1.5rem;
@@ -49,7 +49,8 @@
     0 10px 10px -5px rgba(0, 0, 0, 0.1);
   pointer-events: none;
   animation: aviso-float 2.8s ease-out forwards;
-  white-space: nowrap;
+  white-space: normal;
+  text-wrap: balance;
 }
 
 @keyframes aviso-float {
