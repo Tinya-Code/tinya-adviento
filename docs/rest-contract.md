@@ -27,7 +27,7 @@ Consequences:
 ### 1.2 Response unwrapping
 
 - `campaign.schema.ts` declares `responseUnwrap: { dataKey: 'config' }`: the API returns the whole `CampaignDocument` (`{ id, slug, status, config, … }`), the engine keeps only `config`. **`id`, `slug` and top-level `status` are dropped on the front** (the API re-injects `status` *inside* `config` for this reason — see §3.1).
-- `unwrapList` / `extractPagination` auto-detect `{ items, nextCursor, total }`, `metaKey`, `hasMore`; raw arrays pass through as "no pagination".
+- `unwrapList` / `extractPagination` read the standard `{ data, meta }` envelope first (S7, `gas-admin-ui@0.2.0-alpha.56`) and fall back to the legacy shapes (`{ items, nextCursor, total }`, `metaKey`, `hasMore`, raw arrays as "no pagination") — the fallback is transition scaffolding so deploy order can never break consumers.
 
 ### 1.3 Request building
 
@@ -166,6 +166,8 @@ The service throws **409** `Tenant cannot be deleted while it has active admins 
 | aggregate object | dashboard |
 
 `extractPagination` papers over this by auto-detecting, but the contract itself is inconsistent: either all lists paginate uniformly or none do.
+
+**Resolved (2026-12-16, decision "standard envelope, full scope")**: every success response now uses one standard envelope. Lists answer `200 { "data": T[], "meta": { "total", "nextCursor" } }` with opaque cursor pagination on **all** six list resources (tenants, admins, users, days, coupons, redemptions; `limit` keeps the `listTenants` semantics, `nextCursor: null` on the last page). Singleton get / create / update answer `{ "data": T }` (the dashboard aggregate included); delete stays `204` and the error envelope (§1.1) is untouched. Shared helpers live in `adviento-api/src/common/envelope/`. The package's unwrap reads `{ data, meta }` first and falls back to the legacy shapes, so deploy order can never break consumers — that fallback is transition scaffolding, not permanent contract. The front mock mirrors the new envelope (parity).
 
 ### 3.4 Inconsistent delete semantics under the same verb
 

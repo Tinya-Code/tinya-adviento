@@ -32,9 +32,27 @@ S5 — Tenant resolution (user claim: "superadmin con limit(1) arbitrario"):
 
 Blocked on user decision (see Log L2) — no acceptance criteria until decided:
 
-S7 — Three list shapes (user: "Tres formas de lista distintas: {items,nextCursor,total} (solo tenants), arrays crudos, y objeto agregado (dashboard).").
 S8 — Delete semantics divergence (user: "Mismo verbo, tres significados: users = hard delete, super-admins = soft delete (active:false), tenant = hard bloqueado.").
 S9 — Two name stores (user: "dos stores de nombre nunca sincronizados") — options A–D still unchosen.
+
+S7 — Three list shapes (user: "Tres formas de lista distintas: {items,nextCursor,total} (solo tenants), arrays crudos, y objeto agregado (dashboard).") — **decided: standard envelope, full scope ("Completo como propongo")**:
+
+Contract after the change (success responses only; errors keep the §1.1 `{ error: … }` envelope untouched):
+- **List** → `200 { "data": T[], "meta": { "total": number, "nextCursor": string | null } }`. Every list resource is always paginated with an opaque cursor: tenants, days, users, coupons, redemptions, super-admins. `limit` query param keeps the semantics `listTenants` has today (default: all records); `nextCursor: null` on the last page.
+- **Singleton get** → `200 { "data": T }` (e.g. `GET /admin/campaigns/current`).
+- **Aggregate (dashboard)** → `200 { "data": { …metrics… } }`.
+- **Create** → `201 { "data": T }`.
+- **Update (PUT/PATCH)** → `200 { "data": T }`.
+- **Delete** → `204`, no body (unchanged).
+
+Transition/compatibility rule (package): `unwrapResponse`/`extractPagination` must accept BOTH the new `{ data, meta }` envelope and the legacy shapes (raw array, `{ items, nextCursor, total }`, raw object) so deploy order can never break the front. Legacy acceptance is temporary scaffolding, not a permanent contract.
+
+Units (each its own commit, RED → GREEN):
+- **API**: wrap every success response; add cursor pagination to the five lists that return raw arrays; invert the shape assertions in the affected specs.
+- **Package**: unwrap reads `data`/`meta` first with legacy fallback; fixture specs for both shapes.
+- **Front**: mock interceptor produces the new envelope (parity with API); `app-scope-provider` reads `meta.nextCursor`; affected specs updated.
+
+After all three: package release + front bump (separate consent for publish), deploy order then becomes package+front first (dual-shape unwrap), API second.
 
 S6 — `DELETE /super/tenants/:key` dead by construction (user: "DELETE /super/tenants/:key muerto por construcción: devuelve 409 siempre…") — **decided: "Baja lógica (Recomendado)"**:
 - `DELETE /super/tenants/:key` merge-writes `status: 'suspended'` on the tenant document and answers 204; no document is removed, so no cascade and no partial-write risk.
@@ -55,7 +73,7 @@ S6 — `DELETE /super/tenants/:key` dead by construction (user: "DELETE /super/t
 | T6 | S4 | inline | done — API RED→GREEN 200/200 + front mock parity 36/36 | `1a1f16b` (adviento-api) + `3c32a23` (tinya-adviento) |
 | T7 | S5 | inline | done — characterization GREEN 198/198, lint 0 (claim disproved, behavior pinned) | `7c6288b` (adviento-api) |
 | T8 | S6 | inline | done — RED: API 3 + front 1 / GREEN: API 206/206 + lint 0, front 327/330 (3 preexistentes landing) + build 0; pushed | `0c874b9` (adviento-api) + `9e002f4` (tinya-adviento) |
-| T9 | S7 | — | blocked — needs user decision (L2) | |
+| T9 | S7 | delegated (3 parallel writers, one per repo) | done — API RED→GREEN 206/206 + lint 0; package RED 8 → GREEN 767/767 + build 0; front RED 28 → GREEN 327/330 (3 preexistentes landing) + build 0; published `0.2.0-alpha.56` (tag alpha, commit-first `d6ea4d9`); pushed | `f55356b` (adviento-api) + `e657759` + `d6ea4d9` (gas-admin-ui) + front commits below |
 | T10 | S8 | — | blocked — needs user decision (L2) | |
 | T11 | S9 | — | blocked — needs user decision (options A–D, L2) | |
 
@@ -79,3 +97,5 @@ L4 — 2026-12-16, T5 done both sides. Front `0e49581`: `hiddenOn: 'always'` on 
 L5 — 2026-12-16, release + T3. User consented to publish + push of all three repos. Findings: npm already had `0.2.0-alpha.54` (published by the user at 13:19 local from `144103d`, WITHOUT `updateMethod` — verified by grepping the published tarball), so the release needed the next number. Followed the repo convention: bump `projects/gas-admin-ui/package.json` first (`chore(release)` `d3fa792`, commit-first so npm records gitHead), build, `npm publish --tag alpha` from `dist/gas-admin-ui` (publishing from the repo root fails: npm parses `dist/...` as a git spec) → `0.2.0-alpha.55` live (registry propagation took ~20 min; npm's cached packument made an immediate `npm install` fail with ETARGET — `--prefer-online` fixed it). Pushed all three branches (`feat/user-registration-phone-login` new, `feat/multitenant-scope` fast-forward, `feat/migracion-angular` new). T3 `bf416cf`: bump to `^0.2.0-alpha.55`, `updateMethod: 'PATCH'` on the five schemas with an `update` endpoint (campaign/days/users/super-admins/tenants — verified only those five declare `update:`), RED 1 → GREEN 327/330 (3 pre-existing landing failures) + build 0; the exact-shape users endpoint test gained `updateMethod: 'PATCH'`. Pushed with the same consent. Both assesses `medium/under_budget`. `docs/rest-contract.md` updated: §1.3, §2.1/2.2/2.6/2.7/2.8 rows, and resolution notes on §3.1 (PUT deprecated), §3.6 (login 200), §3.7 (login statuses aligned, error envelope still open), §3.9 (status trap), §3.12 (identity fields gone).
 
 L6 — 2026-12-16, S6 decided by the user ("Baja lógica (Recomendado)", with tenant admins still allowed in while suspended) and T8 done. API `0c874b9`: `deleteTenant` merge-writes `{ status: 'suspended' }` instead of the hard `docRef.delete()`, dropping the active-admin/campaign 409 guard and the cross-collection queries (404 and idempotency pinned, revert via `updateTenant` pinned); 4 new tests in `super-tenants.service.spec.ts`, GREEN 206/206 + lint 0. Front `9e002f4`: mock store flags `status: 'suspended'` instead of splicing, interceptor loses the 409 branch and `MSG_TENANT_CONFLICT`, the CRUD roundtrip test inverted from "refuses to delete with admins (AC-7.5)" to 204 + still-listed-as-suspended; GREEN 327/330 (3 pre-existing landing) + build 0. Reuses the existing `active`/`suspended` vocabulary already present in the tenants filter and badge column — no new status value introduced. Open copy issue (not in scope): the package's `removeRow` confirm still says "Esta acción no se puede deshacer." (false for a reversible soft delete, same pre-existing inaccuracy as super-admins) — fixing it needs a package change + release. `docs/rest-contract.md` §2.7/§3.2 updated. Next: S7.
+
+L7 — 2026-12-16, S7 decided ("standard envelope, full scope" — user: "estandarizarla segun las buenas practicas de res no importa si el cambio es grande") and T9 done with 3 parallel writers, one per repo, disjoint surfaces, parent owning git. Contract: lists `200 { data, meta:{ total, nextCursor } }` with cursor pagination on all six list resources (limit keeps `listTenants` semantics), singleton get/create/update `{ data }`, delete 204, error envelope untouched. API `f55356b`: shared `src/common/envelope/` (`envelopeItem`/`envelopeList`/`paginate`), 6 list services gained `limit`/`cursor`, shape specs inverted; GREEN 206/206 + lint 0 (parent spot-checked). Package `e657759` + release `d6ea4d9`: unwrap reads `data`/`meta` first with legacy-shape fallback (dual-shape → deploy-order safe; fallback is scaffolding, not contract); GREEN 767/767 + build 0; published `0.2.0-alpha.56` (propagation ~2.5 min, `npm install --prefer-online` after a 150s wait). Front: bump `^0.2.0-alpha.56`, mock interceptor envelopes every success response, `app-scope-provider` reads `data`/`meta` with `null → undefined` normalization for `ScopePage`; RED 28 → GREEN 327/330 (3 pre-existing landing) + build 0 (parent spot-checked). Scope interpretation by both writers, documented: auth endpoints (`/auth/login`, `/auth/me`, `/auth/logout`, `/auth/register`), `apply-deadline`'s `{ updated }`, CSV export, and public routes stay raw — they are flows, not admin resource endpoints; raising them is a follow-up decision. Writer ops: the first package launch died on output-token truncation and was resumed in-session with a short-report instruction; `mem_save` `foreign-project` persists (local doc is the source of truth). Next: S8.
