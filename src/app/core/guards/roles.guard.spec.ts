@@ -7,10 +7,12 @@ import { rolesGuard } from './roles.guard';
 describe('rolesGuard', () => {
   const isAuthenticated = signal(false);
   const role = signal('');
+  const user = signal<Record<string, unknown> | null>(null);
 
   beforeEach(() => {
     isAuthenticated.set(false);
     role.set('');
+    user.set(null);
 
     TestBed.configureTestingModule({
       providers: [
@@ -20,6 +22,7 @@ describe('rolesGuard', () => {
           useValue: {
             isAuthenticated: isAuthenticated.asReadonly(),
             role: role.asReadonly(),
+            user: user.asReadonly(),
           },
         },
       ],
@@ -57,6 +60,18 @@ describe('rolesGuard', () => {
     const router = TestBed.inject(Router);
     expect(result instanceof UrlTree).toBe(true);
     expect(router.serializeUrl(result as UrlTree)).toBe('/');
+  });
+
+  // multi-tenant-links S8: an authenticated user denied a route goes back to
+  // ITS OWN business (slug from the session), falling back to `/` without one.
+  it('redirects to the session business when role is denied and the session has a slug (S8)', () => {
+    isAuthenticated.set(true);
+    role.set('usuario');
+    user.set({ id: 'u1', role: 'usuario', campaignSlug: 'aviento' });
+    const result = runGuard(['admin', 'superadmin']);
+    const router = TestBed.inject(Router);
+    expect(result instanceof UrlTree).toBe(true);
+    expect(router.serializeUrl(result as UrlTree)).toBe('/c/aviento');
   });
 
   it('falls back to route.data.roles when called without arguments', () => {

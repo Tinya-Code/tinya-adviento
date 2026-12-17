@@ -69,4 +69,17 @@ describe('tenantGuard', () => {
     expect(mismatch instanceof UrlTree).toBe(true);
     expect(router.serializeUrl(mismatch as UrlTree)).toBe('/');
   });
+
+  // multi-tenant-links S8: a mismatched admin goes back to ITS OWN business
+  // (slug carried by the session), not to a default landing.
+  it('redirects to the session business when the tenant mismatches (S8)', () => {
+    const router = TestBed.inject(Router);
+    isAuthenticated.set(true);
+    role.set('admin');
+    user.set({ id: 'u2', role: 'admin', tenantId: 't-1', campaignSlug: 'aviento' });
+
+    const mismatch = runGuard('t-2');
+    expect(mismatch instanceof UrlTree).toBe(true);
+    expect(router.serializeUrl(mismatch as UrlTree)).toBe('/c/aviento');
+  });
 });

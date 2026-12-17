@@ -63,6 +63,8 @@ export interface MockSessionUser {
   name: string;
   role: MockRole;
   tenantId: string;
+  /** multi-tenant-links S8 parity: admin sessions carry their campaign slug. */
+  campaignSlug?: string;
 }
 
 /** `/admin/users` client row (users-schema S3). */
@@ -557,7 +559,7 @@ export class MockAdminStore {
     const token = mockToken(record.role, record.id);
     // A fresh login supersedes any earlier logout of the same credentials.
     this.revokedTokens.delete(token);
-    return { token, user: publicUser(record) };
+    return { token, user: this.sessionUser(record) };
   }
 
   me(token: string | null): MockSessionUser | null {
@@ -570,7 +572,20 @@ export class MockAdminStore {
         'suspended'
     )
       return null;
-    return publicUser(record);
+    return this.sessionUser(record);
+  }
+
+  /**
+   * multi-tenant-links S8 parity: like the API's `enrichSessionUser`, admin
+   * sessions of the campaign's tenant carry `campaignSlug`; everyone else
+   * passes through unchanged.
+   */
+  private sessionUser(record: MockUserRecord): MockSessionUser {
+    const user = publicUser(record);
+    if (record.role !== 'admin' || record.tenantId !== this.campaign.tenantId) {
+      return user;
+    }
+    return { ...user, campaignSlug: this.campaign.slug };
   }
 
   logout(token: string | null): void {

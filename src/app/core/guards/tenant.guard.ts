@@ -25,15 +25,23 @@ export const tenantGuard: CanActivateFn = (route) => {
     return true;
   }
 
-  const user = auth.user() as (Record<string, unknown> & { tenantId?: string }) | null;
+  const user = auth.user() as
+    | (Record<string, unknown> & { tenantId?: string; campaignSlug?: string })
+    | null;
   const userTenantId = typeof user?.tenantId === 'string' ? user.tenantId.trim() : '';
+  // multi-tenant-links S8: a denied admin returns to ITS OWN business when
+  // the session carries the slug; without one there is no default → landing.
+  const campaignSlug =
+    typeof user?.campaignSlug === 'string' ? user.campaignSlug.trim() : '';
+  const home = campaignSlug ? ['/c', campaignSlug] : ['/'];
+
   if (!userTenantId) {
-    return router.createUrlTree(['/']);
+    return router.createUrlTree(home);
   }
 
   const routeTenantId = route.paramMap.get('tenantId');
   if (routeTenantId && routeTenantId !== userTenantId) {
-    return router.createUrlTree(['/']);
+    return router.createUrlTree(home);
   }
 
   return true;

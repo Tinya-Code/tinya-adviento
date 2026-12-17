@@ -11,7 +11,8 @@ import { AuthService } from '@tinya-code/gas-admin-ui';
  *
  * Accepts an explicit list of allowed roles or falls back to
  * `route.data['roles']` (matchAny semantics). Redirects unauthorized
- * authenticated users back to the public campaign root.
+ * authenticated users back to their own business when the session carries
+ * `campaignSlug` (multi-tenant-links S8), or to the landing without one.
  */
 export function rolesGuard(allowedRoles?: readonly string[]): CanActivateFn {
   return (route) => {
@@ -25,6 +26,11 @@ export function rolesGuard(allowedRoles?: readonly string[]): CanActivateFn {
       return true;
     }
 
-    return router.createUrlTree(['/']);
+    const user = auth.user() as
+      | (Record<string, unknown> & { campaignSlug?: string })
+      | null;
+    const campaignSlug =
+      typeof user?.campaignSlug === 'string' ? user.campaignSlug.trim() : '';
+    return router.createUrlTree(campaignSlug ? ['/c', campaignSlug] : ['/']);
   };
 }

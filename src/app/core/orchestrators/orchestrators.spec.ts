@@ -207,12 +207,14 @@ describe('AuthOrchestratorService (single auth implementation)', () => {
 
     const deniedRole = runGuard(rolesGuard(['superadmin'])) as UrlTree;
     expect(deniedRole instanceof UrlTree).toBe(true);
-    expect(router.serializeUrl(deniedRole)).toBe('/');
+    // multi-tenant-links S8: the admin session carries campaignSlug, so the
+    // denial returns to ITS OWN business, not to a default landing.
+    expect(router.serializeUrl(deniedRole)).toBe('/c/aviento');
 
     expect(runGuard(tenantGuard, tenantRoute(admin.tenantId))).toBe(true);
     const deniedTenant = runGuard(tenantGuard, tenantRoute('other-tenant')) as UrlTree;
     expect(deniedTenant instanceof UrlTree).toBe(true);
-    expect(router.serializeUrl(deniedTenant)).toBe('/');
+    expect(router.serializeUrl(deniedTenant)).toBe('/c/aviento');
 
     // `usuario` never enters admin routes.
     await orchestrator.logout();
