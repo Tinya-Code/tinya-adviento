@@ -161,7 +161,8 @@ export class MockAdminStore {
 
   /** Tokens invalidated by `POST /auth/logout`. */
   private readonly revokedTokens = new Set<string>();
-  /** Uids invalidated by `DELETE /super/admins/:key` (AC-7.3). */
+  /** Uids invalidated by `DELETE /super/admins/:key` (AC-7.3) and the
+   *  client logical delete `DELETE /admin/users/:key` (S8). */
   private readonly revokedUids = new Set<string>();
 
   // ── Dashboard & campaign ────────────────────────────────────────────────
@@ -464,11 +465,14 @@ export class MockAdminStore {
     return clone(this.clients).sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  /** Logical delete of a client account: flags `suspended`, never splices. */
+  /** Logical delete of a client account: flags `suspended`, never splices.
+   *  Revokes the uid too — auth resolves from `MOCK_AUTH_USERS`, so the row
+   *  alone would leave issued sessions alive and login open (S8 parity). */
   suspendClient(id: string): boolean {
     const row = this.clients.find((row) => row.id === id);
     if (!row) return false;
     row.status = 'suspended';
+    this.revokedUids.add(id);
     return true;
   }
 

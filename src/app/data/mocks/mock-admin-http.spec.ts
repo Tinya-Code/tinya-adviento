@@ -721,6 +721,35 @@ describe('Mock admin HTTP layer', () => {
     expect(superOk.role).toBe('usuario');
   });
 
+  it('kills the issued session and blocks re-login after a client logical delete (S8 parity)', async () => {
+    // The seed client opens a session BEFORE the delete — the bug this pins:
+    // flagging the row alone leaves the auth side untouched.
+    const login = await firstValueFrom(
+      http.post<{ token: string }>(`${API}/auth/login`, {
+        email: 'cliente@tinya.test',
+        password: 'Cliente2026!',
+      }),
+    );
+    const token = login.token;
+
+    const deleted = await firstValueFrom(
+      http.delete(`${API}/admin/users/user-cliente-1`, { ...asAdmin, observe: 'response' }),
+    );
+    expect(deleted.status).toBe(204);
+
+    // The logical delete revokes the uid: the issued session dies with it…
+    const meErr = await expectApiError(
+      http.get(`${API}/auth/me`, { headers: { Authorization: `Bearer ${token}` } }),
+    );
+    expect(meErr.status).toBe(401);
+
+    // …and the credentials no longer open a new one (identity-resolution parity).
+    const loginErr = await expectApiError(
+      http.post(`${API}/auth/login`, { email: 'cliente@tinya.test', password: 'Cliente2026!' }),
+    );
+    expect(loginErr.status).toBe(401);
+  });
+
   // ── S5 · bootstrap must not hijack anonymous visitors ──────────────────
 
   it('fails anonymous bootstrap calls as plain 401 without navigating to /login', async () => {
