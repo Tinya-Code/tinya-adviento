@@ -22,7 +22,7 @@
     "@angular/router": "^22.0.0",
     "@angular/service-worker": "^22.3.2",
     "@lucide/angular": "^1.92.0",
-    "@tinya-code/gas-admin-ui": "^0.2.0-alpha.56",
+    "@tinya-code/gas-admin-ui": "^0.2.0-alpha.57",
     "firebase": "^13.4.0",
     "jsqr": "^1.4.0",
     "qrcode": "^1.5.4",
