@@ -124,6 +124,34 @@ describe('CouponViewComponent', () => {
     expect(text).toContain(cupoValido.code);
   });
 
+  it('muestra businessName del cupón en recarga fría sin cargar CampaignStore', async () => {
+    const route = setupRoute(convertToParamMap({ code: 'CP-01-COLD-RELOAD' }));
+    const coldCoupon: Coupon = {
+      ...cupoValido,
+      code: 'CP-01-COLD-RELOAD',
+      businessName: 'Café Sol',
+      campaignSlug: 'cafe-sol',
+    };
+    await TestBed.configureTestingModule({
+      imports: [CouponViewComponent],
+      providers: [
+        CampaignStore,
+        { provide: CAMPAIGN_API, useValue: { getBySlug: async () => campaign() } },
+        { provide: COUPON_API, useValue: new StubCouponApi({ [coldCoupon.code]: coldCoupon }) },
+        route.provider,
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(CouponViewComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(TestBed.inject(CampaignStore).campaign()).toBeNull();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Café Sol');
+  });
+
   it('renders los detalles y el estado de un cupón encontrado', async () => {
     const paramMap$ = await setup(cupoValido.code);
     const fixture = TestBed.createComponent(CouponViewComponent);

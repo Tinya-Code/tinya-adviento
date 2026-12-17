@@ -44,13 +44,14 @@ export class CouponViewComponent {
   /**
    * multi-tenant-links S1: `/v/:code` carries NO tenant in its URL, so this
    * view never guesses a business (the old `ensureLoaded()` default resolved
-   * the deployment slug — the wrong-business class of bug). The name shows
-   * only when the store already holds the campaign (same-tab flow from
-   * `/c/:slug/**`); the template hides it otherwise.
-   * Follow-up: `campaignSlug` on `PublicCoupon` would restore it for fresh
-   * reloads (see odd/tasks/multi-tenant-links.md, Log).
+   * the deployment slug — the wrong-business class of bug). On a cold reload
+   * `Coupon.businessName` from the API populates the business name; when open
+   * in the same tab it falls back to the loaded campaign config.
    */
   readonly config = this.campaign.config;
+  readonly businessName = computed(
+    () => this.coupon()?.businessName || this.config()?.negocio?.nombre || '',
+  );
 
   readonly paramMap = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,

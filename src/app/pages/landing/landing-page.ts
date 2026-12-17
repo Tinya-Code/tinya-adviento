@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { of } from 'rxjs';
@@ -58,6 +58,13 @@ export class LandingPageComponent {
   readonly loginOpen = signal(false);
   readonly clientLoginOpen = signal(false);
   readonly businesses = signal<PublicCampaignSummary[]>([]);
+  readonly businessBrand = signal<{ nombre: string; logo: string } | null>(null);
+  readonly displayLogo = computed(
+    () => this.businessBrand()?.logo || this.config.negocio.logo,
+  );
+  readonly displayBusinessName = computed(
+    () => this.businessBrand()?.nombre || null,
+  );
 
   /** The landing's own config — not the campaign config served by the API. */
   readonly config = LANDING_CONFIG;
@@ -79,11 +86,52 @@ export class LandingPageComponent {
       LANDING_CONFIG.diseno,
       `${LANDING_CONFIG.pagina.titulo} · ${LANDING_CONFIG.negocio.nombre}`,
     );
-    if (!this.slug() && this.campaignApi?.listLive) {
-      void this.campaignApi
-        .listLive()
-        .then((items) => this.businesses.set(items))
-        .catch(() => this.businesses.set([]));
-    }
+
+    effect(() => {
+      const currentSlug = this.slug();
+      if (!currentSlug) {
+        this.businessBrand.set(null);
+        if (typeof document !== 'undefined') {
+          document.title = `${this.config.pagina.titulo} · ${this.config.negocio.nombre}`;
+        }
+        if (this.campaignApi?.listLive) {
+          void Promise.resolve(this.campaignApi.listLive())
+            .then((items) => {
+              if (!this.slug()) this.businesses.set(items ?? []);
+            })
+            .catch(() => {
+              if (!this.slug()) this.businesses.set([]);
+            });
+        }
+        return;
+      }
+
+      this.businesses.set([]);
+      this.businessBrand.set(null);
+      if (this.campaignApi?.getBySlug) {
+        void Promise.resolve(this.campaignApi.getBySlug(currentSlug))
+          .then((campaign) => {
+            if (this.slug() !== currentSlug || !campaign) return;
+            const rawName = campaign.config?.negocio?.nombre;
+            const rawLogo = campaign.config?.negocio?.logo;
+            const nombre = typeof rawName === 'string' ? rawName.trim() : '';
+            const logo = typeof rawLogo === 'string' ? rawLogo.trim() : '';
+            if (nombre || logo) {
+              this.businessBrand.set({
+                nombre,
+                logo: logo || this.config.negocio.logo,
+              });
+            }
+            if (nombre && typeof document !== 'undefined') {
+              document.title = `${this.config.pagina.titulo} · ${nombre}`;
+            }
+          })
+          .catch(() => {
+            if (this.slug() === currentSlug) {
+              this.businessBrand.set(null);
+            }
+          });
+      }
+    });
   }
 }

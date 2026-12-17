@@ -216,4 +216,36 @@ describe('RestCampaignApi', () => {
     await api().openDay('c_mia', 1);
     expect(lastInit().headers['authorization']).toBe('Bearer TOK-MIA');
   });
+
+  it('rotates the tenant token when openDay returns X-Renewed-Token', async () => {
+    authAbsent();
+    sessionStorage.setItem(
+      'client_sessions',
+      JSON.stringify({ t_cafe: 'TOK-CAFE', t_mia: 'TOK-MIA' }),
+    );
+    sessionStorage.setItem(
+      'client_campaign_tenants',
+      JSON.stringify({ c_mia: 't_mia' }),
+    );
+    fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ openedDays: [1], meta: { renewedToken: 'TOK-MIA-NEW' } }),
+          {
+            status: 200,
+            headers: {
+              'content-type': 'application/json',
+              'x-renewed-token': 'TOK-MIA-NEW',
+            },
+          },
+        ),
+    );
+    (globalThis as any).fetch = fetchMock;
+
+    await api().openDay('c_mia', 1);
+    expect(JSON.parse(sessionStorage.getItem('client_sessions') ?? '{}')).toEqual({
+      t_cafe: 'TOK-CAFE',
+      t_mia: 'TOK-MIA-NEW',
+    });
+  });
 });

@@ -23,6 +23,8 @@ export interface Coupon {
   /** e.g. `CP-08-K3F9-7QX2M`. */
   code: string;
   campaignId: string;
+  businessName?: string;
+  campaignSlug?: string;
   day: number;
   status: CouponStatus;
   /** ISO date `YYYY-MM-DD` (the coupon's day). */

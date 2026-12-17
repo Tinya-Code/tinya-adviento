@@ -7,8 +7,8 @@
       <p class="aviso">{{ mensaje() }}</p>
       } @else if (coupon(); as c) {
       <div class="code">{{ code() }}</div>
-      @if (config()?.negocio?.nombre) {
-      <p class="negocio">{{ config()?.negocio?.nombre }}</p>
+      @if (businessName()) {
+      <p class="negocio">{{ businessName() }}</p>
       }
       <h2 class="beneficio">{{ c.beneficio }}</h2>
       <h3 class="titulo">{{ c.titulo }}</h3>

@@ -244,4 +244,34 @@ describe('RestCouponApi', () => {
     await api().issue('c_cafe', 1);
     expect(lastInit().headers['authorization']).toBe('Bearer TOK-CAFE');
   });
+
+  it('rotates the tenant token on array listMine response when X-Renewed-Token header is present', async () => {
+    authAbsent();
+    sessionStorage.setItem(
+      'client_sessions',
+      JSON.stringify({ t_cafe: 'TOK-CAFE', t_mia: 'TOK-MIA' }),
+    );
+    sessionStorage.setItem(
+      'client_campaign_tenants',
+      JSON.stringify({ c_mia: 't_mia' }),
+    );
+    fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify([{ code: 'CP-01' }]), {
+          status: 200,
+          headers: {
+            'content-type': 'application/json',
+            'x-renewed-token': 'TOK-MIA-2',
+          },
+        }),
+    );
+    (globalThis as any).fetch = fetchMock;
+
+    const list = await api().listMine('c_mia');
+    expect(list).toEqual([{ code: 'CP-01' }]);
+    expect(JSON.parse(sessionStorage.getItem('client_sessions') ?? '{}')).toEqual({
+      t_cafe: 'TOK-CAFE',
+      t_mia: 'TOK-MIA-2',
+    });
+  });
 });

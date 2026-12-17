@@ -7,7 +7,12 @@ import {
   type PublicCampaignSummary,
 } from '../../domain/contracts';
 import { getAppCheckToken } from '../../core/auth/app-check';
-import { rememberCampaignTenant, resolveClientToken } from '../../core/auth/client-sessions';
+import {
+  extractRenewedToken,
+  rememberCampaignTenant,
+  resolveClientToken,
+  rotateClientSession,
+} from '../../core/auth/client-sessions';
 
 interface CampaignResponse {
   id: string;
@@ -47,30 +52,41 @@ export class RestCampaignApi implements CampaignApi {
    * no se manda Authorization: la API responde 401 con su envelope propio,
    * y en la ruta pública (S11b) degrada a anónimo sin bloquear.
    */
-  private async sessionHeaders(scope?: {
+  private async buildSessionHeaders(scope?: {
     slug?: string;
     campaignId?: string;
-  }): Promise<HeadersInit> {
+  }): Promise<{ headers: HeadersInit; token: string | null }> {
     const headers: HeadersInit = {};
     const token = resolveClientToken(scope);
     if (token) headers['authorization'] = `Bearer ${token}`;
     const appCheck = await getAppCheckToken();
     if (appCheck) headers['x-firebase-appcheck'] = appCheck;
-    return headers;
+    return { headers, token };
   }
 
   async getBySlug(slug: string): Promise<Campaign> {
+    const { headers, token: previousToken } = await this.buildSessionHeaders({ slug });
     const response = await fetch(
       `${this.baseUrl}/public/campaigns/${encodeURIComponent(slug)}`,
       // S11b: optional session — with a token the API resolves the caller and
       // returns that client's openedDays; without one it stays 200 anonymous.
-      { headers: await this.sessionHeaders({ slug }) },
+      { headers },
     );
     if (response.status === 404) throw new CampaignNotFoundError(slug);
     if (!response.ok) throw new Error(`Campaign request failed: ${response.status}`);
 
     const body = (await response.json()) as CampaignResponse;
     rememberCampaignTenant({ slug: body.slug, campaignId: body.id, tenantId: body.tenantId });
+    const renewedToken = extractRenewedToken(response, body);
+    if (renewedToken) {
+      rotateClientSession({
+        renewedToken,
+        previousToken,
+        tenantId: body.tenantId,
+        campaignId: body.id,
+        slug: body.slug,
+      });
+    }
     return {
       id: body.id,
       slug: body.slug,
@@ -90,19 +106,28 @@ export class RestCampaignApi implements CampaignApi {
   }
 
   async openDay(campaignId: string, day: number): Promise<number[]> {
+    const { headers, token: previousToken } = await this.buildSessionHeaders({ campaignId });
     const response = await fetch(
       `${this.baseUrl}/campaigns/${encodeURIComponent(campaignId)}/days/${day}/open`,
       {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          ...(await this.sessionHeaders({ campaignId })),
+          ...headers,
         },
       },
     );
     if (!response.ok) throw new Error(`Open day request failed: ${response.status}`);
 
     const body = (await response.json()) as OpenDayResponse;
+    const renewedToken = extractRenewedToken(response, body);
+    if (renewedToken) {
+      rotateClientSession({
+        renewedToken,
+        previousToken,
+        campaignId,
+      });
+    }
     return body.openedDays ?? [];
   }
 }

@@ -249,4 +249,35 @@ describe('publicAuthGuard', () => {
       t_aviento: 'TOK-AVIENTO',
     });
   });
+
+  it('rotates the tenant token when /auth/me returns X-Renewed-Token or meta.renewedToken', async () => {
+    sessionStorage.setItem(
+      'client_sessions',
+      JSON.stringify({ t_aviento: 'TOK-OLD', t_mia: 'TOK-MIA' }),
+    );
+    storeCampaign = { slug: 'aviento', tenantId: 't_aviento' };
+    fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            user: { id: 'u1', tenantId: 't_aviento' },
+            meta: { renewedToken: 'TOK-ROTATED' },
+          }),
+          {
+            status: 200,
+            headers: {
+              'content-type': 'application/json',
+              'x-renewed-token': 'TOK-ROTATED',
+            },
+          },
+        ),
+    );
+    (globalThis as any).fetch = fetchMock;
+
+    await expect(runGuard('aviento')).resolves.toBe(true);
+    expect(JSON.parse(sessionStorage.getItem('client_sessions') ?? '{}')).toEqual({
+      t_aviento: 'TOK-ROTATED',
+      t_mia: 'TOK-MIA',
+    });
+  });
 });

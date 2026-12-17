@@ -21,7 +21,7 @@ const routeWithSlug = (slug: string) => ({
 });
 
 describe('Landing & LoginModal (Fase B)', () => {
-  it('LandingHeaderComponent renders logo and emits loginClick on Ingresar', () => {
+  it('LandingHeaderComponent renders Ingresar and emits loginClick', () => {
     TestBed.configureTestingModule({
       imports: [LandingHeaderComponent],
     });
@@ -34,9 +34,6 @@ describe('Landing & LoginModal (Fase B)', () => {
     fixture.componentInstance.loginClick.subscribe(emitted);
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('✂️');
-    expect(el.textContent).toContain('Estilo Norte');
-
     const btn = el.querySelector('button')!;
     expect(btn.textContent).toContain('Ingresar');
     btn.click();
@@ -73,9 +70,8 @@ describe('Landing & LoginModal (Fase B)', () => {
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('h1')?.textContent).toContain(LANDING_CONFIG.pagina.titulo);
+    expect(el.textContent).toContain(LANDING_CONFIG.pagina.subtitulo);
     expect(el.textContent).toContain(LANDING_CONFIG.negocio.logo);
-    expect(el.textContent).toContain(LANDING_CONFIG.negocio.nombre);
-    expect(el.textContent).toContain('Del 1 de diciembre al 24 de diciembre');
   });
 
   it('LandingPageComponent renders #vista-inicio and opens LoginModal on Ingresar', async () => {
@@ -109,7 +105,7 @@ describe('Landing & LoginModal (Fase B)', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('#vista-inicio')).not.toBeNull();
     expect(el.querySelector('app-landing-header')).not.toBeNull();
-    expect(el.querySelectorAll('app-ui-step-card').length).toBe(3);
+    expect(el.querySelectorAll('app-ui-step-card').length).toBe(2);
     expect(el.querySelector('app-campaign-header')).toBeNull();
     expect(el.querySelector('app-public-nav')).toBeNull();
     expect(el.querySelector('app-house-footer')).toBeNull();

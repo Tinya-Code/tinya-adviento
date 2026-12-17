@@ -4,9 +4,11 @@ import { API_URL } from '@tinya-code/gas-admin-ui';
 import { environment } from '../../../environments/environment';
 import {
   clearClientSession,
+  extractRenewedToken,
   getTenantIdForSlug,
   rememberCampaignTenant,
   resolveClientToken,
+  rotateClientSession,
   setClientSession,
 } from '../auth/client-sessions';
 import { AuthOrchestratorService } from '../orchestrators/auth-orchestrator.service';
@@ -71,7 +73,10 @@ export const publicAuthGuard: CanActivateFn = async (route) => {
       // as the S11a gate on the API: legacy/unknown tenants never block.
       const body = (await res.json().catch(() => null)) as {
         user?: { tenantId?: string };
+        meta?: { renewedToken?: string };
       } | null;
+      const renewed = extractRenewedToken(res, body);
+      const activeToken = renewed ?? token;
       const sessionTenant = body?.user?.tenantId;
       if (slug) await store.ensureLoaded(slug).catch(() => {});
       // Review R4: a FAILED load keeps the previous campaign (possibly
@@ -90,7 +95,14 @@ export const publicAuthGuard: CanActivateFn = async (route) => {
         return redirect();
       }
       if (slug && (sessionTenant || campaignTenant)) {
-        setClientSession({ token, tenantId: sessionTenant ?? campaignTenant, slug });
+        setClientSession({ token: activeToken, tenantId: sessionTenant ?? campaignTenant, slug });
+      } else if (renewed) {
+        rotateClientSession({
+          renewedToken: renewed,
+          previousToken: token,
+          tenantId: sessionTenant ?? campaignTenant,
+          slug,
+        });
       }
       return true;
     }

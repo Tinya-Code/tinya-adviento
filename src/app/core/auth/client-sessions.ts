@@ -180,6 +180,84 @@ export function resolveFallbackClientToken(): string | null {
 }
 
 /**
+ * Clears ONLY the specified tenant/slug session (leaving other tenants intact).
+ */
+export function extractRenewedToken(
+  response: Pick<Response, 'headers'>,
+  body?: unknown,
+): string | null {
+  const headerToken = response.headers?.get?.('x-renewed-token')?.trim();
+  if (headerToken) {
+    return headerToken;
+  }
+  if (body && typeof body === 'object' && !Array.isArray(body)) {
+    const meta = (body as { meta?: { renewedToken?: unknown } }).meta;
+    if (typeof meta?.renewedToken === 'string' && meta.renewedToken.trim() !== '') {
+      return meta.renewedToken.trim();
+    }
+  }
+  return null;
+}
+
+/**
+ * Replaces the expiring client session token for the matching business scope
+ * after the API rotates it in `SessionService` (deleting the old token doc).
+ */
+export function rotateClientSession(params: {
+  renewedToken: string;
+  previousToken?: string | null;
+  tenantId?: string | null;
+  campaignId?: string | null;
+  slug?: string | null;
+}): void {
+  const renewedToken = params.renewedToken.trim();
+  if (!renewedToken) return;
+
+  const sessions = readMap(SESSIONS_KEY);
+  const tenantId = params.tenantId?.trim() || undefined;
+  const campaignId = params.campaignId?.trim() || undefined;
+  const slug = params.slug?.trim() || undefined;
+
+  const resolvedTenant =
+    tenantId ??
+    (campaignId ? readMap(CAMPAIGN_TENANTS_KEY)[campaignId] : undefined) ??
+    (slug ? readMap(SLUG_TENANTS_KEY)[slug] : undefined);
+
+  if (resolvedTenant) {
+    sessions[resolvedTenant] = renewedToken;
+    if (slug && slug !== resolvedTenant) {
+      delete sessions[slug];
+    }
+    writeMap(SESSIONS_KEY, sessions);
+    return;
+  }
+
+  if (slug) {
+    sessions[slug] = renewedToken;
+    writeMap(SESSIONS_KEY, sessions);
+    return;
+  }
+
+  const prev = params.previousToken?.trim();
+  if (prev) {
+    const matchedKey = Object.keys(sessions).find((k) => sessions[k] === prev);
+    if (matchedKey) {
+      sessions[matchedKey] = renewedToken;
+      writeMap(SESSIONS_KEY, sessions);
+      return;
+    }
+  }
+
+  if (Object.keys(sessions).length === 0 && sessionStorage.getItem(LEGACY_TOKEN_KEY)) {
+    try {
+      sessionStorage.setItem(LEGACY_TOKEN_KEY, renewedToken);
+    } catch {
+      // sessionStorage may be unavailable or full.
+    }
+  }
+}
+
+/**
  * Removes ONLY the specified tenant/slug session (leaving other tenants intact).
  */
 export function clearClientSession(scope?: {

@@ -56,12 +56,49 @@ describe('LandingPageComponent directory (multi-tenant-links S3+S6)', () => {
     expect(links[1].getAttribute('href')).toBe('/c/mia-beauty');
   });
 
-  it('at /c/:slug hides the directory and shows the client login CTA', async () => {
-    const { fixture, listLive } = await setup('cafe-sol');
-    const el = fixture.nativeElement as HTMLElement;
+  it('at /c/:slug hides the directory, renders the business brand and shows the client login CTA without CampaignStore', async () => {
+    const getBySlug = vi.fn().mockResolvedValue({
+      id: 'c_cafe',
+      slug: 'cafe-sol',
+      status: 'live',
+      config: { negocio: { nombre: 'Café Sol', logo: '☕' } },
+      openedDays: [],
+    });
+    const listLive = vi.fn().mockResolvedValue([]);
+    const loadSpy = vi.fn();
 
+    await TestBed.configureTestingModule({
+      imports: [LandingPageComponent],
+      providers: [
+        provideRouter([]),
+        { provide: API_URL, useValue: 'http://localhost:3000/api/v1' },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { paramMap: convertToParamMap({ slug: 'cafe-sol' }) },
+            paramMap: of(convertToParamMap({ slug: 'cafe-sol' })),
+          },
+        },
+        {
+          provide: CAMPAIGN_API,
+          useValue: { getBySlug, openDay: vi.fn(), listLive },
+        },
+        { provide: CampaignStore, useValue: { load: loadSpy } },
+      ],
+    }).compileComponents();
+
+    const fixture: ComponentFixture<LandingPageComponent> = TestBed.createComponent(LandingPageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
     expect(listLive).not.toHaveBeenCalled();
+    expect(loadSpy).not.toHaveBeenCalled();
+    expect(getBySlug).toHaveBeenCalledWith('cafe-sol');
     expect(el.querySelector('[data-testid="business-directory"]')).toBeNull();
+    expect(el.querySelector('[data-testid="business-brand-name"]')?.textContent).toContain('Café Sol');
+    expect(el.textContent).toContain('☕');
     expect(el.textContent).toContain('Abrir mi calendario');
   });
 });

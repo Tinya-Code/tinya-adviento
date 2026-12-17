@@ -1,8 +1,10 @@
 import {
   clearClientSession,
+  extractRenewedToken,
   readClientSessions,
   rememberCampaignTenant,
   resolveClientToken,
+  rotateClientSession,
   setClientSession,
 } from './client-sessions';
 
@@ -41,5 +43,32 @@ describe('client-sessions (multi-tenant-links S5)', () => {
 
     expect(resolveClientToken({ tenantId: 't_cafe' })).toBeNull();
     expect(resolveClientToken({ tenantId: 't_mia' })).toBe('tok-mia');
+  });
+
+  it('extractRenewedToken reads X-Renewed-Token header first and falls back to meta.renewedToken', () => {
+    const resHeader = new Response(JSON.stringify([{ code: 'A' }]), {
+      headers: { 'x-renewed-token': 'tok-hdr' },
+    });
+    expect(extractRenewedToken(resHeader, [{ code: 'A' }])).toBe('tok-hdr');
+
+    const resMeta = new Response(JSON.stringify({ meta: { renewedToken: 'tok-meta' } }));
+    expect(extractRenewedToken(resMeta, { meta: { renewedToken: 'tok-meta' } })).toBe('tok-meta');
+  });
+
+  it('rotateClientSession replaces only the active tenant token', () => {
+    setClientSession({ tenantId: 't_cafe', slug: 'cafe-sol', token: 'tok-cafe-old' });
+    setClientSession({ tenantId: 't_mia', slug: 'mia-beauty', token: 'tok-mia' });
+    rememberCampaignTenant({ slug: 'cafe-sol', campaignId: 'c_cafe', tenantId: 't_cafe' });
+
+    rotateClientSession({
+      renewedToken: 'tok-cafe-new',
+      previousToken: 'tok-cafe-old',
+      campaignId: 'c_cafe',
+    });
+
+    expect(readClientSessions()).toEqual({
+      t_cafe: 'tok-cafe-new',
+      t_mia: 'tok-mia',
+    });
   });
 });
