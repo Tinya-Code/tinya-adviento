@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { of } from 'rxjs';
+import { CAMPAIGN_API } from '../../core/tokens';
+import type { PublicCampaignSummary } from '../../domain/contracts';
 import { LANDING_CONFIG } from '../../data/landing.config';
 import { dayDate, formatDayMonth } from '../../domain/dates';
 import { applyCampaignTheme } from '../../features/public/shared/campaign-theme';
@@ -33,6 +35,7 @@ import { ClientLoginModalComponent } from '../../features/public/landing/login-m
     GuirnaldaComponent,
     DecorationLayerComponent,
     EffectsLayerComponent,
+    RouterLink,
     UiButtonComponent,
     UiStepCardComponent,
     LandingHeaderComponent,
@@ -44,6 +47,7 @@ import { ClientLoginModalComponent } from '../../features/public/landing/login-m
 })
 export class LandingPageComponent {
   private readonly route = inject(ActivatedRoute);
+  private readonly campaignApi = inject(CAMPAIGN_API, { optional: true });
 
   private readonly paramMap = toSignal(this.route.paramMap ?? of(this.route.snapshot?.paramMap), {
     initialValue: this.route.snapshot?.paramMap,
@@ -53,6 +57,7 @@ export class LandingPageComponent {
   readonly slug = computed(() => this.paramMap()?.get('slug') ?? null);
   readonly loginOpen = signal(false);
   readonly clientLoginOpen = signal(false);
+  readonly businesses = signal<PublicCampaignSummary[]>([]);
 
   /** The landing's own config — not the campaign config served by the API. */
   readonly config = LANDING_CONFIG;
@@ -74,5 +79,11 @@ export class LandingPageComponent {
       LANDING_CONFIG.diseno,
       `${LANDING_CONFIG.pagina.titulo} · ${LANDING_CONFIG.negocio.nombre}`,
     );
+    if (!this.slug() && this.campaignApi?.listLive) {
+      void this.campaignApi
+        .listLive()
+        .then((items) => this.businesses.set(items))
+        .catch(() => this.businesses.set([]));
+    }
   }
 }

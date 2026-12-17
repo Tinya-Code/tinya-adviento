@@ -1,5 +1,9 @@
 import type { Campaign, CampaignConfig } from '../../domain/campaign.types';
-import { CampaignNotFoundError, type CampaignApi } from '../../domain/contracts';
+import {
+  CampaignNotFoundError,
+  type CampaignApi,
+  type PublicCampaignSummary,
+} from '../../domain/contracts';
 import { CAMPAIGNS, MOCK_SLUG } from './mock-campaigns';
 
 /** Recursive partial patch used to build test/dev variants of the seed. */
@@ -42,6 +46,17 @@ export class MockCampaignApi implements CampaignApi {
       ...CAMPAIGNS,
       [MOCK_SLUG]: overrides ? { ...base, config: mergeConfig(base.config, overrides) } : base,
     };
+  }
+
+  async listLive(): Promise<PublicCampaignSummary[]> {
+    return Object.values(this.campaigns)
+      .filter((c) => c.status === 'live')
+      .map((c) => ({
+        slug: c.slug,
+        nombre: c.config.negocio?.nombre || c.slug,
+        logo: c.config.negocio?.logo || '🎄',
+      }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre));
   }
 
   async getBySlug(slug: string): Promise<Campaign> {

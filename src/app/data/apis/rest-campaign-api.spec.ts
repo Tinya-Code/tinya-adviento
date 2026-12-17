@@ -182,4 +182,15 @@ describe('RestCampaignApi', () => {
     expect(headers['content-type']).toBe('application/json');
     expect(signInAnonymously).not.toHaveBeenCalled();
   });
+
+  it('listLive fetches GET /public/campaigns without Authorization (S3)', async () => {
+    authPresent();
+    fetchMock = vi.fn(async () => bodyOf([{ slug: 'cafe', nombre: 'Café', logo: '☕' }]));
+    (globalThis as any).fetch = fetchMock;
+
+    const list = await api().listLive();
+    expect(fetchMock.mock.calls[0][0]).toBe(`${BASE}/public/campaigns`);
+    expect(lastInit().headers['authorization']).toBeUndefined();
+    expect(list).toEqual([{ slug: 'cafe', nombre: 'Café', logo: '☕' }]);
+  });
 });

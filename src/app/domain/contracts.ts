@@ -109,6 +109,12 @@ export interface CouponApi {
   redeem(code: string): Promise<Coupon>;
 }
 
+export interface PublicCampaignSummary {
+  slug: string;
+  nombre: string;
+  logo: string;
+}
+
 /**
  * Public campaign contract. `MockCampaignApi` (development) and
  * `RestCampaignApi` (production) implement exactly this interface, so the
@@ -116,6 +122,9 @@ export interface CouponApi {
  */
 export interface CampaignApi {
   getBySlug(slug: string): Promise<Campaign>;
+
+  /** Public directory of `status === 'live'` businesses (`/` landing, S3). */
+  listLive?(): Promise<PublicCampaignSummary[]>;
 
   /**
    * Records that the client opened a day. Idempotent: calling it twice for

@@ -1,7 +1,11 @@
 import { inject, Injectable } from '@angular/core';
 import { API_URL } from '@tinya-code/gas-admin-ui';
 import type { Campaign, CampaignConfig, CampaignStatus } from '../../domain/campaign.types';
-import { CampaignNotFoundError, type CampaignApi } from '../../domain/contracts';
+import {
+  CampaignNotFoundError,
+  type CampaignApi,
+  type PublicCampaignSummary,
+} from '../../domain/contracts';
 import { getAppCheckToken } from '../../core/auth/app-check';
 
 interface CampaignResponse {
@@ -70,6 +74,14 @@ export class RestCampaignApi implements CampaignApi {
       config: body.config,
       openedDays: body.openedDays ?? [],
     };
+  }
+
+  async listLive(): Promise<PublicCampaignSummary[]> {
+    const appCheck = await getAppCheckToken();
+    const headers: HeadersInit = appCheck ? { 'x-firebase-appcheck': appCheck } : {};
+    const response = await fetch(`${this.baseUrl}/public/campaigns`, { headers });
+    if (!response.ok) throw new Error(`Campaigns directory request failed: ${response.status}`);
+    return (await response.json()) as PublicCampaignSummary[];
   }
 
   async openDay(campaignId: string, day: number): Promise<number[]> {
