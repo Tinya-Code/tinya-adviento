@@ -53,7 +53,9 @@ describe('ClientLoginModalComponent', () => {
   it('lands on the calendar after a successful login', async () => {
     sessionStorage.clear();
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify({ token: 'tok' }), { status: 200 }),
+      new Response(JSON.stringify({ token: 'tok', user: { id: 'u1', tenantId: 't_aviento' } }), {
+        status: 200,
+      }),
     );
     const navSpy = vi
       .spyOn(router, 'navigateByUrl')
@@ -66,7 +68,9 @@ describe('ClientLoginModalComponent', () => {
     await component.onSubmit(new Event('submit') as Event);
     await fixture.whenStable();
 
-    expect(sessionStorage.getItem('session_token')).toBe('tok');
+    expect(JSON.parse(sessionStorage.getItem('client_sessions') ?? '{}')).toEqual({
+      t_aviento: 'tok',
+    });
     expect(navSpy).toHaveBeenCalledWith(
       '/c/aviento/calendario',
       { state: { showIntro: true } },
@@ -110,7 +114,32 @@ describe('ClientLoginModalComponent', () => {
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(component.error()).toBe('Elegí tu negocio para iniciar sesión.');
-    expect(sessionStorage.getItem('session_token')).toBeNull();
+    expect(sessionStorage.getItem('client_sessions')).toBeNull();
+    vi.restoreAllMocks();
+  });
+
+  it('preserves sessions of other businesses when logging into a second tenant (S5)', async () => {
+    sessionStorage.clear();
+    sessionStorage.setItem('client_sessions', JSON.stringify({ t_cafe: 'tok-cafe' }));
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ token: 'tok-mia', user: { id: 'u2', tenantId: 't_mia' } }), {
+        status: 200,
+      }),
+    );
+    vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+    fixture.componentRef.setInput('slug', 'mia-beauty');
+    component.setPhone('924932128');
+    fixture.detectChanges();
+
+    await component.onSubmit(new Event('submit') as Event);
+    await fixture.whenStable();
+
+    expect(JSON.parse(sessionStorage.getItem('client_sessions') ?? '{}')).toEqual({
+      t_cafe: 'tok-cafe',
+      t_mia: 'tok-mia',
+    });
+    sessionStorage.clear();
     vi.restoreAllMocks();
   });
 });

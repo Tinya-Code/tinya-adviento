@@ -222,4 +222,26 @@ describe('RestCouponApi', () => {
     (globalThis as any).fetch = fetchMock;
     await expect(api().getByCode('CP-01')).rejects.toThrow('Coupon request failed: 500');
   });
+
+  it('sends only the matching tenant token for issue and listMine (S5)', async () => {
+    authAbsent();
+    sessionStorage.setItem(
+      'client_sessions',
+      JSON.stringify({ t_cafe: 'TOK-CAFE', t_mia: 'TOK-MIA' }),
+    );
+    sessionStorage.setItem(
+      'client_campaign_tenants',
+      JSON.stringify({ c_cafe: 't_cafe', c_mia: 't_mia' }),
+    );
+    fetchMock = vi.fn(async () => bodyOf([]));
+    (globalThis as any).fetch = fetchMock;
+
+    await api().listMine('c_mia');
+    expect(lastInit().headers['authorization']).toBe('Bearer TOK-MIA');
+
+    fetchMock = vi.fn(async () => bodyOf({ openedDays: [1], coupon: { code: 'X' } }));
+    (globalThis as any).fetch = fetchMock;
+    await api().issue('c_cafe', 1);
+    expect(lastInit().headers['authorization']).toBe('Bearer TOK-CAFE');
+  });
 });

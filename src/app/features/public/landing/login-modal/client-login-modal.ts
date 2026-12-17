@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { API_URL } from '@tinya-code/gas-admin-ui';
 import { Router } from '@angular/router';
+import { setClientSession } from '../../../../core/auth/client-sessions';
 import { UiButtonComponent } from '../../shared/ui/atoms';
 import { UiModalShellComponent } from '../../shared/ui/molecules';
 
@@ -74,13 +75,22 @@ export class ClientLoginModalComponent {
         return;
       }
 
-      const data = (await response.json()) as { token?: string; user?: unknown };
+      const data = (await response.json()) as {
+        token?: string;
+        user?: { tenantId?: string };
+      };
       if (!data.token) {
         this.error.set('Respuesta inesperada del servidor.');
         return;
       }
 
-      sessionStorage.setItem('session_token', data.token);
+      // multi-tenant-links S5: store the token keyed by tenantId (not a single
+      // global session_token) so switching businesses preserves each session.
+      setClientSession({
+        token: data.token,
+        tenantId: data.user?.tenantId,
+        slug,
+      });
       const navigated = await this.router.navigateByUrl(`/c/${slug}/calendario`, {
         state: { showIntro: true },
       });

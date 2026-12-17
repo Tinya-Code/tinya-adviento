@@ -2,6 +2,13 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { API_URL } from '@tinya-code/gas-admin-ui';
 import { environment } from '../../../environments/environment';
+import {
+  clearClientSession,
+  getTenantIdForSlug,
+  rememberCampaignTenant,
+  resolveClientToken,
+  setClientSession,
+} from '../auth/client-sessions';
 import { AuthOrchestratorService } from '../orchestrators/auth-orchestrator.service';
 import { CampaignStore } from '../state/campaign.store';
 
@@ -39,7 +46,11 @@ export const publicAuthGuard: CanActivateFn = async (route) => {
     return true;
   }
 
-  const token = sessionStorage.getItem('session_token');
+  const loadedCampaign = store.campaign();
+  const knownTenant =
+    (loadedCampaign && loadedCampaign.slug === slug ? loadedCampaign.tenantId : undefined) ??
+    getTenantIdForSlug(slug);
+  const token = resolveClientToken({ tenantId: knownTenant, slug });
   if (!token) {
     return redirect();
   }
@@ -69,15 +80,23 @@ export const publicAuthGuard: CanActivateFn = async (route) => {
       const campaign = store.campaign();
       const campaignTenant =
         campaign && campaign.slug === slug ? campaign.tenantId : undefined;
+      if (campaignTenant) {
+        rememberCampaignTenant({ slug, campaignId: campaign?.id, tenantId: campaignTenant });
+      }
       if (sessionTenant && campaignTenant && sessionTenant !== campaignTenant) {
-        sessionStorage.removeItem('session_token');
+        // S5: clear only the mismatched/route scope; never destroy valid
+        // tokens stored for other businesses.
+        clearClientSession({ tenantId: campaignTenant, slug });
         return redirect();
+      }
+      if (slug && (sessionTenant || campaignTenant)) {
+        setClientSession({ token, tenantId: sessionTenant ?? campaignTenant, slug });
       }
       return true;
     }
     if (res.status === 401 || res.status === 403) {
-      // Rejected by the API: the session is dead — clear it and re-prompt.
-      sessionStorage.removeItem('session_token');
+      // Rejected by the API: clear only this business's dead token.
+      clearClientSession({ tenantId: knownTenant, slug });
       return redirect();
     }
     // 5xx/429/other: the API answered, but this is not proof the token is

@@ -10,6 +10,10 @@ import {
   type CouponApi,
 } from '../../domain/contracts';
 import { getAppCheckToken } from '../../core/auth/app-check';
+import {
+  resolveClientToken,
+  resolveFallbackClientToken,
+} from '../../core/auth/client-sessions';
 
 interface OpenDayResponse {
   openedDays?: number[];
@@ -45,9 +49,11 @@ export class RestCouponApi implements CouponApi {
    * Sesión del cliente (loginByPhone) como Bearer + App Check. Sin sesión
    * no se manda Authorization: la API responde 401 con su envelope propio.
    */
-  private async sessionHeaders(): Promise<HeadersInit> {
+  private async sessionHeaders(scope?: { campaignId?: string }): Promise<HeadersInit> {
     const headers: HeadersInit = {};
-    const token = sessionStorage.getItem('session_token');
+    const token = scope?.campaignId
+      ? resolveClientToken({ campaignId: scope.campaignId })
+      : resolveFallbackClientToken();
     if (token) headers['authorization'] = `Bearer ${token}`;
     const appCheck = await getAppCheckToken();
     if (appCheck) headers['x-firebase-appcheck'] = appCheck;
@@ -79,7 +85,7 @@ export class RestCouponApi implements CouponApi {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          ...(await this.sessionHeaders()),
+          ...(await this.sessionHeaders({ campaignId })),
         },
       },
     );
@@ -101,7 +107,7 @@ export class RestCouponApi implements CouponApi {
   async listMine(campaignId: string): Promise<Coupon[]> {
     const response = await fetch(
       `${this.baseUrl}/public/campaigns/${encodeURIComponent(campaignId)}/coupons`,
-      { headers: await this.sessionHeaders() },
+      { headers: await this.sessionHeaders({ campaignId }) },
     );
     if (!response.ok) await this.fail(response, '');
     return (await response.json()) as Coupon[];

@@ -227,4 +227,26 @@ describe('publicAuthGuard', () => {
     await expect(runGuard()).resolves.toBe(true);
     expect(sessionStorage.getItem('session_token')).toBe('SESSION-1');
   });
+
+  it('selects the active tenant token and preserves other businesses on mismatch or switch (S5)', async () => {
+    sessionStorage.setItem(
+      'client_sessions',
+      JSON.stringify({ t_aviento: 'TOK-AVIENTO', t_mia: 'TOK-MIA' }),
+    );
+    storeCampaign = { slug: 'mia-beauty', tenantId: 't_mia' };
+    okWithUser({ id: 'u2', tenantId: 't_mia' });
+
+    await expect(runGuard('mia-beauty')).resolves.toBe(true);
+    expect(fetchMock.mock.calls[0][1].headers['authorization']).toBe('Bearer TOK-MIA');
+
+    // Cross-tenant rejection on mia-beauty must clear ONLY t_mia, never t_aviento.
+    storeCampaign = { slug: 'mia-beauty', tenantId: 't_mia' };
+    okWithUser({ id: 'u1', tenantId: 't_aviento' });
+    const rejected = await runGuard('mia-beauty');
+    expect(rejected).not.toBe(true);
+    expect(redirectUrl(rejected)).toBe('/c/mia-beauty');
+    expect(JSON.parse(sessionStorage.getItem('client_sessions') ?? '{}')).toEqual({
+      t_aviento: 'TOK-AVIENTO',
+    });
+  });
 });

@@ -7,6 +7,7 @@ import {
   type PublicCampaignSummary,
 } from '../../domain/contracts';
 import { getAppCheckToken } from '../../core/auth/app-check';
+import { rememberCampaignTenant, resolveClientToken } from '../../core/auth/client-sessions';
 
 interface CampaignResponse {
   id: string;
@@ -46,9 +47,12 @@ export class RestCampaignApi implements CampaignApi {
    * no se manda Authorization: la API responde 401 con su envelope propio,
    * y en la ruta pública (S11b) degrada a anónimo sin bloquear.
    */
-  private async sessionHeaders(): Promise<HeadersInit> {
+  private async sessionHeaders(scope?: {
+    slug?: string;
+    campaignId?: string;
+  }): Promise<HeadersInit> {
     const headers: HeadersInit = {};
-    const token = sessionStorage.getItem('session_token');
+    const token = resolveClientToken(scope);
     if (token) headers['authorization'] = `Bearer ${token}`;
     const appCheck = await getAppCheckToken();
     if (appCheck) headers['x-firebase-appcheck'] = appCheck;
@@ -60,12 +64,13 @@ export class RestCampaignApi implements CampaignApi {
       `${this.baseUrl}/public/campaigns/${encodeURIComponent(slug)}`,
       // S11b: optional session — with a token the API resolves the caller and
       // returns that client's openedDays; without one it stays 200 anonymous.
-      { headers: await this.sessionHeaders() },
+      { headers: await this.sessionHeaders({ slug }) },
     );
     if (response.status === 404) throw new CampaignNotFoundError(slug);
     if (!response.ok) throw new Error(`Campaign request failed: ${response.status}`);
 
     const body = (await response.json()) as CampaignResponse;
+    rememberCampaignTenant({ slug: body.slug, campaignId: body.id, tenantId: body.tenantId });
     return {
       id: body.id,
       slug: body.slug,
@@ -91,7 +96,7 @@ export class RestCampaignApi implements CampaignApi {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          ...(await this.sessionHeaders()),
+          ...(await this.sessionHeaders({ campaignId })),
         },
       },
     );

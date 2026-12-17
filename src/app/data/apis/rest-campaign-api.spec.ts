@@ -193,4 +193,27 @@ describe('RestCampaignApi', () => {
     expect(lastInit().headers['authorization']).toBeUndefined();
     expect(list).toEqual([{ slug: 'cafe', nombre: 'Café', logo: '☕' }]);
   });
+
+  it('sends only the matching tenant token for getBySlug and openDay (S5)', async () => {
+    authAbsent();
+    sessionStorage.setItem(
+      'client_sessions',
+      JSON.stringify({ t_cafe: 'TOK-CAFE', t_mia: 'TOK-MIA' }),
+    );
+    sessionStorage.setItem(
+      'client_slug_tenants',
+      JSON.stringify({ 'cafe-sol': 't_cafe', 'mia-beauty': 't_mia' }),
+    );
+    fetchMock = vi.fn(async () =>
+      bodyOf({ id: 'c_mia', slug: 'mia-beauty', tenantId: 't_mia', config: {} }),
+    );
+    (globalThis as any).fetch = fetchMock;
+
+    await api().getBySlug('mia-beauty');
+    expect(lastInit().headers['authorization']).toBe('Bearer TOK-MIA');
+
+    fetchMock.mockClear();
+    await api().openDay('c_mia', 1);
+    expect(lastInit().headers['authorization']).toBe('Bearer TOK-MIA');
+  });
 });
