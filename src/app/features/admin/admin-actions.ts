@@ -1,5 +1,6 @@
 import { firstValueFrom } from 'rxjs';
-import { getSchema, registerAction } from '@tinya-code/gas-admin-ui';
+import { getSchema, registerAction, registerRenderDescriptor } from '@tinya-code/gas-admin-ui';
+import { CampaignShareFieldComponent } from './campaign-share-field/campaign-share-field';
 
 let registered = false;
 
@@ -11,6 +12,15 @@ let registered = false;
 export function registerAdminActions(): void {
   if (registered) return;
   registered = true;
+
+  registerRenderDescriptor('field', {
+    kind: 'field',
+    type: 'campaign-share',
+    since: '1.0',
+    load: () => Promise.resolve(CampaignShareFieldComponent),
+    seed: 'string',
+    surfaces: ['form', 'display'],
+  });
 
   registerAction({
     type: 'apply-deadline',

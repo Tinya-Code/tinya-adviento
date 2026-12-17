@@ -55,6 +55,7 @@ function collectAllFormFields(): FieldSchema[] {
 
 describe('Admin schemas (Fase 5 & 6)', () => {
   it('validates composition for every schema in the registry', () => {
+    registerAdminActions();
     expect(schemas.map((s) => s.id)).toEqual([
       'dashboard',
       'campaign',
@@ -289,6 +290,16 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     const allFieldTypes = schemas.flatMap((s) => s.fields.map((f) => f.type));
     expect(allFieldTypes).not.toContain('image');
     expect(allFieldTypes).not.toContain('file');
+  });
+
+  it('declares the business link and QR share field in campaignSchema business section (S4)', () => {
+    const shareField = campaignSchema.fields.find((f) => f.key === 'slug');
+    expect(shareField).toMatchObject({
+      key: 'slug',
+      type: 'campaign-share',
+      readonly: true,
+      section: 'business',
+    });
   });
 
   it('declares a default on every select and rich-select field (S12)', () => {

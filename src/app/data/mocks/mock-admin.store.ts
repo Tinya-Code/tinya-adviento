@@ -192,11 +192,10 @@ export class MockAdminStore {
    */
   getCampaign(): Record<string, unknown> {
     const { id, slug, status, config } = this.campaign;
-    // The real API injects the document status into `config` on read
+    // The real API injects status and slug into `config` on read
     // (admin-campaign.service.getCurrentCampaign): the admin form reads
-    // `config.status`, never the top-level one — without this injection the
-    // form's `default: 'draft'` fires on the first save (S4).
-    return { id, slug, status, config: { ...clone(config), status } };
+    // `config.status` and `config.slug`, never storing them in `config` (S4).
+    return { id, slug, status, config: { ...clone(config), status, slug } };
   }
 
   updateCampaign(
@@ -212,7 +211,7 @@ export class MockAdminStore {
     if (this.hasForbiddenFields(rawCandidate)) {
       return { ok: false, error: 'forbidden_fields' };
     }
-    const { status: candidateStatus, ...configCandidate } = rawCandidate;
+    const { status: candidateStatus, slug: _ignoredSlug, ...configCandidate } = rawCandidate;
     const rawStatus = patch['status'] ?? candidateStatus;
     if (
       rawStatus !== undefined &&

@@ -159,5 +159,13 @@ export const campaignSchema: ResourceSchema = {
         { value: 'paused', label: 'Pausada' },
       ],
     },
+    {
+      key: 'slug',
+      type: 'campaign-share' as 'readonly-text',
+      label: 'Enlace y QR del negocio',
+      readonly: true,
+      section: 'business',
+      width: 12,
+    },
   ],
 };
