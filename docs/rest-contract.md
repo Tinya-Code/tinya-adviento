@@ -179,6 +179,8 @@ The service throws **409** `Tenant cannot be deleted while it has active admins 
 
 Two different meanings for one HTTP method on the *same* underlying `users` collection.
 
+**Resolved (2026-12-16)**: one verb, one meaning — `DELETE` is now the **logical delete** on all three resources: it writes `status: 'suspended'` (super-admins and tenants also revoke refresh tokens) and keeps the document. Permanent deletion exists only as an explicit confirm-guarded action: `POST /admin/users/:key/actions/destroy` and `POST /super/admins/:key/actions/destroy` remove the document (and the Firebase Auth user for super-admins, whose doc id **is** the auth uid; client-user docs are random-hex keys with no Auth identity behind them — document only). The front exposes the action as a `destroy` trigger button ("Eliminar definitivamente") on both schemas via the package's existing R3.12 mechanism; tenants stay soft-only (the cascade was rejected in §3.2/S6). This shipped together with the state unification: the boolean `active` is gone from DTOs, responses, schemas and mocks — `status: 'active' | 'suspended'` is the single state (legacy docs without `status` read as `active`; deploy order: front before API).
+
 ### 3.5 Resource creation in the auth namespace
 
 `users.schema.ts` declares `create: '/auth/register'`. Admin-side entity creation (`POST /admin/users`) does not exist; registration doubles as user creation. The response omits `phone` and `tenantId`, so after a create the front must re-fetch to show the record it just made.
