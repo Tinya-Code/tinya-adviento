@@ -123,39 +123,62 @@ describe('Admin schemas (Fase 5 & 6)', () => {
       type: 'text',
       required: true,
     });
-    expect(usersSchema.fields.find((f) => f.key === 'phone')).toMatchObject({
+    const phone = usersSchema.fields.find((f) => f.key === 'phone');
+    expect(phone).toMatchObject({
       type: 'phone',
       required: true,
+      // Perú (S10): solo móvil de 9 dígitos que empieza con 9. El `pattern`
+      // es la única regla declarada: `^9\d{8}$` ya excluye letras, el `+` del
+      // código de país y cualquier otra longitud.
+      validators: { pattern: '^9\\d{8}$' },
     });
+    // The pattern error reuses `help` as its human message (field-validators
+    // patternMessageFor), so the schema must explain the expected format.
+    expect(phone?.help).toContain('9 dígitos');
+    const rule = new RegExp(
+      (phone as { validators?: { pattern?: string } }).validators?.pattern ?? '',
+    );
+    expect(rule.test('924932128')).toBe(true);
+    expect(rule.test('123456789')).toBe(false); // no empieza con 9
+    expect(rule.test('51924932128')).toBe(false); // trae el código de país
+    expect(rule.test('9249321')).toBe(false); // corto
+    expect(rule.test('9249321288')).toBe(false); // largo
+    expect(rule.test('92493212a')).toBe(false); // letras
   });
 
   it('declares the destroy trigger action on users and super-admins (S8)', () => {
     const usersDestroy = usersSchema.actions?.find((a) => a.id === 'destroy');
     const superDestroy = superAdminsSchema.actions?.find((a) => a.id === 'destroy');
 
-    expect(usersDestroy).toMatchObject({ id: 'destroy', type: 'trigger', label: 'Eliminar definitivamente' });
+    expect(usersDestroy).toMatchObject({
+      id: 'destroy',
+      type: 'trigger',
+      label: 'Eliminar definitivamente',
+    });
     expect((usersDestroy as TriggerAction | undefined)?.confirmMessage).toBeTruthy();
-    expect(superDestroy).toMatchObject({ id: 'destroy', type: 'trigger', label: 'Eliminar definitivamente' });
+    expect(superDestroy).toMatchObject({
+      id: 'destroy',
+      type: 'trigger',
+      label: 'Eliminar definitivamente',
+    });
     expect((superDestroy as TriggerAction | undefined)?.confirmMessage).toBeTruthy();
   });
 
   it('uses the tenants status vocabulary on super-admins (filter, column, field) (S8)', () => {
     const filter = superAdminsSchema.filters?.find((f) => f.key === 'status');
     expect(filter).toMatchObject({ key: 'status', label: 'Estado', type: 'select' });
-    expect((filter as { options?: { value: string; label: string }[] })?.options?.map((o) => o.value)).toEqual([
-      'active',
-      'suspended',
-    ]);
+    expect(
+      (filter as { options?: { value: string; label: string }[] })?.options?.map((o) => o.value),
+    ).toEqual(['active', 'suspended']);
 
     expect(superAdminsSchema.listColumns.map((c) => c.key)).not.toContain('active');
     expect(superAdminsSchema.listColumns.find((c) => c.key === 'status')?.format).toBe('badge');
 
     const field = superAdminsSchema.fields.find((f) => f.key === 'status');
     expect(field).toMatchObject({ key: 'status', type: 'select', default: 'active' });
-    expect((field as { options?: { value: string; label: string }[] })?.options?.map((o) => o.value)).toEqual([
-      'active',
-      'suspended',
-    ]);
+    expect(
+      (field as { options?: { value: string; label: string }[] })?.options?.map((o) => o.value),
+    ).toEqual(['active', 'suspended']);
   });
 
   it('declares a create-only password field on super-admins backed by a registered renderer', () => {
@@ -173,35 +196,23 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     // Businesses (was «Arrendatario»).
     expect(tenantsSchema.label).toBe('Negocio');
     expect(tenantsSchema.labelPlural).toBe('Negocios');
-    expect(tenantsSchema.fields.find((f) => f.key === 'id')?.label).toBe(
-      'ID del negocio',
-    );
+    expect(tenantsSchema.fields.find((f) => f.key === 'id')?.label).toBe('ID del negocio');
 
     // Super-admin relation + column (was «Arrendatario»).
-    expect(
-      superAdminsSchema.listColumns.find((c) => c.key === 'tenantId')?.label,
-    ).toBe('ID del negocio');
-    expect(superAdminsSchema.fields.find((f) => f.key === 'tenantId')?.label).toBe(
-      'Negocio',
+    expect(superAdminsSchema.listColumns.find((c) => c.key === 'tenantId')?.label).toBe(
+      'ID del negocio',
     );
+    expect(superAdminsSchema.fields.find((f) => f.key === 'tenantId')?.label).toBe('Negocio');
 
     // Day link field (was «URL de medios o destino»).
-    expect(daysSchema.fields.find((f) => f.key === 'url')?.label).toBe(
-      'Enlace del día',
-    );
+    expect(daysSchema.fields.find((f) => f.key === 'url')?.label).toBe('Enlace del día');
 
     // Redemption log (was «Redención»/«Redenciones»).
     expect(redemptionsSchema.label).toBe('Canje');
     expect(redemptionsSchema.labelPlural).toBe('Canjes');
-    expect(redemptionsSchema.listColumns.find((c) => c.key === 'at')?.label).toBe(
-      'Fecha de canje',
-    );
-    expect(redemptionsSchema.fields.find((f) => f.key === 'at')?.label).toBe(
-      'Fecha de canje',
-    );
-    expect(couponsSchema.fields.find((f) => f.key === 'usedAt')?.label).toBe(
-      'Fecha de canje',
-    );
+    expect(redemptionsSchema.listColumns.find((c) => c.key === 'at')?.label).toBe('Fecha de canje');
+    expect(redemptionsSchema.fields.find((f) => f.key === 'at')?.label).toBe('Fecha de canje');
+    expect(couponsSchema.fields.find((f) => f.key === 'usedAt')?.label).toBe('Fecha de canje');
   });
 
   it('includes both QR-scan wallet and downloadable campaign QR widgets on the dashboard (S6)', () => {
@@ -225,9 +236,7 @@ describe('Admin schemas (Fase 5 & 6)', () => {
   });
 
   it('offers a create-only and an update-only password field (S3)', () => {
-    const passwords = superAdminsSchema.fields.filter(
-      (f) => f.key === 'password',
-    );
+    const passwords = superAdminsSchema.fields.filter((f) => f.key === 'password');
     expect(passwords).toHaveLength(2);
 
     const createOnly = passwords.find((f) => f.hiddenOn === 'update');
@@ -253,13 +262,7 @@ describe('Admin schemas (Fase 5 & 6)', () => {
   });
 
   it('declares PATCH as the update verb on every resource with an update endpoint (S1)', () => {
-    const withUpdate = [
-      campaignSchema,
-      daysSchema,
-      usersSchema,
-      superAdminsSchema,
-      tenantsSchema,
-    ];
+    const withUpdate = [campaignSchema, daysSchema, usersSchema, superAdminsSchema, tenantsSchema];
 
     for (const schema of withUpdate) {
       expect(schema.endpoint?.update, schema.id).toBeDefined();
@@ -295,7 +298,7 @@ describe('Admin schemas (Fase 5 & 6)', () => {
     expect(allKeys).not.toContain('secreto');
     expect(allKeys).not.toContain('secret');
     expect(allKeys).not.toContain('fechaSimulada');
-    expect(campaignSchema.endpoint.responseUnwrap).toEqual({ dataKey: 'config' });
+    expect(campaignSchema.endpoint.responseUnwrap).toBeUndefined();
 
     const allFieldTypes = schemas.flatMap((s) => s.fields.map((f) => f.type));
     expect(allFieldTypes).not.toContain('image');
@@ -413,7 +416,11 @@ describe('Admin schemas (Fase 5 & 6)', () => {
         toast: { success, error: vi.fn() } as never,
         user: null,
       },
-      { id: 'applyDeadline', type: 'apply-deadline', label: 'Aplicar' } as unknown as ResourceAction,
+      {
+        id: 'applyDeadline',
+        type: 'apply-deadline',
+        label: 'Aplicar',
+      } as unknown as ResourceAction,
     );
 
     expect(invokeCustomEndpoint).toHaveBeenCalledWith(

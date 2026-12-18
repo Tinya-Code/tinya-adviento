@@ -189,16 +189,14 @@ export class MockAdminStore {
   }
 
   /**
-   * Campaign document: identity at top level + nested `config`. Mirrors the
-   * real API's `CampaignDocument` (`GET/PUT /admin/campaigns/current`), which
-   * `campaignSchema.endpoint.responseUnwrap: { dataKey: 'config' }` expects.
+   * Campaign payload returned inside `{ data }` for the admin form.
+   * Matches `AdminCampaignController.toAdminPayload` so `@tinya-code/gas-admin-ui`
+   * reads top-level `negocio`, `calendario`, `diseno`, `intro`, `status`, and `slug`
+   * directly inside `{ data }` without a custom `responseUnwrap`.
    */
   getCampaign(): Record<string, unknown> {
     const { id, slug, status, config } = this.campaign;
-    // The real API injects status and slug into `config` on read
-    // (admin-campaign.service.getCurrentCampaign): the admin form reads
-    // `config.status` and `config.slug`, never storing them in `config` (S4).
-    return { id, slug, status, config: { ...clone(config), status, slug } };
+    return { id, ...clone(config), status, slug };
   }
 
   updateCampaign(

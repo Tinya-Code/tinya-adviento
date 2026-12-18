@@ -8,6 +8,8 @@ import { catchError } from 'rxjs/operators';
 import {
   API_URL,
   ApiError,
+  ApiService,
+  AuthService,
   apiErrorInterceptor,
   provideGasAdmin,
 } from '@tinya-code/gas-admin-ui';
@@ -15,6 +17,7 @@ import {
 import { campaignEndISO } from '../../domain/campaign-rules';
 import type { CalendarConfig } from '../../domain/campaign.types';
 import { authSchema } from '../../schemas/auth.schema';
+import { campaignSchema } from '../../schemas/campaign.schema';
 import { schemas } from '../../schemas/registry';
 import { environment } from '../../../environments/environment';
 import { mockAdminInterceptor } from './mock-admin-http.interceptor';
@@ -89,7 +92,7 @@ describe('Mock admin HTTP layer', () => {
     expect(body['data']['redemptionRate']).toBe(expected);
   });
 
-  it('serves the campaign as identity + nested config (API CampaignDocument) (S7 singleton envelope)', async () => {
+  it('serves the campaign flat inside { data } so ApiService.get(campaignSchema.endpoint) unwraps cleanly', async () => {
     const body = await firstValueFrom(
       get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
     );
@@ -97,44 +100,59 @@ describe('Mock admin HTTP layer', () => {
     expect(data['id']).toBeTruthy();
     expect(data['slug']).toBe('aviento');
     expect(typeof data['status']).toBe('string');
-    const config = data['config'] as Record<string, unknown>;
-    expect(typeof config).toBe('object');
-    expect(config).not.toBeNull();
-    expect(typeof config['calendario']).toBe('object');
-    // No flat leakage: config keys live only under `config`.
-    expect(data['calendario']).toBeUndefined();
+    expect(typeof data['calendario']).toBe('object');
+    expect(data['config']).toBeUndefined();
+
+    await firstValueFrom(TestBed.inject(AuthService).login('admin@tinya.test', 'Admin2026!'));
+    try {
+      const apiService = TestBed.inject(ApiService);
+      const loaded = await firstValueFrom(
+        apiService.get<Record<string, unknown>>(campaignSchema.endpoint),
+      );
+      expect(loaded['slug']).toBe('aviento');
+      expect(typeof loaded['status']).toBe('string');
+      expect(typeof loaded['negocio']).toBe('object');
+      expect(typeof loaded['calendario']).toBe('object');
+      expect(typeof loaded['diseno']).toBe('object');
+      expect(typeof loaded['intro']).toBe('object');
+    } finally {
+      sessionStorage.clear();
+    }
   });
 
   it('updates the campaign by shallow merge, keeping identity fields (S7 update envelope)', async () => {
     const before = await firstValueFrom(
       get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
-    const config = before['data']['config'] as Record<string, any>;
-    config['redes'] = { ...(config['redes'] as object), whatsapp: 'https://wa.me/5411' };
+    const flat = before['data'];
+    const redes = { ...(flat['redes'] as object), whatsapp: 'https://wa.me/5411' };
 
-    // Contract branch 1: `{ config }` wrapper (as the real API accepts).
+    // Contract branch 1: `{ config }` wrapper (as the real API also accepts).
     const updated = await firstValueFrom(
-      http.put<Record<string, any>>(`${API}/admin/campaigns/current`, before['data'], asAdmin),
+      http.put<Record<string, any>>(
+        `${API}/admin/campaigns/current`,
+        { config: { redes } },
+        asAdmin,
+      ),
     );
-    expect(updated['data']['config']['redes']).toEqual(config['redes']);
+    expect(updated['data']['redes']).toEqual(redes);
     expect(updated['data']['slug']).toBe('aviento');
 
     // Contract branch 2: direct config body (what the engine's form sends).
     const direct = await firstValueFrom(
       http.put<Record<string, any>>(
         `${API}/admin/campaigns/current`,
-        { ...config, pagina: { ...(config['pagina'] as object), titulo: 'Titulo Actualizado' } },
+        { ...flat, pagina: { ...(flat['pagina'] as object), titulo: 'Titulo Actualizado' } },
         asAdmin,
       ),
     );
-    expect(direct['data']['config']['pagina']['titulo']).toBe('Titulo Actualizado');
+    expect(direct['data']['pagina']['titulo']).toBe('Titulo Actualizado');
 
     const after = await firstValueFrom(
-      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
-    const afterConfig = after['data']['config'] as Record<string, any>;
-    expect(afterConfig['redes']).toEqual(config['redes']);
-    expect(afterConfig['pagina']['titulo']).toBe('Titulo Actualizado');
+    expect(after['data']['redes']).toEqual(redes);
+    expect(after['data']['pagina']['titulo']).toBe('Titulo Actualizado');
     expect(after['data']['slug']).toBe('aviento');
   });
 
@@ -169,49 +187,42 @@ describe('Mock admin HTTP layer', () => {
     expect(after).toBe(snapshot);
   });
 
-  it('injects config.status from the campaign status like the real API (S4)', async () => {
+  it('injects status into the flat campaign payload like the real API (S4)', async () => {
     const body = await firstValueFrom(
       get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
     expect(body['data']['status']).toBe('live');
-    const config = body['data']['config'] as Record<string, unknown>;
-    // The admin form reads `config.status` (campaign schema), never the
-    // top-level one. Without this injection the field's `default: 'draft'`
-    // fires and the first save silently flips a live campaign to draft.
-    expect(config['status']).toBe('live');
   });
 
   it('persists status at the top level and keeps it out of config (S4)', async () => {
     const before = await firstValueFrom(
       get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
-    const config = before['data']['config'] as Record<string, any>;
+    const flat = before['data'];
 
     const updated = await firstValueFrom(
       http.put<Record<string, any>>(
         `${API}/admin/campaigns/current`,
-        { ...config, status: 'paused' },
+        { ...flat, status: 'paused' },
         asAdmin,
       ),
     );
     expect(updated['data']['status']).toBe('paused');
-    expect(updated['data']['config']['status']).toBe('paused');
 
     const after = await firstValueFrom(
       get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
     expect(after['data']['status']).toBe('paused');
-    expect(after['data']['config']['status']).toBe('paused');
   });
 
   it('rejects an unknown campaign status like the real API (S4)', async () => {
     const before = await firstValueFrom(
       get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
-    const config = before['data']['config'] as Record<string, any>;
+    const flat = before['data'];
 
     const err = await expectApiError(
-      http.put(`${API}/admin/campaigns/current`, { ...config, status: 'borrador' }, asAdmin),
+      http.put(`${API}/admin/campaigns/current`, { ...flat, status: 'borrador' }, asAdmin),
     );
     expect(err.status).toBe(400);
 
@@ -787,7 +798,7 @@ describe('Mock admin HTTP layer', () => {
     const campaign = await firstValueFrom(
       get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
     );
-    const calendario = (campaign.data['config'] as Record<string, unknown>)['calendario'] as CalendarConfig;
+    const calendario = campaign.data['calendario'] as CalendarConfig;
     const defaultVence = campaignEndISO(calendario);
     const expected = before.data.filter((d) => d.tipo === 'cupon' && d.vence !== defaultVence);
     expect(expected.length).toBeGreaterThan(0);
@@ -828,19 +839,19 @@ describe('Mock admin HTTP layer', () => {
         asAdmin,
       ),
     );
-    const config = updated['data']['config'] as Record<string, any>;
-    expect(config['diseno']['tipo']).toBe('arbol');
+    const data = updated['data'] as Record<string, any>;
+    expect(data['diseno']['tipo']).toBe('arbol');
     // Omitted fixed keys survive the deep merge.
-    expect(config['diseno']['icono']).toBe('🎁');
-    expect(config['diseno']['columnas']).toBe(6);
+    expect(data['diseno']['icono']).toBe('🎁');
+    expect(data['diseno']['columnas']).toBe(6);
     // negocio.prefijo is not editable and must not be wiped.
-    expect(config['negocio']['prefijo']).toBe('EN');
+    expect(data['negocio']['prefijo']).toBe('EN');
 
     const after = await firstValueFrom(
-      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
-    expect((after['data']['config'] as Record<string, any>)['negocio']['prefijo']).toBe('EN');
-    expect((after['data']['config'] as Record<string, any>)['diseno']['tipo']).toBe('arbol');
+    expect(after['data']['negocio']['prefijo']).toBe('EN');
+    expect(after['data']['diseno']['tipo']).toBe('arbol');
   });
 
   // ── S9 · bidirectional name sync (mock parity) ─────────────────────────
@@ -856,13 +867,13 @@ describe('Mock admin HTTP layer', () => {
     expect(renamed.data.name).toBe('Nuevo Nombre');
 
     const campaign = await firstValueFrom(
-      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
-    const config = campaign.data['config'] as Record<string, any>;
-    expect(config['negocio']['nombre']).toBe('Nuevo Nombre');
+    const data = campaign.data;
+    expect(data['negocio']['nombre']).toBe('Nuevo Nombre');
     // Deep-set one key: logo and prefijo stay campaign-only, config never replaced.
-    expect(config['negocio']['logo']).toBe('✂️');
-    expect(config['negocio']['prefijo']).toBe('EN');
+    expect(data['negocio']['logo']).toBe('✂️');
+    expect(data['negocio']['prefijo']).toBe('EN');
   });
 
   it('PUT /super/tenants/:key renames the campaign tenant and syncs campaign config.negocio.nombre', async () => {
@@ -876,12 +887,12 @@ describe('Mock admin HTTP layer', () => {
     expect(renamed.data.name).toBe('Nuevo Nombre');
 
     const campaign = await firstValueFrom(
-      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
-    const config = campaign.data['config'] as Record<string, any>;
-    expect(config['negocio']['nombre']).toBe('Nuevo Nombre');
-    expect(config['negocio']['logo']).toBe('✂️');
-    expect(config['negocio']['prefijo']).toBe('EN');
+    const data = campaign.data;
+    expect(data['negocio']['nombre']).toBe('Nuevo Nombre');
+    expect(data['negocio']['logo']).toBe('✂️');
+    expect(data['negocio']['prefijo']).toBe('EN');
   });
 
   it('PUT /admin/campaigns/current with a new negocio.nombre syncs the matching tenants row name', async () => {
@@ -892,9 +903,9 @@ describe('Mock admin HTTP layer', () => {
         asAdmin,
       ),
     );
-    const config = updated.data['config'] as Record<string, any>;
-    expect(config['negocio']['nombre']).toBe('Nuevo Nombre');
-    expect(config['negocio']['logo']).toBe('✂️');
+    const data = updated.data as Record<string, any>;
+    expect(data['negocio']['nombre']).toBe('Nuevo Nombre');
+    expect(data['negocio']['logo']).toBe('✂️');
 
     const list = await firstValueFrom(get<{ data: any[] }>('/super/tenants', asSuper));
     const row = list.data.find((t) => t.id === 'tenant-estilo-norte');
@@ -905,18 +916,18 @@ describe('Mock admin HTTP layer', () => {
 
   it('unchanged tenant name writes nothing to the campaign', async () => {
     const before = await firstValueFrom(
-      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
-    const beforeNombre = (before.data['config'] as Record<string, any>)['negocio']['nombre'];
+    const beforeNombre = before.data['negocio']['nombre'];
 
     await firstValueFrom(
       http.put(`${API}/super/tenants/tenant-estilo-norte`, { name: 'Estilo Norte' }, asSuper),
     );
 
     const after = await firstValueFrom(
-      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
-    expect((after.data['config'] as Record<string, any>)['negocio']['nombre']).toBe(beforeNombre);
+    expect(after.data['negocio']['nombre']).toBe(beforeNombre);
   });
 
   it('unchanged campaign negocio.nombre writes nothing to the tenants rows', async () => {
@@ -933,19 +944,19 @@ describe('Mock admin HTTP layer', () => {
 
   it('renaming a non-campaign tenant leaves the campaign nombre unchanged', async () => {
     const before = await firstValueFrom(
-      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
-    const beforeNombre = (before.data['config'] as Record<string, any>)['negocio']['nombre'];
+    const beforeNombre = before.data['negocio']['nombre'];
 
     await firstValueFrom(
       http.put(`${API}/super/tenants/tenant-barrio`, { name: 'Barrio Renombrado' }, asSuper),
     );
 
     const after = await firstValueFrom(
-      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
-    expect((after.data['config'] as Record<string, any>)['negocio']['nombre']).toBe(beforeNombre);
-    expect((after.data['config'] as Record<string, any>)['negocio']['logo']).toBe('✂️');
+    expect(after.data['negocio']['nombre']).toBe(beforeNombre);
+    expect(after.data['negocio']['logo']).toBe('✂️');
   });
 
   it('PATCH/PUT an unknown tenant answers 404 and leaves the campaign alone', async () => {
@@ -956,11 +967,9 @@ describe('Mock admin HTTP layer', () => {
     expect(err.code).toBe('NOT_FOUND');
 
     const campaign = await firstValueFrom(
-      get<{ data: Record<string, unknown> }>('/admin/campaigns/current', asAdmin),
+      get<{ data: Record<string, any> }>('/admin/campaigns/current', asAdmin),
     );
-    expect((campaign.data['config'] as Record<string, any>)['negocio']['nombre']).toBe(
-      'Peluquería Estilo Norte',
-    );
+    expect(campaign.data['negocio']['nombre']).toBe('Peluquería Estilo Norte');
   });
 
   it('PATCH campaign rejects forbidden fields and invalid status, leaving data unchanged', async () => {
