@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { Router } from '@angular/router';
 import { API_URL } from '@tinya-code/gas-admin-ui';
@@ -25,7 +26,12 @@ describe('ClientLoginModalComponent', () => {
     fixture.detectChanges();
   });
 
-  it('transmits the phone as typed in the login body (S1)', async () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    sessionStorage.clear();
+  });
+
+  it('transmits the phone sanitized to digits in the login body (S4)', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify({ token: 'tok' }), { status: 200 }),
     ) as ReturnType<typeof vi.spyOn>;
@@ -42,11 +48,63 @@ describe('ClientLoginModalComponent', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     const call = fetchSpy.mock.calls[0];
     const body = JSON.parse(call[1].body as string);
-    // The front trims only: the API is the single place that normalizes to
-    // digits and resolves legacy `+` documents, so `+` must still travel.
-    expect(body.phone).toBe('+51 999 888 777');
+    // Same rule as `FieldPhone` and `AuthService.normalizePhone`: digits only,
+    // no `+`, no spaces (bugfix-batch S4).
+    expect(body.phone).toBe('51999888777');
     expect(body.campaignSlug).toBe('aviento');
 
+    vi.restoreAllMocks();
+  });
+
+  it('sends the same phone for every formatting variant of the number', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ token: 'tok' }), { status: 200 }),
+    ) as ReturnType<typeof vi.spyOn>;
+    vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+    fixture.componentRef.setInput('slug', 'aviento');
+    const sent: string[] = [];
+    for (const variant of ['+51 123456789', '+51123456789', '51 1234 56789', ' 51123456789 ']) {
+      component.setPhone(variant);
+      fixture.detectChanges();
+      await component.onSubmit(new Event('submit') as Event);
+      await fixture.whenStable();
+      const call = fetchSpy.mock.calls[fetchSpy.mock.calls.length - 1];
+      sent.push(JSON.parse(call[1].body as string).phone);
+    }
+
+    expect(sent).toEqual(['51123456789', '51123456789', '51123456789', '51123456789']);
+
+    vi.restoreAllMocks();
+  });
+
+  it('normalizes the visible value to digits when the field loses focus', () => {
+    // The modal shell only renders its content while open.
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('slug', 'aviento');
+    component.setPhone('+51 999 888 777');
+    fixture.detectChanges();
+
+    const input = fixture.debugElement.query(By.css('input')).nativeElement as HTMLInputElement;
+    input.dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+
+    expect(component.phone()).toBe('51999888777');
+    expect(input.value).toBe('51999888777');
+  });
+
+  it('refuses a phone with no digits before calling the API', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    fixture.componentRef.setInput('slug', 'aviento');
+    component.setPhone('  +()  ');
+    fixture.detectChanges();
+
+    await component.onSubmit(new Event('submit') as Event);
+    await fixture.whenStable();
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(component.error()).toBe('Ingresá tu número de teléfono.');
     vi.restoreAllMocks();
   });
 

@@ -41,12 +41,33 @@ export class ClientLoginModalComponent {
     this.error.set(null);
   }
 
+  /**
+   * Normaliza el teléfono a dígitos únicamente: sin `+`, espacios, guiones
+   * ni paréntesis. Es la misma regla que `FieldPhone` (gas-admin-ui) y
+   * `AuthService.normalizePhone` (adviento-api), así `+51 123456789`,
+   * `+51123456789` y `51 1234 56789` llegan idénticos al endpoint
+   * (bugfix-batch S4). El tope de 15 dígitos es el máximo de E.164.
+   */
+  private sanitize(value: string): string {
+    return value.replace(/\D/g, '').slice(0, 15);
+  }
+
+  /** Normaliza lo que queda tipeado cuando el campo pierde el foco. */
+  normalizePhone(): void {
+    const normalized = this.sanitize(this.phone());
+    if (normalized !== this.phone()) {
+      this.phone.set(normalized);
+    }
+  }
+
   async onSubmit(event: Event): Promise<void> {
     event.preventDefault();
     if (this.loading()) return;
-    // S1/S4: se envía tal cual (solo trim). La normalización a dígitos vive
-    // únicamente en la API, que también resuelve los documentos con `+`.
-    const p = this.phone().trim();
+    // Se sanitiza siempre antes de enviar: cubre también el submit con Enter,
+    // que no dispara el blur. Así el input sin dígitos (p. ej. "+++ ") falla
+    // acá en lugar de viajar al servidor.
+    const p = this.sanitize(this.phone());
+    this.phone.set(p);
     if (!p) {
       this.error.set('Ingresá tu número de teléfono.');
       return;
