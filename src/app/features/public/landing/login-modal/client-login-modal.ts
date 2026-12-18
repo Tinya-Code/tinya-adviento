@@ -5,6 +5,9 @@ import { setClientSession } from '../../../../core/auth/client-sessions';
 import { UiButtonComponent } from '../../shared/ui/atoms';
 import { UiModalShellComponent } from '../../shared/ui/molecules';
 
+/** Formato aceptado: móvil peruano de 9 dígitos que empieza con 9 (S10). */
+const PE_MOBILE = /^9\d{8}$/;
+
 /**
  * Modal de login dedicado del CLIENTE: solo teléfono, sin email ni
  * contraseña. Se abre desde el botón "🎁 Abrir mi calendario" del
@@ -42,14 +45,20 @@ export class ClientLoginModalComponent {
   }
 
   /**
-   * Normaliza el teléfono a dígitos únicamente: sin `+`, espacios, guiones
-   * ni paréntesis. Es la misma regla que `FieldPhone` (gas-admin-ui) y
-   * `AuthService.normalizePhone` (adviento-api), así `+51 123456789`,
-   * `+51123456789` y `51 1234 56789` llegan idénticos al endpoint
-   * (bugfix-batch S4). El tope de 15 dígitos es el máximo de E.164.
+   * Normaliza el teléfono: primero a dígitos únicamente (sin `+`, espacios,
+   * guiones ni paréntesis — la misma regla que `FieldPhone` de gas-admin-ui y
+   * `AuthService.normalizePhone` de adviento-api) y después al formato que
+   * pide el producto (S10): **solo el móvil peruano de 9 dígitos**. El
+   * identificador de país `51` se tolera venga junto (`+51924932128`) o
+   * separado (`+51 924932128`), y también el prefijo internacional `0051`,
+   * pero siempre viaja el número de 9 dígitos, igual que lo exige
+   * `users.schema.ts` al dar de alta el cliente.
    */
   private sanitize(value: string): string {
-    return value.replace(/\D/g, '').slice(0, 15);
+    const digits = value.replace(/\D/g, '');
+    if (digits.length === 13 && digits.startsWith('0051')) return digits.slice(4);
+    if (digits.length === 11 && digits.startsWith('51')) return digits.slice(2);
+    return digits;
   }
 
   /** Normaliza lo que queda tipeado cuando el campo pierde el foco. */
@@ -70,6 +79,13 @@ export class ClientLoginModalComponent {
     this.phone.set(p);
     if (!p) {
       this.error.set('Ingresá tu número de teléfono.');
+      return;
+    }
+    // S10: si no es un móvil de 9 dígitos que empieza con 9 no hay nada que
+    // consultar — el lookup en Firestore es exacto, así que un número con el
+    // código de país o con otra longitud siempre devolvería 404.
+    if (!PE_MOBILE.test(p)) {
+      this.error.set('Ingresá 9 dígitos que empiecen con 9.');
       return;
     }
     // multi-tenant-links S1+S2: the API requires a scope (S7) — without a

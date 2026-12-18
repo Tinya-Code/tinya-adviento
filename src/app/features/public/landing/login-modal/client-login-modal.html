@@ -12,10 +12,10 @@
         [value]="phone()"
         (input)="phone.set($any($event.target).value)"
         (blur)="normalizePhone()"
-        placeholder="Ej. 51999888777"
+        placeholder="Ej. 999888777"
         class="mt-1 w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-sm text-gray-900 focus:outline-2 focus:outline-primario"
       />
-      <p class="mt-1 text-xs text-gray-500">Solo tu número, sin contraseña.</p>
+      <p class="mt-1 text-xs text-gray-500">Solo 9 dígitos que empiezan con 9, sin contraseña.</p>
     </div>
 
     @if (error(); as err) {

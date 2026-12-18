@@ -46,7 +46,8 @@ export const usersSchema: ResourceSchema = {
       id: 'destroy',
       type: 'trigger',
       label: 'Eliminar definitivamente',
-      confirmMessage: 'Esta eliminación es irreversible: se borra la cuenta y su identidad de auth. ¿Continuar?',
+      confirmMessage:
+        'Esta eliminación es irreversible: se borra la cuenta y su identidad de auth. ¿Continuar?',
     },
   ],
   fields: [
@@ -63,6 +64,13 @@ export const usersSchema: ResourceSchema = {
       label: 'Teléfono',
       required: true,
       width: 6,
+      // Perú (S10): el único móvil válido son 9 dígitos que empiezan con 9
+      // (Ej. 924932128). `FieldPhone` ya guarda solo dígitos al perder el
+      // foco; el `pattern` cierra la longitud, el prefijo del país y las
+      // letras. El `help` es además el mensaje del error de `pattern`
+      // (field-validators.patternMessageFor).
+      help: '9 dígitos que empiezan con 9, sin código de país (Ej. 924932128)',
+      validators: { pattern: '^9\\d{8}$' },
     },
   ],
 };

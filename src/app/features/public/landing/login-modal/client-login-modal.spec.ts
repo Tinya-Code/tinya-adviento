@@ -14,10 +14,7 @@ describe('ClientLoginModalComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ClientLoginModalComponent],
-      providers: [
-        provideRouter([]),
-        { provide: API_URL, useValue: 'http://localhost:3000' },
-      ],
+      providers: [provideRouter([]), { provide: API_URL, useValue: 'http://localhost:3000' }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ClientLoginModalComponent);
@@ -31,10 +28,12 @@ describe('ClientLoginModalComponent', () => {
     sessionStorage.clear();
   });
 
-  it('transmits the phone sanitized to digits in the login body (S4)', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify({ token: 'tok' }), { status: 200 }),
-    ) as ReturnType<typeof vi.spyOn>;
+  it('transmits the phone sanitized to 9 digits in the login body (S4/S10)', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(
+        new Response(JSON.stringify({ token: 'tok' }), { status: 200 }),
+      ) as ReturnType<typeof vi.spyOn>;
     vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
     // The slug comes from the route (S2): bind it the way the landing does.
@@ -48,23 +47,33 @@ describe('ClientLoginModalComponent', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     const call = fetchSpy.mock.calls[0];
     const body = JSON.parse(call[1].body as string);
-    // Same rule as `FieldPhone` and `AuthService.normalizePhone`: digits only,
-    // no `+`, no spaces (bugfix-batch S4).
-    expect(body.phone).toBe('51999888777');
+    // Same rule as `FieldPhone` and `AuthService.normalizePhone` (digits only,
+    // no `+`), plus the Peru mobile rule: 9 digits starting with 9 — the
+    // `51` country identifier is dropped (bugfix-batch S4 + S10).
+    expect(body.phone).toBe('999888777');
     expect(body.campaignSlug).toBe('aviento');
 
     vi.restoreAllMocks();
   });
 
-  it('sends the same phone for every formatting variant of the number', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify({ token: 'tok' }), { status: 200 }),
-    ) as ReturnType<typeof vi.spyOn>;
+  it('sends the same 9-digit phone for every formatting variant of the number', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(
+        new Response(JSON.stringify({ token: 'tok' }), { status: 200 }),
+      ) as ReturnType<typeof vi.spyOn>;
     vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
     fixture.componentRef.setInput('slug', 'aviento');
     const sent: string[] = [];
-    for (const variant of ['+51 123456789', '+51123456789', '51 1234 56789', ' 51123456789 ']) {
+    for (const variant of [
+      '+51 924932128',
+      '+51924932128',
+      '51 924 932 128',
+      '0051 924932128',
+      '9 249 321 28',
+      ' 924932128 ',
+    ]) {
       component.setPhone(variant);
       fixture.detectChanges();
       await component.onSubmit(new Event('submit') as Event);
@@ -73,24 +82,42 @@ describe('ClientLoginModalComponent', () => {
       sent.push(JSON.parse(call[1].body as string).phone);
     }
 
-    expect(sent).toEqual(['51123456789', '51123456789', '51123456789', '51123456789']);
+    expect(sent).toEqual(Array(6).fill('924932128'));
 
     vi.restoreAllMocks();
   });
 
-  it('normalizes the visible value to digits when the field loses focus', () => {
+  it('rejects anything that is not 9 digits starting with 9 (S10)', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    fixture.componentRef.setInput('slug', 'aviento');
+    for (const invalid of ['123456789', '9249321', '9249321288', '92493212a', '519249321280']) {
+      component.setPhone(invalid);
+      fixture.detectChanges();
+
+      await component.onSubmit(new Event('submit') as Event);
+      await fixture.whenStable();
+
+      expect(component.error()).toBe('Ingresá 9 dígitos que empiecen con 9.');
+    }
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+
+  it('normalizes the visible value when the field loses focus', () => {
     // The modal shell only renders its content while open.
     fixture.componentRef.setInput('open', true);
     fixture.componentRef.setInput('slug', 'aviento');
-    component.setPhone('+51 999 888 777');
+    component.setPhone('+51 924 932 128');
     fixture.detectChanges();
 
     const input = fixture.debugElement.query(By.css('input')).nativeElement as HTMLInputElement;
     input.dispatchEvent(new Event('blur'));
     fixture.detectChanges();
 
-    expect(component.phone()).toBe('51999888777');
-    expect(input.value).toBe('51999888777');
+    expect(component.phone()).toBe('924932128');
+    expect(input.value).toBe('924932128');
   });
 
   it('refuses a phone with no digits before calling the API', async () => {
@@ -115,9 +142,7 @@ describe('ClientLoginModalComponent', () => {
         status: 200,
       }),
     );
-    const navSpy = vi
-      .spyOn(router, 'navigateByUrl')
-      .mockResolvedValue(true);
+    const navSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
     fixture.componentRef.setInput('slug', 'aviento');
     component.setPhone('924932128');
@@ -129,10 +154,7 @@ describe('ClientLoginModalComponent', () => {
     expect(JSON.parse(sessionStorage.getItem('client_sessions') ?? '{}')).toEqual({
       t_aviento: 'tok',
     });
-    expect(navSpy).toHaveBeenCalledWith(
-      '/c/aviento/calendario',
-      { state: { showIntro: true } },
-    );
+    expect(navSpy).toHaveBeenCalledWith('/c/aviento/calendario', { state: { showIntro: true } });
     sessionStorage.clear();
     vi.restoreAllMocks();
   });
